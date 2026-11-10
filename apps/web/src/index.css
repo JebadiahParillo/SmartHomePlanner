@@ -1,3 +1,36 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Let Tailwind's dark: variant follow the .dark class HeroUI uses. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind v4 only scans this app by default; include the engine for any shared class names. */
+@source "../../../packages/engine/src";
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+}
+
+/* Soft glow behind the page in dark mode. */
+.app-glow {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(50rem 25rem at 110% 10%, color-mix(in oklab, var(--success) 10%, transparent), transparent 70%);
+}
+html:not(.dark) .app-glow {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 70%);
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

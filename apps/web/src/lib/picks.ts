@@ -1,0 +1,84 @@
+import { defaultCatalog, type Offering, type PlanResult, type Tier } from "@shp/engine";
+
+export const TIERS: Tier[] = ["budget", "mid", "premium"];
+const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
+
+export interface Pick {
+  slotId: string;
+  offering: Offering;
+  unitPrice: number;
+  /** True when the unit price came from a live supplier listing. */
+  live: boolean;
+  lineTotal: number;
+}
+
+export interface PickedHub {
+  hubId: string;
+  name: string;
+  price: number;
+  /** Not in the engine's recommended hub list; added because of the user's picks. */
+  extra: boolean;
+}
+
+export interface PickSummary {
+  picks: Map<string, Pick>;
+  hubs: PickedHub[];
+  rooms: Array<{ roomId: string; roomName: string; total: number }>;
+  hubsTotal: number;
+  total: number;
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Choose one offering per slot from the user's budget preference and manual picks, then total it up.
+ * - `tierPref` 0..2 nudges toward budget/mid/premium; offerings that add a hub are avoided unless picked manually.
+ * - `overrides` maps slotId → productId the user clicked.
+ * - `livePrices` maps productId → unit price the user applied from a supplier.
+ */
+export function choosePicks(
+  result: PlanResult,
+  tierPref: number,
+  overrides: Record<string, string>,
+  livePrices: Record<string, number>,
+): PickSummary {
+  const picks = new Map<string, Pick>();
+  for (const slot of result.slots) {
+    const offers = result.offerings.filter((o) => o.slotId === slot.id);
+    if (!offers.length) continue;
+    const manual = offers.find((o) => o.productId === overrides[slot.id]);
+    const chosen =
+      manual ??
+      [...offers].sort((a, b) => {
+        const score = (o: Offering) => Math.abs(TIERS.indexOf(o.tier) - tierPref) + (o.needsExtraHub ? 10 : 0);
+        return score(a) - score(b) || a.unitPrice - b.unitPrice;
+      })[0]!;
+    const live = livePrices[chosen.productId];
+    const unitPrice = live ?? chosen.unitPrice;
+    picks.set(slot.id, {
+      slotId: slot.id,
+      offering: chosen,
+      unitPrice,
+      live: live !== undefined,
+      lineTotal: round(unitPrice * slot.quantity),
+    });
+  }
+
+  const recommendedHubs = new Set(result.requiredHubs.map((h) => h.hubId));
+  const hubIds = new Set<string>();
+  for (const p of picks.values()) if (p.offering.via.kind === "hub") hubIds.add(p.offering.via.hubId);
+  const hubs: PickedHub[] = [...hubIds].map((id) => {
+    const h = hubById.get(id)!;
+    return { hubId: id, name: h.name, price: h.price.amount, extra: !recommendedHubs.has(id) };
+  });
+
+  const rooms = result.totals.rooms.map((r) => ({
+    roomId: r.roomId,
+    roomName: r.roomName,
+    total: round(
+      result.slots.filter((s) => s.roomId === r.roomId).reduce((sum, s) => sum + (picks.get(s.id)?.lineTotal ?? 0), 0),
+    ),
+  }));
+  const hubsTotal = round(hubs.reduce((s, h) => s + h.price, 0));
+  return { picks, hubs, rooms, hubsTotal, total: round(rooms.reduce((s, r) => s + r.total, 0) + hubsTotal) };
+}
