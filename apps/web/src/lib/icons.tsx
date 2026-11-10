@@ -1,6 +1,9 @@
 import {
   Activity,
   Apple,
+  BellRing,
+  Cctv,
+  Webcam,
   Globe,
   House,
   DoorOpen,
@@ -21,6 +24,9 @@ export const needIcon: Record<string, LucideIcon> = {
   "motion-detection": Activity,
   thermostat: Thermometer,
   "door-lock": Lock,
+  "indoor-camera": Webcam,
+  "outdoor-camera": Cctv,
+  "video-doorbell": BellRing,
 };
 
 export const iconForNeed = (id: string): LucideIcon => needIcon[id] ?? Lamp;

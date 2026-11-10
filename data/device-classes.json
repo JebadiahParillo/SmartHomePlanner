@@ -1,12 +1,80 @@
 [
-  { "id": "smart-bulb", "name": "Smart bulb", "category": "light", "isWallSwitch": false },
-  { "id": "smart-plug", "name": "Plug-in smart plug", "category": "plug", "isWallSwitch": false },
-  { "id": "in-wall-outlet", "name": "In-wall smart outlet", "category": "plug", "isWallSwitch": false },
-  { "id": "dimmer-switch", "name": "In-wall dimmer switch", "category": "switch", "isWallSwitch": true },
-  { "id": "onoff-switch", "name": "In-wall on/off switch", "category": "switch", "isWallSwitch": true },
-  { "id": "contact-sensor", "name": "Door/window contact sensor", "category": "sensor", "isWallSwitch": false },
-  { "id": "motion-sensor", "name": "Motion sensor", "category": "sensor", "isWallSwitch": false },
-  { "id": "thermostat", "name": "Smart thermostat", "category": "climate", "isWallSwitch": false },
-  { "id": "retrofit-lock", "name": "Retrofit smart lock (keeps existing deadbolt)", "category": "lock", "isWallSwitch": false },
-  { "id": "smart-deadbolt", "name": "Replacement smart deadbolt", "category": "lock", "isWallSwitch": false }
+  {
+    "id": "smart-bulb",
+    "name": "Smart bulb",
+    "category": "light",
+    "isWallSwitch": false
+  },
+  {
+    "id": "smart-plug",
+    "name": "Plug-in smart plug",
+    "category": "plug",
+    "isWallSwitch": false
+  },
+  {
+    "id": "in-wall-outlet",
+    "name": "In-wall smart outlet",
+    "category": "plug",
+    "isWallSwitch": false
+  },
+  {
+    "id": "dimmer-switch",
+    "name": "In-wall dimmer switch",
+    "category": "switch",
+    "isWallSwitch": true
+  },
+  {
+    "id": "onoff-switch",
+    "name": "In-wall on/off switch",
+    "category": "switch",
+    "isWallSwitch": true
+  },
+  {
+    "id": "contact-sensor",
+    "name": "Door/window contact sensor",
+    "category": "sensor",
+    "isWallSwitch": false
+  },
+  {
+    "id": "motion-sensor",
+    "name": "Motion sensor",
+    "category": "sensor",
+    "isWallSwitch": false
+  },
+  {
+    "id": "thermostat",
+    "name": "Smart thermostat",
+    "category": "climate",
+    "isWallSwitch": false
+  },
+  {
+    "id": "retrofit-lock",
+    "name": "Retrofit smart lock (keeps existing deadbolt)",
+    "category": "lock",
+    "isWallSwitch": false
+  },
+  {
+    "id": "smart-deadbolt",
+    "name": "Replacement smart deadbolt",
+    "category": "lock",
+    "isWallSwitch": false
+  },
+  {
+    "id": "indoor-camera",
+    "name": "Indoor camera",
+    "category": "camera",
+    "isWallSwitch": false
+  },
+  {
+    "id": "outdoor-camera",
+    "name": "Outdoor camera",
+    "category": "camera",
+    "isWallSwitch": false
+  },
+  {
+    "id": "video-doorbell",
+    "name": "Video doorbell",
+    "category": "camera",
+    "isWallSwitch": false
+  }
 ]

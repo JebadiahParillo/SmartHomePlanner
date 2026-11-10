@@ -3,7 +3,7 @@ import { z } from "zod";
 /** ISO calendar date, e.g. "2026-11-09". */
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 
-export const ProtocolId = z.enum(["wifi", "matter-wifi", "thread", "zigbee", "zwave", "vendor-rf"]);
+export const ProtocolId = z.enum(["wifi", "matter-wifi", "homekit-wifi", "thread", "zigbee", "zwave", "vendor-rf"]);
 export const InstallType = z.enum(["temporary", "permanent"]);
 export const Tier = z.enum(["budget", "mid", "premium"]);
 export const Power = z.enum(["mains", "battery", "plug"]);
@@ -61,7 +61,7 @@ export const Hub = z.object({
 export const DeviceClass = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock"]),
+  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
 });

@@ -1,13 +1,212 @@
 [
-  { "id": "hub-ha-zbt1", "name": "Home Assistant Connect ZBT-1 (Zigbee firmware)", "kind": "zigbee-coordinator", "provides": ["zigbee"], "worksWith": ["home-assistant"], "price": { "amount": 39.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-sonoff-zbdongle-e", "name": "Sonoff Zigbee 3.0 USB Dongle Plus (ZBDongle-E)", "kind": "zigbee-coordinator", "provides": ["zigbee"], "worksWith": ["home-assistant"], "price": { "amount": 24.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-ha-zbt1-thread", "name": "Home Assistant Connect ZBT-1 (Thread firmware, second stick)", "kind": "thread-border-router", "provides": ["thread"], "worksWith": ["home-assistant"], "price": { "amount": 39.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-ha-zwa2", "name": "Home Assistant Connect ZWA-2", "kind": "zwave-controller", "provides": ["zwave"], "worksWith": ["home-assistant"], "price": { "amount": 69.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-homepod-mini", "name": "Apple HomePod mini (home hub + Thread border router)", "kind": "matter-controller", "provides": ["matter-wifi", "thread"], "worksWith": ["apple-home"], "price": { "amount": 99.0, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-apple-tv-4k", "name": "Apple TV 4K, Wi-Fi + Ethernet (home hub + Thread border router)", "kind": "matter-controller", "provides": ["matter-wifi", "thread"], "worksWith": ["apple-home"], "price": { "amount": 149.0, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-nest-hub-2", "name": "Google Nest Hub (2nd gen) (Matter hub + Thread border router)", "kind": "matter-controller", "provides": ["matter-wifi", "thread"], "worksWith": ["google-home"], "price": { "amount": 99.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-google-tv-streamer", "name": "Google TV Streamer (Matter hub + Thread border router)", "kind": "matter-controller", "provides": ["matter-wifi", "thread"], "worksWith": ["google-home"], "price": { "amount": 99.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-hue-bridge", "name": "Philips Hue Bridge", "kind": "vendor-bridge", "provides": ["zigbee"], "worksWith": ["home-assistant", "apple-home", "google-home"], "price": { "amount": 59.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-lutron-caseta-bridge", "name": "Lutron Caséta Smart Bridge", "kind": "vendor-bridge", "provides": ["vendor-rf"], "worksWith": ["home-assistant", "apple-home", "google-home"], "price": { "amount": 79.95, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" },
-  { "id": "hub-aqara-m3", "name": "Aqara Hub M3", "kind": "vendor-bridge", "provides": ["zigbee"], "worksWith": ["home-assistant", "apple-home", "google-home"], "price": { "amount": 129.99, "currency": "USD", "isExample": true }, "link": null, "lastVerified": "2026-11-09" }
+  {
+    "id": "hub-ha-zbt1",
+    "name": "Home Assistant Connect ZBT-1 (Zigbee firmware)",
+    "kind": "zigbee-coordinator",
+    "provides": [
+      "zigbee"
+    ],
+    "worksWith": [
+      "home-assistant"
+    ],
+    "price": {
+      "amount": 39.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-sonoff-zbdongle-e",
+    "name": "Sonoff Zigbee 3.0 USB Dongle Plus (ZBDongle-E)",
+    "kind": "zigbee-coordinator",
+    "provides": [
+      "zigbee"
+    ],
+    "worksWith": [
+      "home-assistant"
+    ],
+    "price": {
+      "amount": 24.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-ha-zbt1-thread",
+    "name": "Home Assistant Connect ZBT-1 (Thread firmware, second stick)",
+    "kind": "thread-border-router",
+    "provides": [
+      "thread"
+    ],
+    "worksWith": [
+      "home-assistant"
+    ],
+    "price": {
+      "amount": 39.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-ha-zwa2",
+    "name": "Home Assistant Connect ZWA-2",
+    "kind": "zwave-controller",
+    "provides": [
+      "zwave"
+    ],
+    "worksWith": [
+      "home-assistant"
+    ],
+    "price": {
+      "amount": 69.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-homepod-mini",
+    "name": "Apple HomePod mini (home hub + Thread border router)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "homekit-wifi"
+    ],
+    "worksWith": [
+      "apple-home"
+    ],
+    "price": {
+      "amount": 99.0,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-apple-tv-4k",
+    "name": "Apple TV 4K, Wi-Fi + Ethernet (home hub + Thread border router)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "homekit-wifi"
+    ],
+    "worksWith": [
+      "apple-home"
+    ],
+    "price": {
+      "amount": 149.0,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-nest-hub-2",
+    "name": "Google Nest Hub (2nd gen) (Matter hub + Thread border router)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread"
+    ],
+    "worksWith": [
+      "google-home"
+    ],
+    "price": {
+      "amount": 99.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-google-tv-streamer",
+    "name": "Google TV Streamer (Matter hub + Thread border router)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread"
+    ],
+    "worksWith": [
+      "google-home"
+    ],
+    "price": {
+      "amount": 99.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-hue-bridge",
+    "name": "Philips Hue Bridge",
+    "kind": "vendor-bridge",
+    "provides": [
+      "zigbee"
+    ],
+    "worksWith": [
+      "home-assistant",
+      "apple-home",
+      "google-home"
+    ],
+    "price": {
+      "amount": 59.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-lutron-caseta-bridge",
+    "name": "Lutron Caséta Smart Bridge",
+    "kind": "vendor-bridge",
+    "provides": [
+      "vendor-rf"
+    ],
+    "worksWith": [
+      "home-assistant",
+      "apple-home",
+      "google-home"
+    ],
+    "price": {
+      "amount": 79.95,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-aqara-m3",
+    "name": "Aqara Hub M3",
+    "kind": "vendor-bridge",
+    "provides": [
+      "zigbee"
+    ],
+    "worksWith": [
+      "home-assistant",
+      "apple-home",
+      "google-home"
+    ],
+    "price": {
+      "amount": 129.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  }
 ]

@@ -11,7 +11,7 @@ describe.each(["home-assistant", "apple-home", "google-home"])("sample home in %
   const r = plan(sampleHome, eco);
 
   it("has a slot for every need and 2–3 offerings for each", () => {
-    expect(r.slots).toHaveLength(9);
+    expect(r.slots).toHaveLength(11);
     for (const s of r.slots) {
       const n = offersFor(r, s.id).length;
       expect(n, s.id).toBeGreaterThanOrEqual(1);
@@ -36,6 +36,7 @@ describe.each(["home-assistant", "apple-home", "google-home"])("sample home in %
     expect(codes).toContain("ELECTRICIAN@living:dimmable-ceiling-light:0");
     expect(codes).toContain("ELECTRICIAN@living:thermostat:2");
     expect(codes).toContain("ELECTRICIAN@garage:ceiling-light-onoff:2");
+    expect(codes).toContain("ELECTRICIAN@living:video-doorbell:3");
     expect(codes).toContain("THREE_WAY_WIRING@living:dimmable-ceiling-light:0");
     expect(codes).toContain("NEUTRAL_UNKNOWN@garage:ceiling-light-onoff:2");
     expect(r.warnings.filter((w) => w.code === "ELECTRICIAN").every((w) => /licensed electrician/.test(w.message))).toBe(true);
