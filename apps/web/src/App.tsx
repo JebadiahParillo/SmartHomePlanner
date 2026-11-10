@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Toast } from "@heroui/react";
-import { Home as HomeIcon, RotateCcw } from "lucide-react";
+import { Button, Card, Toast, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Home as HomeIcon, LayoutList, Map as MapIcon, RotateCcw } from "lucide-react";
 import { plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { choosePicks } from "./lib/picks";
@@ -9,6 +9,7 @@ import { useThemeMode } from "./lib/theme";
 import { AnimatedMoney, BudgetSlider, EcosystemPicker, SupplierChip, ThemeToggle, money } from "./components/controls";
 import { InstallToggle, NeutralToggle, RoomBoard } from "./components/RoomBoard";
 import { Results } from "./components/Results";
+import { HomeView } from "./components/HomeView";
 
 export default function App() {
   const [themeMode, setThemeMode] = useThemeMode();
@@ -17,11 +18,13 @@ export default function App() {
   const [tierPref, setTierPref] = useState(() => load("shp.tier", 0));
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
+  const [view, setView] = useState<"planner" | "home">(() => load("shp.view", "planner"));
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
 
   useEffect(() => save("shp.home", home), [home]);
   useEffect(() => save("shp.ecosystem", ecosystemId), [ecosystemId]);
   useEffect(() => save("shp.tier", tierPref), [tierPref]);
+  useEffect(() => save("shp.view", view), [view]);
   useEffect(() => {
     fetchSupplierStatus().then(setSuppliers);
   }, []);
@@ -78,7 +81,37 @@ export default function App() {
           </Card>
         </section>
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <ToggleButtonGroup
+            aria-label="View"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={new Set([view])}
+            onSelectionChange={(keys) => setView(([...keys][0] as "planner" | "home") ?? "planner")}
+          >
+            <ToggleButton id="planner">
+              <LayoutList size={16} /> Planner
+            </ToggleButton>
+            <ToggleButton id="home">
+              <ToggleButtonGroup.Separator />
+              <MapIcon size={16} /> Home view
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <span className="text-sm text-muted">
+            {view === "home" ? "See where everything goes. Drag devices to rearrange." : "Set up rooms and pick products."}
+          </span>
+        </div>
+
+        {view === "home" && planned.ok && summary && (
+          <HomeView
+            home={home}
+            result={planned.ok}
+            summary={summary}
+            onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
+          />
+        )}
+
+        <div className={`grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] ${view === "home" ? "hidden" : ""}`}>
           <section aria-label="Rooms" className="min-w-0 space-y-4">
             <Card>
               <Card.Content className="gap-4">

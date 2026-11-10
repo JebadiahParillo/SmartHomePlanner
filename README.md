@@ -4,7 +4,7 @@ Turns a room-by-room smart-home plan into a compatible parts list. See [docs/DES
 
 - `data/` — catalog and rules data (JSON). **All prices are placeholder examples, not real quotes.**
 - `packages/engine` — pure TypeScript planning engine (`plan(home, ecosystem)`), tested with Vitest.
-- `apps/web` — React 19 + Vite + Tailwind 4 + [HeroUI v3](https://heroui.com) planner UI (dark mode, drag-to-reorder rooms, live prices).
+- `apps/web` — React 19 + Vite + Tailwind 4 + [HeroUI v3](https://heroui.com) planner UI (dark mode, drag-to-reorder rooms, live prices, and an interactive **Home view** floor plan showing where each device goes).
 - `apps/api` — small local API that holds supplier keys and fetches live prices (Best Buy, eBay, Amazon). See [docs/SUPPLIERS.md](docs/SUPPLIERS.md).
 
 ```bash
