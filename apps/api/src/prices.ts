@@ -2,9 +2,10 @@ import type { Product } from "@shp/engine";
 import { amazon } from "./suppliers/amazon";
 import { bestbuy } from "./suppliers/bestbuy";
 import { ebay } from "./suppliers/ebay";
+import { googleShopping } from "./suppliers/googleShopping";
 import type { FetchLike, SupplierAdapter, SupplierEnv, SupplierOffer, SupplierResult } from "./types";
 
-export const suppliers: SupplierAdapter[] = [bestbuy, amazon, ebay];
+export const suppliers: SupplierAdapter[] = [googleShopping, bestbuy, amazon, ebay];
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const cache = new Map<string, { at: number; offers: SupplierOffer[] }>();

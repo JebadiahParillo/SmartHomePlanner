@@ -12,10 +12,31 @@ npm run dev                   # API on :8787 + web on :5173
 
 Any supplier left blank shows as "not configured" in the UI, and that slot keeps the catalog's example price.
 
-## Best Buy (easiest)
+## No key? Enter prices yourself
 
-1. Sign up at <https://developer.bestbuy.com> and request an API key. It's free.
+Every product's store button opens a panel with a **Price you found** box. Type in a price you saw online
+or in a store, and it replaces the example price in your totals. This works without the price API running.
+
+## Google Shopping via SerpApi (recommended)
+
+One key returns listings from many stores at once (Best Buy, Walmart, Home Depot, Amazon, Target and others),
+and the panel shows which store each price comes from.
+
+1. Sign up at <https://serpapi.com/users/sign_up>. Any email works, and the free plan has 250 searches a month.
+2. Copy your key from the SerpApi dashboard and set `SERPAPI_KEY`.
+
+Each product lookup uses one search. Results are cached here for 6 hours, and SerpApi doesn't count
+repeated searches within an hour or failed ones. Prices are only fetched when you open a product's panel.
+
+## Best Buy
+
+Best Buy now ties API keys to a company, and the sign-up form may reject free email addresses like Gmail.
+If you have a work or company email:
+
+1. Sign up at <https://developer.bestbuy.com> and request an API key.
 2. Set `BESTBUY_API_KEY`.
+
+Otherwise, use Google Shopping above, which includes Best Buy listings.
 
 The app uses the Products API with keyword search (`/v1/products(search=…&search=…)`).
 Commercial use may need Best Buy's partner terms.
@@ -47,8 +68,8 @@ Access lapses after 30 days without qualifying sales. Product links must keep th
 
 ## Not supported
 
-Walmart, Home Depot and Lowe's have no public product-search API for this use. The only options are
-partner feeds or scraping services that may break their terms of service, so they're left out on purpose.
+Walmart, Home Depot and Lowe's have no public product-search API for this use, so there are no
+direct connections to them. Their listings usually show up through Google Shopping instead.
 
 ## How matching works
 

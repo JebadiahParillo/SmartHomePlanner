@@ -1,4 +1,4 @@
-export type SupplierId = "bestbuy" | "ebay" | "amazon";
+export type SupplierId = "google-shopping" | "bestbuy" | "ebay" | "amazon";
 
 /** A live listing found at a supplier. Matches are by keyword search, so the title should be checked. */
 export interface SupplierOffer {
@@ -10,9 +10,12 @@ export interface SupplierOffer {
   imageUrl?: string;
   condition?: string;
   inStock?: boolean;
+  /** Store actually selling it, for aggregators like Google Shopping. */
+  seller?: string;
 }
 
 export interface SupplierEnv {
+  SERPAPI_KEY?: string;
   BESTBUY_API_KEY?: string;
   EBAY_CLIENT_ID?: string;
   EBAY_CLIENT_SECRET?: string;

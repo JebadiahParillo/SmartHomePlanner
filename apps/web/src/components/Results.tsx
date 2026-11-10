@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Button, Card, Chip, Drawer, Skeleton, Tabs, Tooltip, toast } from "@heroui/react";
+import { Button, Card, Chip, Drawer, Label, NumberField, Skeleton, Tabs, Tooltip, toast } from "@heroui/react";
 import { AlertTriangle, ExternalLink, Info, Radio as RadioIcon, Store, Zap } from "lucide-react";
 import { defaultCatalog, type Offering, type PlanResult, type PlanWarning } from "@shp/engine";
 import { fetchLivePrices, type PriceResponse } from "../lib/api";
@@ -196,13 +196,12 @@ function OfferingTile({
               variant="tertiary"
               isIconOnly
               aria-label={`Live prices for ${o.name}`}
-              isDisabled={!apiOnline}
               onPress={onLive}
             >
               <Store size={14} />
             </Button>
           </Tooltip.Trigger>
-          <Tooltip.Content>{apiOnline ? "Check live store prices" : "Price API offline"}</Tooltip.Content>
+          <Tooltip.Content>{apiOnline ? "Check store prices or enter your own" : "Enter a price you found"}</Tooltip.Content>
         </Tooltip>
       </div>
     </motion.div>
@@ -245,7 +244,12 @@ function LivePriceDrawer({
               <p className="text-sm text-muted">{offering?.name}</p>
             </Drawer.Header>
             <Drawer.Body className="space-y-4">
-              {error && <p className="text-sm text-danger">{error}</p>}
+              <ManualPrice key={offering?.productId} example={offering?.unitPrice ?? 0} onUse={onUse} />
+              {error && (
+                <p className="text-sm text-muted">
+                  Store lookups unavailable ({error}). You can still enter a price you found above.
+                </p>
+              )}
               {!data && !error && (
                 <div className="space-y-3">
                   {[0, 1, 2].map((i) => (
@@ -285,6 +289,8 @@ function LivePriceDrawer({
                                   {o.title} <ExternalLink size={10} className="inline" />
                                 </a>
                                 <p className="text-xs text-muted">
+                                  {o.seller && <span className="font-medium text-foreground">{o.seller}</span>}
+                                  {o.seller && o.condition ? " · " : ""}
                                   {o.condition ?? ""}
                                   {o.inStock === false ? " · out of stock" : ""}
                                 </p>
@@ -313,6 +319,31 @@ function LivePriceDrawer({
         </Drawer.Content>
       </Drawer.Backdrop>
     </Drawer>
+  );
+}
+
+/** No API key needed: type in a price you saw in a store or online. */
+function ManualPrice({ example, onUse }: { example: number; onUse: (price: number) => void }) {
+  const [price, setPrice] = useState<number>(example);
+  return (
+    <div className="flex items-end gap-2 rounded-xl border border-dashed border-border p-3">
+      <NumberField
+        value={price}
+        onChange={(v) => setPrice(Number.isFinite(v) ? v : 0)}
+        minValue={0}
+        step={0.01}
+        formatOptions={{ style: "currency", currency: "USD" }}
+        className="flex-1"
+      >
+        <Label className="text-xs">Price you found</Label>
+        <NumberField.Group>
+          <NumberField.Input />
+        </NumberField.Group>
+      </NumberField>
+      <Button size="sm" variant="secondary" isDisabled={!(price > 0)} onPress={() => onUse(price)}>
+        Use
+      </Button>
+    </div>
   );
 }
 

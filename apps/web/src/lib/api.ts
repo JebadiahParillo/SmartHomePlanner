@@ -1,5 +1,5 @@
 // Types mirror apps/api/src/types.ts (kept local so the web bundle doesn't import server code).
-export type SupplierId = "bestbuy" | "ebay" | "amazon";
+export type SupplierId = "google-shopping" | "bestbuy" | "ebay" | "amazon";
 
 export interface SupplierStatus {
   id: SupplierId;
@@ -17,6 +17,7 @@ export interface SupplierOffer {
   imageUrl?: string;
   condition?: string;
   inStock?: boolean;
+  seller?: string;
 }
 
 export type SupplierResult =

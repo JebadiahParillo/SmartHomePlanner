@@ -4,6 +4,7 @@ import { clearPriceCache, isLikelyMatch, livePrices, searchQueryFor } from "../s
 import { amazon, resetAmazonThrottle, resetAmazonToken } from "../src/suppliers/amazon";
 import { bestbuy } from "../src/suppliers/bestbuy";
 import { ebay, resetEbayToken } from "../src/suppliers/ebay";
+import { googleShopping } from "../src/suppliers/googleShopping";
 import type { FetchLike } from "../src/types";
 
 const json = (body: unknown, status = 200) =>
@@ -131,11 +132,36 @@ describe("Amazon Creators API adapter", () => {
   });
 });
 
+describe("Google Shopping (SerpApi) adapter", () => {
+  it("sends engine, q, gl and api_key, and maps store, price and link", async () => {
+    const { fn, calls } = fakeFetch({
+      "serpapi.com/search.json": () =>
+        json({
+          shopping_results: [
+            { title: "TP-Link Tapo P125M", source: "Best Buy", price: "$12.99", extracted_price: 12.99, product_link: "https://g.example/1", thumbnail: "t" },
+            { title: "No price", source: "X", product_link: "https://g.example/2" },
+          ],
+        }),
+    });
+    const offers = await googleShopping.search("TP-Link Tapo P125M", { SERPAPI_KEY: "sk" }, fn);
+    const url = new URL(calls[0]!.url);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ engine: "google_shopping", q: "TP-Link Tapo P125M", gl: "us", api_key: "sk" });
+    expect(offers).toEqual([
+      expect.objectContaining({ supplier: "google-shopping", price: 12.99, seller: "Best Buy", url: "https://g.example/1" }),
+    ]);
+  });
+
+  it("surfaces SerpApi's error message", async () => {
+    const { fn } = fakeFetch({ "serpapi.com": () => json({ error: "Invalid API key." }, 401) });
+    await expect(googleShopping.search("q", { SERPAPI_KEY: "bad" }, fn)).rejects.toThrow(/Invalid API key/);
+  });
+});
+
 describe("livePrices", () => {
   it("reports unconfigured suppliers with a setup link and never calls them", async () => {
     const fn = vi.fn<FetchLike>();
     const { results } = await livePrices(plug, {}, fn);
-    expect(results.map((r) => r.status)).toEqual(["not-configured", "not-configured", "not-configured"]);
+    expect(results.map((r) => r.status)).toEqual(["not-configured", "not-configured", "not-configured", "not-configured"]);
     expect(fn).not.toHaveBeenCalled();
   });
 
@@ -177,6 +203,6 @@ describe("HTTP API", () => {
     expect((await app.request("/api/prices/nope")).status).toBe(404);
     const body = (await (await app.request("/api/prices/tapo-p125m")).json()) as { query: string; results: unknown[] };
     expect(body.query).toBe("TP-Link Tapo P125M Matter Mini Plug");
-    expect(body.results).toHaveLength(3);
+    expect(body.results).toHaveLength(4);
   });
 });
