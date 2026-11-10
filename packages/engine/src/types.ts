@@ -1,0 +1,99 @@
+import type { InstallType, NeutralState, ProtocolId, Tier, Hub } from "./schema";
+
+export interface Slot {
+  id: string;
+  roomId: string;
+  roomName: string;
+  needId: string;
+  needLabel: string;
+  /** Device class actually used (after any temporary/permanent fallback). Null if nothing matched. */
+  deviceClass: string | null;
+  deviceClassName: string | null;
+  quantity: number;
+  /** What the user asked for. */
+  requestedInstallType: InstallType;
+  /** What the plan resolved to (differs from requested when the engine had to fall back). */
+  installType: InstallType;
+  /** True when the 3-way rule was applied (requested, allowed by the need, and the device is a wall switch). */
+  threeWay: boolean;
+  hasNeutral: NeutralState;
+}
+
+/** How a product connects to the chosen ecosystem. */
+export type Via = { kind: "native" } | { kind: "hub"; hubId: string };
+
+export interface Offering {
+  slotId: string;
+  productId: string;
+  name: string;
+  brand: string;
+  tier: Tier;
+  installType: InstallType;
+  unitPrice: number;
+  lineTotal: number;
+  /** Always true for the sample catalog — prices are placeholders, not quotes. */
+  priceIsExample: boolean;
+  protocolUsed: ProtocolId;
+  via: Via;
+  /** True if this offering needs a hub that is NOT in `requiredHubs` (i.e. choosing it adds a hub). */
+  needsExtraHub: boolean;
+  requiresNeutral: boolean;
+  supportsThreeWay: boolean;
+  /** The engine's default pick for this slot. Exactly one per slot that has offerings. */
+  recommended: boolean;
+  link: string | null;
+  lastVerified: string;
+}
+
+export interface RequiredHub {
+  hubId: string;
+  name: string;
+  kind: Hub["kind"];
+  reason: string;
+  forSlotIds: string[];
+  price: number;
+  priceIsExample: boolean;
+}
+
+export type WarningCode =
+  | "ELECTRICIAN"
+  | "NEUTRAL_UNKNOWN"
+  | "NO_MATCH"
+  | "INSTALL_FALLBACK"
+  | "THREE_WAY_WIRING"
+  | "UNSUPPORTED_PROTOCOL";
+
+export interface PlanWarning {
+  code: WarningCode;
+  severity: "info" | "warn";
+  slotId?: string;
+  roomId?: string;
+  message: string;
+}
+
+export interface Range {
+  low: number;
+  high: number;
+  /** Sum of the recommended offerings. */
+  recommended: number;
+}
+
+export interface Totals {
+  currency: "USD";
+  priceIsExample: boolean;
+  rooms: Array<{ roomId: string; roomName: string } & Range>;
+  hubs: number;
+  /** Rooms plus hubs. */
+  home: Range;
+}
+
+export interface PlanResult {
+  ecosystemId: string;
+  slots: Slot[];
+  offerings: Offering[];
+  requiredHubs: RequiredHub[];
+  warnings: PlanWarning[];
+  totals: Totals;
+}
+
+export const ELECTRICIAN_MESSAGE = "Permanent electrical work — may require a licensed electrician.";
