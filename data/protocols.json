@@ -1,0 +1,8 @@
+[
+  { "id": "wifi", "name": "Wi-Fi (vendor cloud)", "description": "Proprietary Wi-Fi devices that integrate through the vendor's app or cloud." },
+  { "id": "matter-wifi", "name": "Matter over Wi-Fi", "description": "Matter devices on your Wi-Fi network." },
+  { "id": "thread", "name": "Matter over Thread", "description": "Low-power mesh; needs a Thread border router." },
+  { "id": "zigbee", "name": "Zigbee", "description": "Low-power mesh; needs a Zigbee coordinator or vendor bridge." },
+  { "id": "zwave", "name": "Z-Wave", "description": "Sub-GHz mesh; needs a Z-Wave controller." },
+  { "id": "vendor-rf", "name": "Vendor RF", "description": "Proprietary radio that only works through the vendor's own bridge (e.g. Lutron Clear Connect)." }
+]

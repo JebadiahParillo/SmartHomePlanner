@@ -1,0 +1,30 @@
+[
+  {
+    "id": "home-assistant",
+    "name": "Home Assistant",
+    "protocolSupport": {
+      "wifi": { "mode": "native", "note": "Via the vendor's Home Assistant integration." },
+      "matter-wifi": { "mode": "native", "note": "Via the Matter integration." },
+      "thread": { "mode": "hub", "hubOptions": ["hub-ha-zbt1-thread"] },
+      "zigbee": { "mode": "hub", "hubOptions": ["hub-ha-zbt1", "hub-sonoff-zbdongle-e"] },
+      "zwave": { "mode": "hub", "hubOptions": ["hub-ha-zwa2"] }
+    }
+  },
+  {
+    "id": "apple-home",
+    "name": "Apple Home",
+    "protocolSupport": {
+      "matter-wifi": { "mode": "hub", "hubOptions": ["hub-homepod-mini", "hub-apple-tv-4k"], "note": "A home hub is needed for automations and remote access." },
+      "thread": { "mode": "hub", "hubOptions": ["hub-homepod-mini", "hub-apple-tv-4k"] }
+    }
+  },
+  {
+    "id": "google-home",
+    "name": "Google Home",
+    "protocolSupport": {
+      "wifi": { "mode": "native", "note": "Via 'Works with Google Home' cloud integrations." },
+      "matter-wifi": { "mode": "hub", "hubOptions": ["hub-nest-hub-2", "hub-google-tv-streamer"], "note": "Google Home needs a Matter hub." },
+      "thread": { "mode": "hub", "hubOptions": ["hub-nest-hub-2", "hub-google-tv-streamer"] }
+    }
+  }
+]

@@ -1,0 +1,9 @@
+[
+  { "id": "dimmable-ceiling-light", "label": "Dimmable ceiling light", "temporaryClass": "smart-bulb", "permanentClass": "dimmer-switch", "allowsThreeWay": true },
+  { "id": "ceiling-light-onoff", "label": "Ceiling light on/off", "temporaryClass": "smart-bulb", "permanentClass": "onoff-switch", "allowsThreeWay": true },
+  { "id": "lamp-control", "label": "Control a lamp or appliance", "temporaryClass": "smart-plug", "permanentClass": "in-wall-outlet", "allowsThreeWay": false },
+  { "id": "door-window-open", "label": "Know if a door/window is open", "temporaryClass": "contact-sensor", "permanentClass": null, "allowsThreeWay": false },
+  { "id": "motion-detection", "label": "Detect motion", "temporaryClass": "motion-sensor", "permanentClass": null, "allowsThreeWay": false },
+  { "id": "thermostat", "label": "Smart thermostat", "temporaryClass": null, "permanentClass": "thermostat", "allowsThreeWay": false },
+  { "id": "door-lock", "label": "Smart door lock", "temporaryClass": "retrofit-lock", "permanentClass": "smart-deadbolt", "allowsThreeWay": false }
+]
