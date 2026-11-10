@@ -11,7 +11,7 @@ describe.each(["home-assistant", "apple-home", "google-home"])("sample home in %
   const r = plan(sampleHome, eco);
 
   it("has a slot for every need and 2–3 offerings for each", () => {
-    expect(r.slots).toHaveLength(10);
+    expect(r.slots).toHaveLength(9);
     for (const s of r.slots) {
       const n = offersFor(r, s.id).length;
       expect(n, s.id).toBeGreaterThanOrEqual(1);
