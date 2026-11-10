@@ -99,7 +99,7 @@ export function RoomBoard({ home, setHome, roomTotals, grandTotal }: BoardProps)
   );
 }
 
-function uniqueId(name: string, taken: string[]) {
+export function uniqueId(name: string, taken: string[]) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "room";
   let id = base;
   for (let i = 2; taken.includes(id); i++) id = `${base}-${i}`;

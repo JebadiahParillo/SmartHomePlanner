@@ -1,15 +1,13 @@
 import type { PlanResult, Slot } from "@shp/engine";
+import { exteriorSides, isOutsideAt, sideOfOpening, syncPlan, emptyPlan, type FloorPlan, type Opening, type Side } from "./floorplan";
+export type { Side } from "./floorplan";
 
 /** Floor-plan geometry in SVG user units. */
-export const ROOM_W = 320;
-export const ROOM_H = 240;
+export { ROOM_W, ROOM_H } from "./floorplan";
 export const MARGIN = 70; // space around the house for outdoor devices
-const MAX_ROW = ROOM_W * 3;
 const INSET = 28;
 const DOOR_W = 46;
 const MAX_ICONS_PER_SLOT = 8;
-
-export type Side = "top" | "right" | "bottom" | "left";
 
 export interface RoomBox {
   roomId: string;
@@ -19,9 +17,10 @@ export interface RoomBox {
   w: number;
   h: number;
   exterior: Record<Side, boolean>;
-  door: { x: number; y: number; exterior: boolean };
-  /** Where an outside entrance goes: the interior door if it's exterior, else the middle of an exterior wall. */
-  entry: { x: number; y: number; side: Side };
+  /** The room's main door (first door on its walls); `virtual` when the room has no door drawn. */
+  door: { x: number; y: number; side: Side; exterior: boolean; virtual: boolean };
+  /** Where an outside entrance is: a door on an exterior wall, else a suggested spot (`suggested`). */
+  entry: { x: number; y: number; side: Side; suggested: boolean };
   windows: Array<{ x: number; y: number; side: Side }>;
 }
 
@@ -45,6 +44,10 @@ export interface DeviceNode {
 export interface HouseLayout {
   rooms: RoomBox[];
   devices: DeviceNode[];
+  openings: Opening[];
+  /** Bounding box of the rooms. */
+  minX: number;
+  minY: number;
   width: number;
   height: number;
 }
@@ -67,71 +70,55 @@ const classLayer: Record<string, Layer> = {
 
 export const layerOf = (deviceClass: string | null): Layer => (deviceClass && classLayer[deviceClass]) || "power";
 
-/** Pack rooms into rows (garages are wider), mark exterior walls, and place a door + windows. */
-export function layoutRooms(rooms: Array<{ id: string; name: string }>): { rooms: RoomBox[]; width: number; height: number } {
-  const rows: Array<Array<{ id: string; name: string; w: number }>> = [];
-  let row: Array<{ id: string; name: string; w: number }> = [];
-  let rowW = 0;
-  for (const r of rooms) {
-    const w = /garage/i.test(r.name) ? ROOM_W * 1.4 : ROOM_W;
-    if (row.length && rowW + w > MAX_ROW) {
-      rows.push(row);
-      row = [];
-      rowW = 0;
-    }
-    row.push({ ...r, w });
-    rowW += w;
-  }
-  if (row.length) rows.push(row);
-
-  const boxes: RoomBox[] = [];
-  rows.forEach((cells, ri) => {
-    let x = 0;
-    cells.forEach((c, ci) => {
-      boxes.push({
-        roomId: c.id,
-        name: c.name,
-        x,
-        y: ri * ROOM_H,
-        w: c.w,
-        h: ROOM_H,
-        exterior: { top: ri === 0, left: ci === 0, right: ci === cells.length - 1, bottom: false },
-        door: { x: 0, y: 0, exterior: false },
-        entry: { x: 0, y: 0, side: "bottom" },
-        windows: [],
-      });
-      x += c.w;
-    });
+/** Turn the editable floor plan into room boxes with exterior walls, door, windows and entrance. */
+export function buildRoomBoxes(plan: FloorPlan, rooms: Array<{ id: string; name: string }>): RoomBox[] {
+  const rects = rooms.map((r) => plan.rooms[r.id]).filter((r): r is NonNullable<typeof r> => Boolean(r));
+  return rooms.flatMap((room) => {
+    const r = plan.rooms[room.id];
+    if (!r) return [];
+    const exterior = exteriorSides(r, rects);
+    const mine = plan.openings
+      .map((o) => ({ o, side: sideOfOpening(r, o) }))
+      .filter((x): x is { o: Opening; side: Side } => x.side !== null);
+    const doors = mine.filter((m) => m.o.kind === "door");
+    const firstDoor = doors[0];
+    const door = firstDoor
+      ? { x: firstDoor.o.x, y: firstDoor.o.y, side: firstDoor.side, exterior: isOutsideAt(firstDoor.o, firstDoor.side, rects), virtual: false }
+      : { x: r.x + r.w * 0.25, y: r.y + r.h, side: "bottom" as Side, exterior: exterior.bottom, virtual: true };
+    const outside = doors.find((d) => isOutsideAt(d.o, d.side, rects));
+    const side = firstExteriorSide(exterior);
+    const entry = outside
+      ? { x: outside.o.x, y: outside.o.y, side: outside.side, suggested: false }
+      : {
+          ...(side === "top" || side === "bottom"
+            ? { x: r.x + r.w * 0.5, y: side === "top" ? r.y : r.y + r.h }
+            : { x: side === "left" ? r.x : r.x + r.w, y: r.y + r.h * 0.72 }),
+          side,
+          suggested: true,
+        };
+    return [
+      {
+        roomId: room.id,
+        name: room.name,
+        ...r,
+        exterior,
+        door,
+        entry,
+        windows: mine.filter((m) => m.o.kind === "window").map((m) => ({ x: m.o.x, y: m.o.y, side: m.side })),
+      },
+    ];
   });
-
-  // Bottom is exterior when nothing in the next row overlaps horizontally.
-  for (const b of boxes) {
-    b.exterior.bottom = !boxes.some((o) => o.y === b.y + b.h && o.x < b.x + b.w && o.x + o.w > b.x);
-    b.door = { x: b.x + b.w * 0.25, y: b.y + b.h, exterior: b.exterior.bottom };
-    const side: Side = b.exterior.bottom ? "bottom" : firstExteriorSide(b);
-    b.entry =
-      side === "bottom"
-        ? { x: b.door.x, y: b.door.y, side }
-        : side === "top"
-          ? { x: b.x + b.w * 0.5, y: b.y, side }
-          : { x: side === "left" ? b.x : b.x + b.w, y: b.y + b.h * 0.72, side };
-    const ent = b.entry.side;
-    if (b.exterior.top)
-      b.windows.push(
-        { x: b.x + b.w * (ent === "top" ? 0.22 : 0.35), y: b.y, side: "top" },
-        { x: b.x + b.w * (ent === "top" ? 0.8 : 0.72), y: b.y, side: "top" },
-      );
-    if (b.exterior.left) b.windows.push({ x: b.x, y: b.y + b.h * (ent === "left" ? 0.3 : 0.45), side: "left" });
-    if (b.exterior.right) b.windows.push({ x: b.x + b.w, y: b.y + b.h * (ent === "right" ? 0.3 : 0.45), side: "right" });
-  }
-
-  const width = Math.max(0, ...boxes.map((b) => b.x + b.w));
-  const height = Math.max(0, ...boxes.map((b) => b.y + b.h));
-  return { rooms: boxes, width, height };
 }
 
-function firstExteriorSide(b: RoomBox): Side {
-  return (["top", "right", "left", "bottom"] as Side[]).find((s) => b.exterior[s]) ?? "top";
+/** Default layout (no edits yet) for a list of rooms. */
+export function layoutRooms(rooms: Array<{ id: string; name: string }>): { rooms: RoomBox[]; width: number; height: number } {
+  const plan = syncPlan(emptyPlan(), rooms);
+  const boxes = buildRoomBoxes(plan, rooms);
+  return { rooms: boxes, width: Math.max(0, ...boxes.map((b) => b.x + b.w)), height: Math.max(0, ...boxes.map((b) => b.y + b.h)) };
+}
+
+function firstExteriorSide(exterior: Record<Side, boolean>): Side {
+  return (["top", "right", "left", "bottom"] as Side[]).find((s) => exterior[s]) ?? "top";
 }
 
 const outwardAngle: Record<Side, number> = { top: -90, right: 0, bottom: 90, left: 180 };
@@ -158,8 +145,12 @@ function place(slot: Slot, i: number, n: number, b: RoomBox): Omit<DeviceNode, "
       return { x: cx + (c - (cols - 1) / 2) * gx, y: cy - 10 + (r - (rows - 1) / 2) * gy, outdoor: false };
     }
     case "dimmer-switch":
-    case "onoff-switch":
-      return { x: b.door.x + DOOR_W / 2 + 18 + i * 22, y: B + 8, outdoor: false };
+    case "onoff-switch": {
+      // On the wall just inside the door, beside the latch side.
+      const [nx, ny] = inwardNormal[b.door.side];
+      const off = DOOR_W / 2 + 18 + i * 22;
+      return { x: b.door.x + nx * 20 + Math.abs(ny) * off, y: b.door.y + ny * 20 + Math.abs(nx) * off, outdoor: false };
+    }
     case "smart-plug":
     case "in-wall-outlet": {
       const spots = [
@@ -174,7 +165,8 @@ function place(slot: Slot, i: number, n: number, b: RoomBox): Omit<DeviceNode, "
       return { x: x!, y: y! + Math.floor(i / spots.length) * 18, outdoor: false };
     }
     case "contact-sensor": {
-      const openings = [{ x: b.door.x, y: b.door.y, side: "bottom" as Side }, ...b.windows];
+      const openings = [...(b.door.virtual ? [] : [{ x: b.door.x, y: b.door.y, side: b.door.side }]), ...b.windows];
+      if (!openings.length) return { x: cx, y: B, outdoor: false };
       const o = openings[i % openings.length]!;
       const inward = { top: [0, 14], bottom: [0, -14], left: [14, 0], right: [-14, 0] }[o.side];
       return { x: o.x + inward[0]! + Math.floor(i / openings.length) * 16, y: o.y + inward[1]!, outdoor: false };
@@ -210,7 +202,7 @@ function place(slot: Slot, i: number, n: number, b: RoomBox): Omit<DeviceNode, "
       return { x: x!, y: y!, outdoor: false, cone: { angle: toCenter(x!, y!), spread: 70, radius: Math.min(b.w, b.h) * 0.85 } };
     }
     case "outdoor-camera": {
-      const side = firstExteriorSide(b);
+      const side = firstExteriorSide(b.exterior);
       const along = i % 2 === 0 ? 0.12 : 0.88;
       const pos: Record<Side, [number, number]> = {
         top: [b.x + b.w * along, b.y - 22],
@@ -241,8 +233,16 @@ function place(slot: Slot, i: number, n: number, b: RoomBox): Omit<DeviceNode, "
 }
 
 /** Compute device positions for every slot in the plan. Quantity > 8 is capped visually. */
-export function layoutHouse(result: PlanResult, rooms: Array<{ id: string; name: string }>): HouseLayout {
-  const { rooms: boxes, width, height } = layoutRooms(rooms);
+export function layoutHouse(
+  result: PlanResult,
+  rooms: Array<{ id: string; name: string }>,
+  plan: FloorPlan = syncPlan(emptyPlan(), rooms),
+): HouseLayout {
+  const boxes = buildRoomBoxes(plan, rooms);
+  const minX = Math.min(0, ...boxes.map((b) => b.x));
+  const minY = Math.min(0, ...boxes.map((b) => b.y));
+  const width = Math.max(0, ...boxes.map((b) => b.x + b.w)) - minX;
+  const height = Math.max(0, ...boxes.map((b) => b.y + b.h)) - minY;
   const boxById = new Map(boxes.map((b) => [b.roomId, b]));
   const devices: DeviceNode[] = [];
 
@@ -278,5 +278,5 @@ export function layoutHouse(result: PlanResult, rooms: Array<{ id: string; name:
       }
     }
   }
-  return { rooms: boxes, devices, width, height };
+  return { rooms: boxes, devices, openings: plan.openings, minX, minY, width, height };
 }

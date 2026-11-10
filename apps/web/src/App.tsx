@@ -7,7 +7,8 @@ import { choosePicks } from "./lib/picks";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { AnimatedMoney, BudgetSlider, EcosystemPicker, SupplierChip, ThemeToggle, money } from "./components/controls";
-import { InstallToggle, NeutralToggle, RoomBoard } from "./components/RoomBoard";
+import { InstallToggle, NeutralToggle, RoomBoard, uniqueId } from "./components/RoomBoard";
+import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
 import { Results } from "./components/Results";
 import { HomeView } from "./components/HomeView";
 
@@ -19,12 +20,19 @@ export default function App() {
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [view, setView] = useState<"planner" | "home">(() => load("shp.view", "planner"));
+  const [floorPlan, setFloorPlan] = useState<FloorPlan>(() => load("shp.floorplan", emptyPlan()));
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
 
   useEffect(() => save("shp.home", home), [home]);
   useEffect(() => save("shp.ecosystem", ecosystemId), [ecosystemId]);
   useEffect(() => save("shp.tier", tierPref), [tierPref]);
   useEffect(() => save("shp.view", view), [view]);
+  // Keep the floor plan in step with the room list (new rooms get a rectangle, removed rooms drop theirs).
+  const syncedPlan = useMemo(() => syncPlan(floorPlan, home.rooms), [floorPlan, home.rooms]);
+  useEffect(() => {
+    if (syncedPlan !== floorPlan) setFloorPlan(syncedPlan);
+  }, [syncedPlan, floorPlan]);
+  useEffect(() => save("shp.floorplan", floorPlan), [floorPlan]);
   useEffect(() => {
     fetchSupplierStatus().then(setSuppliers);
   }, []);
@@ -107,7 +115,16 @@ export default function App() {
             home={home}
             result={planned.ok}
             summary={summary}
+            plan={syncedPlan}
+            setPlan={(fn) => setFloorPlan((p) => fn(syncPlan(p, home.rooms)))}
             onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
+            onAddRoom={(name) => {
+              const id = uniqueId(name, home.rooms.map((r) => r.id));
+              setHome((h) => ({ ...h, rooms: [...h.rooms, { id, name, needs: [] }] }));
+              return id;
+            }}
+            onRemoveRoom={(id) => setHome((h) => ({ ...h, rooms: h.rooms.filter((r) => r.id !== id) }))}
+            onRenameRoom={(id, name) => setHome((h) => ({ ...h, rooms: h.rooms.map((r) => (r.id === id ? { ...r, name } : r)) }))}
           />
         )}
 

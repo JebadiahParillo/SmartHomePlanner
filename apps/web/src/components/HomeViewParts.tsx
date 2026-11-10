@@ -1,0 +1,171 @@
+import { Button, Card, Chip, Tooltip } from "@heroui/react";
+import { Camera, Wifi, Zap } from "lucide-react";
+import { defaultCatalog, type PlanResult } from "@shp/engine";
+import { iconForNeed } from "../lib/icons";
+import type { DeviceNode } from "../lib/layout";
+import type { PickSummary } from "../lib/picks";
+import { money } from "./controls";
+import { LAYERS, layerColor } from "./layers";
+
+const protocolName = new Map(defaultCatalog.protocols.map((p) => [p.id, p.name]));
+const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
+
+export function HubLabel({ x, y, text }: { x: number; y: number; text: string }) {
+  const w = text.length * 5.6 + 14;
+  return (
+    <g transform={`translate(${x - w / 2} ${y})`}>
+      <rect width={w} height={16} rx={8} className="fill-background stroke-accent/50" strokeWidth={1} />
+      <text x={w / 2} y={11.5} textAnchor="middle" className="fill-foreground text-[10px] font-medium">
+        {text}
+      </text>
+    </g>
+  );
+}
+
+export function FrontDoor({ entry }: { entry: { x: number; y: number; side: "top" | "right" | "bottom" | "left" } }) {
+  const horizontal = entry.side === "top" || entry.side === "bottom";
+  const dx = entry.side === "left" ? -10 : entry.side === "right" ? 10 : 0;
+  const dy = entry.side === "top" ? -10 : entry.side === "bottom" ? 18 : 4;
+  return (
+    <g>
+      {horizontal ? (
+        <rect x={entry.x - 23} y={entry.y - 4} width={46} height={8} className="fill-amber-700/80" />
+      ) : (
+        <rect x={entry.x - 4} y={entry.y - 23} width={8} height={46} className="fill-amber-700/80" />
+      )}
+      <text
+        x={entry.x + dx}
+        y={entry.y + dy}
+        textAnchor={entry.side === "left" ? "end" : entry.side === "right" ? "start" : "middle"}
+        className="fill-muted text-[10px]"
+      >
+        front door
+      </text>
+    </g>
+  );
+}
+
+export function Legend({ devices, hubs }: { devices: DeviceNode[]; hubs: number }) {
+  return (
+    <Card>
+      <Card.Header>
+        <Card.Title>Your home</Card.Title>
+        <Card.Description>Click a device for details. Drag it to move it.</Card.Description>
+      </Card.Header>
+      <Card.Content className="gap-2">
+        {LAYERS.filter((l) => l.id !== "links").map((l) => {
+          const Icon = l.icon;
+          const n = devices.filter((d) => d.layer === l.id && !d.companion).length;
+          return (
+            <div key={l.id} className="flex items-center gap-2 text-sm">
+              <Icon size={16} className={l.color} />
+              <span className="flex-1">{l.label}</span>
+              <span className="tabular-nums text-muted">{n}</span>
+            </div>
+          );
+        })}
+        <div className="flex items-center gap-2 text-sm">
+          <Wifi size={16} className="text-accent" />
+          <span className="flex-1">Hubs &amp; bridges</span>
+          <span className="tabular-nums text-muted">{hubs}</span>
+        </div>
+        <p className="pt-2 text-xs text-muted">
+          <Camera size={12} className="mr-1 inline" />
+          Shaded wedges show camera views and motion zones. Dashed lines show which hub each device uses.
+        </p>
+      </Card.Content>
+    </Card>
+  );
+}
+
+export function DeviceDetails({
+  node,
+  result,
+  summary,
+  onPick,
+  onClose,
+}: {
+  node: DeviceNode;
+  result: PlanResult;
+  summary: PickSummary;
+  onPick: (slotId: string, productId: string) => void;
+  onClose: () => void;
+}) {
+  const slot = result.slots.find((s) => s.id === node.slotId)!;
+  const pick = summary.picks.get(slot.id);
+  const offers = result.offerings.filter((o) => o.slotId === slot.id);
+  const warnings = result.warnings.filter((w) => w.slotId === slot.id);
+  const Icon = iconForNeed(slot.needId);
+  return (
+    <Card>
+      <Card.Header className="flex-row items-start gap-3">
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary ${layerColor[node.layer]}`}>
+          <Icon size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Card.Title>{node.companion ? "3-way companion" : slot.needLabel}</Card.Title>
+          <Card.Description>
+            {slot.roomName} · {slot.installType} · ×{slot.quantity}
+          </Card.Description>
+        </div>
+        <Button size="sm" variant="ghost" onPress={onClose}>
+          Close
+        </Button>
+      </Card.Header>
+      <Card.Content className="gap-3 text-sm">
+        {node.companion && (
+          <p className="text-muted">
+            The second location of a 3-way circuit. Use the switch's companion/remote, or wire it per the product's 3-way instructions.
+          </p>
+        )}
+        {pick ? (
+          <div className="rounded-xl bg-surface-secondary p-3">
+            <p className="font-medium">{pick.offering.name}</p>
+            <p className="text-xs text-muted">
+              {protocolName.get(pick.offering.protocolUsed)}
+              {pick.offering.via.kind === "hub" ? ` via ${hubName.get(pick.offering.via.hubId)}` : " · connects directly"}
+            </p>
+            <p className="mt-1">
+              {money(pick.unitPrice)} <span className="text-xs text-muted">{pick.live ? "your price" : "example"}</span>
+            </p>
+          </div>
+        ) : (
+          <p className="text-danger">No compatible product for this ecosystem.</p>
+        )}
+        {offers.length > 1 && (
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-muted">Swap product</p>
+            <div className="flex flex-wrap gap-1.5">
+              {offers.map((o) => (
+                <Tooltip key={o.productId} delay={200}>
+                  <Tooltip.Trigger>
+                    <Button
+                      size="sm"
+                      variant={pick?.offering.productId === o.productId ? "primary" : "tertiary"}
+                      onPress={() => onPick(slot.id, o.productId)}
+                    >
+                      {o.tier} · {money(o.unitPrice)}
+                    </Button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>{o.name}{o.needsExtraHub ? " (adds a hub)" : ""}</Tooltip.Content>
+                </Tooltip>
+              ))}
+            </div>
+          </div>
+        )}
+        {warnings.length > 0 && (
+          <ul className="space-y-1">
+            {warnings.map((w, i) => (
+              <li key={i} className="flex gap-1.5 text-xs">
+                <Chip size="sm" variant="soft" color={w.code === "ELECTRICIAN" ? "danger" : "warning"}>
+                  {w.code === "ELECTRICIAN" ? <Zap size={11} /> : "!"}
+                </Chip>
+                <span>{w.message.replace(/^.*? – .*?: /, "")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card.Content>
+    </Card>
+  );
+}
