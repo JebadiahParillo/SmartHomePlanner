@@ -1,0 +1,305 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "@heroui/react";
+import { AlertTriangle, Check, ChevronDown, Copy, Info, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
+import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
+import type { PickSummary } from "../../lib/picks";
+import { iconForNeed } from "../../lib/icons";
+import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
+import { plainNotes } from "../../lib/notes";
+import { AnimatedMoney, money } from "../controls";
+import { LivePriceDrawer } from "../PriceDrawer";
+import { ECOSYSTEM_COPY } from "./Steps";
+
+const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
+const shortHub = (id: string) => hubById.get(id)?.name.replace(/\s*\(.*\)/, "") ?? id;
+const TIER_NAME = { budget: "Save money", mid: "Balanced", premium: "Best quality" } as const;
+
+interface Props {
+  home: Home;
+  result: PlanResult;
+  summary: PickSummary;
+  ecosystemId: string;
+  livePrices: Record<string, number>;
+  apiOnline: boolean;
+  onPick: (slotId: string, productId: string) => void;
+  onLivePrice: (productId: string, price: number) => void;
+  onEdit: (step: "rooms" | "devices", roomId?: string) => void;
+}
+
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, onPick, onLivePrice, onEdit }: Props) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [priceFor, setPriceFor] = useState<Offering | null>(null);
+  const notes = plainNotes(result);
+  const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
+  const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Summary first: the one number people came for, with nothing subtracted or hidden. */}
+      <div className="grid gap-4 rounded-3xl border border-border bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div>
+          <p className="text-sm text-muted">One-time cost for {devices} devices{summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using {eco}</p>
+          <AnimatedMoney value={summary.total} className="text-4xl font-bold" />
+          <p className="mt-1 text-xs text-muted">
+            Example prices{Object.keys(livePrices).length ? " mixed with store prices you chose" : ""}. No account, no email, no sales call.
+            {hasCams && " Monthly video plans for cameras are not included (see below)."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button type="button" onClick={() => copyList(home, result, summary, eco)} className="btn-soft">
+            <Copy size={16} /> Copy list
+          </button>
+          <button type="button" onClick={() => window.print()} className="btn-soft">
+            <Printer size={16} /> Print
+          </button>
+        </div>
+      </div>
+
+      {notes.length > 0 && (
+        <section aria-label="Before you buy" className="space-y-2">
+          {notes.map((n) => (
+            <details
+              key={n.code}
+              className={`group rounded-2xl border p-4 ${n.level === "must" ? "border-warning/50 bg-warning/10" : "border-border bg-surface"}`}
+            >
+              <summary className="flex cursor-pointer list-none items-start gap-3">
+                {n.code === "ELECTRICIAN" ? (
+                  <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
+                ) : n.level === "must" ? (
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" />
+                ) : (
+                  <Info size={18} className="mt-0.5 shrink-0 text-muted" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{n.title}</span>
+                  <span className="block text-sm text-muted">{n.items.join(" · ")}</span>
+                </span>
+                <ChevronDown size={18} className="shrink-0 text-muted transition group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 pl-8 text-sm">{n.detail}</p>
+            </details>
+          ))}
+        </section>
+      )}
+
+      {summary.hubs.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Buy once for the whole home</h2>
+          <p className="text-sm text-muted">
+            A hub is a small box that lets your devices talk to {eco}. You need it once, no matter how many devices use it.
+          </p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {summary.hubs.map((h) => (
+              <li key={h.hubId} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                  <RadioIcon size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{h.name}</span>
+                  <span className="text-xs text-muted">
+                    Used by {result.slots.filter((s) => summary.picks.get(s.id)?.offering.via.kind === "hub" && (summary.picks.get(s.id)!.offering.via as { hubId: string }).hubId === h.hubId).reduce((n, s) => n + s.quantity, 0)} of your devices
+                    {h.extra && " · added by a product you chose"}
+                  </span>
+                </span>
+                <span className="font-semibold tabular-nums">{money(h.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {summary.rooms.map((room) => {
+        const slots = result.slots.filter((s) => s.roomId === room.roomId);
+        return (
+          <section key={room.roomId} className="space-y-2">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-lg font-semibold">{room.roomName}</h2>
+              <button type="button" onClick={() => onEdit("devices", room.roomId)} className="flex items-center gap-1 text-sm text-accent hover:underline print:hidden">
+                <Pencil size={12} /> Edit
+              </button>
+              <span className="ml-auto font-semibold tabular-nums">{money(room.total)}</span>
+            </div>
+            {slots.length === 0 && <p className="text-sm text-muted">No devices in this room.</p>}
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+              {slots.map((slot) => (
+                <LineItem
+                  key={slot.id}
+                  slot={slot}
+                  offers={result.offerings.filter((o) => o.slotId === slot.id)}
+                  summary={summary}
+                  livePrices={livePrices}
+                  open={open === slot.id}
+                  onToggle={() => setOpen((o) => (o === slot.id ? null : slot.id))}
+                  onPick={(id) => onPick(slot.id, id)}
+                  onPrices={setPriceFor}
+                  apiOnline={apiOnline}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {hasCams && (
+        <p className="rounded-2xl border border-border bg-surface p-4 text-sm text-muted">
+          <strong className="text-foreground">About camera subscriptions:</strong> many cameras and doorbells work without a plan but
+          charge monthly to save video history. Check the product page before you buy. We never fold a subscription into the total.
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        Prices are examples from a sample catalog, not quotes. Store prices are keyword matches, so check the listing before buying.
+        Permanent electrical work may require a licensed electrician.
+      </p>
+
+      <LivePriceDrawer
+        offering={priceFor}
+        onClose={() => setPriceFor(null)}
+        onUse={(price) => {
+          if (!priceFor) return;
+          onLivePrice(priceFor.productId, price);
+          toast.success(`Using ${money(price)} for ${priceFor.name}`);
+          setPriceFor(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function LineItem({
+  slot,
+  offers,
+  summary,
+  livePrices,
+  open,
+  onToggle,
+  onPick,
+  onPrices,
+  apiOnline,
+}: {
+  slot: Slot;
+  offers: Offering[];
+  summary: PickSummary;
+  livePrices: Record<string, number>;
+  open: boolean;
+  onToggle: () => void;
+  onPick: (productId: string) => void;
+  onPrices: (o: Offering) => void;
+  apiOnline: boolean;
+}) {
+  const Icon = iconForNeed(slot.needId);
+  const pick = summary.picks.get(slot.id);
+  const title = NEED_COPY[slot.needId]?.title ?? slot.needLabel;
+  return (
+    <li>
+      <div className="flex items-center gap-3 p-3 sm:p-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <Icon size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">
+            {slot.quantity > 1 && <span className="tabular-nums">{slot.quantity} × </span>}
+            {title}
+            {slot.installType === "permanent" && (
+              <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
+                <Zap size={10} /> wiring
+              </span>
+            )}
+          </p>
+          {pick ? (
+            <p className="truncate text-sm text-muted">
+              {pick.offering.name} · {connects(pick.offering)}
+            </p>
+          ) : (
+            <p className="text-sm text-danger">Nothing found for this — see the note above</p>
+          )}
+        </div>
+        <div className="text-right">
+          {pick && <p className="font-semibold tabular-nums">{money(pick.lineTotal)}</p>}
+          {offers.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={onToggle}
+              className="text-sm font-medium text-accent hover:underline print:hidden"
+            >
+              {open ? "Done" : offers.length > 1 ? "Change" : "Details"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div role="radiogroup" aria-label={`Options for ${title}`} className="grid gap-2 bg-surface-secondary p-3 sm:grid-cols-3">
+              {offers.map((o) => {
+                const selected = pick?.offering.productId === o.productId;
+                const live = livePrices[o.productId];
+                return (
+                  <div
+                    key={o.productId}
+                    className={`flex flex-col gap-1 rounded-xl border-2 bg-surface p-3 text-sm transition ${selected ? "border-accent" : "border-transparent"}`}
+                  >
+                    <button type="button" role="radio" aria-checked={selected} onClick={() => onPick(o.productId)} className="flex flex-col gap-1 text-left">
+                      <span className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted">
+                        {TIER_NAME[o.tier]}
+                        {selected && (
+                          <span className="flex items-center gap-1 normal-case text-accent">
+                            <Check size={14} /> Chosen
+                          </span>
+                        )}
+                      </span>
+                      <span className="font-medium">{o.name}</span>
+                      <span className="text-xs text-muted">{connects(o)}</span>
+                      {o.needsExtraHub && <span className="text-xs text-warning">Adds a hub ({shortHub((o.via as { hubId: string }).hubId)})</span>}
+                      {o.requiresNeutral && <span className="text-xs text-muted">Needs a white (neutral) wire</span>}
+                      <span className="mt-1 text-base font-semibold tabular-nums">
+                        {money(live ?? o.unitPrice)}
+                        <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPrices(o)}
+                      className="mt-1 flex items-center gap-1 self-start text-xs font-medium text-accent hover:underline"
+                    >
+                      <Store size={12} /> {apiOnline ? "Check store prices" : "Enter a price you found"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
+  );
+}
+
+function connects(o: Offering): string {
+  return o.via.kind === "hub" ? `works through ${shortHub(o.via.hubId)}` : "connects directly, no hub";
+}
+
+function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string) {
+  const lines = [`${home.name} — smart home plan (${eco})`, ""];
+  if (summary.hubs.length) {
+    lines.push("Buy once:");
+    for (const h of summary.hubs) lines.push(`  - ${h.name}: ${money(h.price)}`);
+    lines.push("");
+  }
+  for (const r of summary.rooms) {
+    lines.push(`${r.roomName}:`);
+    for (const s of result.slots.filter((x) => x.roomId === r.roomId)) {
+      const p = summary.picks.get(s.id);
+      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${p ? `: ${money(p.lineTotal)}` : ""}`);
+    }
+  }
+  lines.push("", `Total: ${money(summary.total)} (example prices; permanent electrical work may require a licensed electrician)`);
+  const text = lines.join("\n");
+  navigator.clipboard
+    ?.writeText(text)
+    .then(() => toast.success("Copied your list", { description: "Paste it into a note, email or message." }))
+    .catch(() => toast("Couldn't copy. Use Print instead."));
+}

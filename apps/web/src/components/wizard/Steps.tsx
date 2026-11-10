@@ -1,0 +1,468 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "@heroui/react";
+import {
+  Apple,
+  Baby,
+  Bath,
+  BedDouble,
+  Briefcase,
+  Car,
+  ChefHat,
+  DoorClosed,
+  Footprints,
+  Globe,
+  House,
+  KeyRound,
+  Lightbulb,
+  Plus,
+  ShieldCheck,
+  Sofa,
+  Sparkles,
+  Thermometer,
+  Trash2,
+  Trees,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
+import { iconForNeed } from "../../lib/icons";
+import {
+  GOALS,
+  KITS,
+  LIGHT_NEEDS,
+  NEED_COPY,
+  NEEDS_IN_ORDER,
+  ROOM_TEMPLATES,
+  countOf,
+  hasWiredSwitch,
+  nextRoomName,
+  roomFromTemplate,
+  setCount,
+  uniqueId,
+  type Goal,
+  type Kit,
+} from "../../lib/wizard";
+import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
+
+const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer };
+const roomIcon: Record<string, LucideIcon> = {
+  living: Sofa,
+  bedroom: BedDouble,
+  kitchen: ChefHat,
+  bathroom: Bath,
+  office: Briefcase,
+  kids: Baby,
+  hallway: Footprints,
+  entry: DoorClosed,
+  garage: Car,
+  yard: Trees,
+};
+
+export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
+  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as the hub.", icon: Apple },
+  "google-home": { title: "Google Home", blurb: "Best for Android phones and Nest speakers or displays.", icon: Globe },
+  "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
+};
+
+/* ───────────────────────────── Step 1: Start ───────────────────────────── */
+
+export function StartStep({
+  ecosystemId,
+  setEcosystemId,
+  goals,
+  setGoals,
+  install,
+  setInstall,
+  tier,
+  setTier,
+  onKit,
+}: {
+  ecosystemId: string;
+  setEcosystemId: (id: string) => void;
+  goals: Goal[];
+  setGoals: (g: Goal[]) => void;
+  install: InstallType;
+  setInstall: (v: InstallType) => void;
+  tier: number;
+  setTier: (t: number) => void;
+  onKit: (kit: Kit) => void;
+}) {
+  return (
+    <div className="space-y-10">
+      <Question title="Quick start: pick a kit" help="A ready-made plan you can change afterwards. Uses your answer to question 1 below.">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {KITS.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              onClick={() => onKit(k)}
+              className="group flex flex-col gap-1 rounded-2xl border-2 border-dashed border-border bg-surface p-4 text-left transition hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <span className="flex items-center gap-2 font-semibold">
+                <Sparkles size={16} className="text-accent" /> {k.title}
+              </span>
+              <span className="text-sm text-muted">{k.blurb}</span>
+              <span className="mt-auto pt-2 text-sm font-medium text-accent group-hover:underline">Use this kit →</span>
+            </button>
+          ))}
+        </div>
+      </Question>
+
+      <div className="flex items-center gap-3 text-sm text-muted">
+        <span className="h-px flex-1 bg-border" /> or build your own in 4 questions <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
+        <div role="radiogroup" aria-label="App" className="grid gap-3 md:grid-cols-3">
+          {Object.entries(ECOSYSTEM_COPY).map(([id, c]) => (
+            <ChoiceCard
+              key={id}
+              selected={ecosystemId === id}
+              onSelect={() => setEcosystemId(id)}
+              icon={<c.icon size={22} />}
+              title={c.title}
+              blurb={c.blurb}
+            />
+          ))}
+        </div>
+      </Question>
+
+      <Question n={2} title="What do you want help with?" help="Pick one or more. This decides which devices we suggest for each room.">
+        <div className="grid gap-3 md:grid-cols-3">
+          {GOALS.map((g) => {
+            const Icon = goalIcon[g.id];
+            const on = goals.includes(g.id);
+            return (
+              <ChoiceCard
+                key={g.id}
+                multi
+                selected={on}
+                onSelect={() => setGoals(on ? goals.filter((x) => x !== g.id) : [...goals, g.id])}
+                icon={<Icon size={22} />}
+                title={g.title}
+                blurb={g.blurb}
+              />
+            );
+          })}
+        </div>
+      </Question>
+
+      <Question n={3} title="Are you OK with some wiring?">
+        <div role="radiogroup" aria-label="Wiring" className="grid gap-3 md:grid-cols-2">
+          <ChoiceCard
+            selected={install === "temporary"}
+            onSelect={() => setInstall("temporary")}
+            icon={<KeyRound size={22} />}
+            title="No wiring (I rent, or keep it simple)"
+            blurb="Smart bulbs, plugs and stick-on sensors. Nothing to undo when you move."
+          />
+          <ChoiceCard
+            selected={install === "permanent"}
+            onSelect={() => setInstall("permanent")}
+            icon={<Wrench size={22} />}
+            title="Some wiring is fine (I own)"
+            blurb="Smart wall switches and a wired doorbell where it makes sense. Some jobs may require a licensed electrician."
+          />
+        </div>
+      </Question>
+
+      <Question n={4} title="What matters more?" help="We pick a product for each spot to match. You can swap any of them on the last step.">
+        <div role="radiogroup" aria-label="Budget" className="grid gap-3 md:grid-cols-3">
+          {[
+            { t: 0, title: "Save money", blurb: "Lowest-cost options that still work well" },
+            { t: 1, title: "Balanced", blurb: "Popular, well-reviewed mid-range picks" },
+            { t: 2, title: "Best quality", blurb: "Premium brands and extra features" },
+          ].map((o) => (
+            <ChoiceCard key={o.t} selected={tier === o.t} onSelect={() => setTier(o.t)} title={o.title} blurb={o.blurb} />
+          ))}
+        </div>
+      </Question>
+    </div>
+  );
+}
+
+/* ───────────────────────────── Step 2: Rooms ───────────────────────────── */
+
+export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: (h: Home) => Home) => void; goals: Goal[] }) {
+  const [custom, setCustom] = useState("");
+  const add = (name: string, template = ROOM_TEMPLATES.find((t) => t.name === name)) =>
+    setHome((h) => {
+      const taken = h.rooms.map((r) => r.id);
+      const room = template
+        ? roomFromTemplate(template, goals, taken, nextRoomName(template, h.rooms))
+        : { id: uniqueId(name, taken), name, needs: [] };
+      return { ...h, rooms: [...h.rooms, room] };
+    });
+
+  return (
+    <div className="space-y-8">
+      <Question
+        title="Which rooms do you want to make smart?"
+        help="Tap a room to add it. Tap again for a second one (Bedroom 2). We fill in the usual devices; you can change them next."
+      >
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {ROOM_TEMPLATES.map((t) => {
+            const Icon = roomIcon[t.id] ?? House;
+            const n = home.rooms.filter((r) => r.name === t.name || r.name.startsWith(`${t.name} `)).length;
+            return (
+              <motion.button
+                key={t.id}
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => add(t.name, t)}
+                className={`relative flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center font-medium transition focus-visible:outline-2 focus-visible:outline-focus ${
+                  n ? "border-accent bg-accent-soft" : "border-border bg-surface hover:border-accent/50"
+                }`}
+              >
+                <Icon size={28} className={n ? "text-accent" : "text-muted"} />
+                <span className="text-sm">{t.name}</span>
+                {n > 0 ? (
+                  <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
+                    {n}
+                  </span>
+                ) : (
+                  <Plus size={14} className="absolute right-2 top-2 text-muted" />
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+        <form
+          className="flex max-w-md gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!custom.trim()) return;
+            add(custom.trim());
+            setCustom("");
+          }}
+        >
+          <input
+            aria-label="Another room"
+            placeholder="Another room, e.g. Basement"
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            className="min-w-0 flex-1 rounded-full border border-field-border bg-field px-4 py-2 text-sm text-field-foreground outline-none focus:border-field-border-focus"
+          />
+          <button
+            type="submit"
+            disabled={!custom.trim()}
+            className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground disabled:opacity-40"
+          >
+            Add
+          </button>
+        </form>
+      </Question>
+
+      <Question title={`Your rooms (${home.rooms.length})`}>
+        {home.rooms.length === 0 ? (
+          <p className="rounded-2xl border-2 border-dashed border-border p-6 text-center text-muted">No rooms yet. Tap one above.</p>
+        ) : (
+          <ul className="grid gap-2 md:grid-cols-2">
+            <AnimatePresence initial={false}>
+              {home.rooms.map((r) => (
+                <motion.li
+                  key={r.id}
+                  layout
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <input
+                      aria-label="Room name"
+                      value={r.name}
+                      onChange={(e) => setHome((h) => ({ ...h, rooms: h.rooms.map((x) => (x.id === r.id ? { ...x, name: e.target.value } : x)) }))}
+                      className="w-full rounded-md bg-transparent px-1 font-medium outline-none hover:bg-surface-secondary focus:bg-surface-secondary"
+                    />
+                    <p className="px-1 text-xs text-muted">{summarizeRoom(r)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${r.name}`}
+                    onClick={() => {
+                      const before = home;
+                      setHome((h) => ({ ...h, rooms: h.rooms.filter((x) => x.id !== r.id) }));
+                      toast(`Removed ${r.name}`, { actionProps: { children: "Undo", onPress: () => setHome(() => before) } });
+                    }}
+                    className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </Question>
+    </div>
+  );
+}
+
+export function summarizeRoom(r: Room): string {
+  const n = r.needs.reduce((s, x) => s + (x.quantity ?? 1), 0);
+  if (!n) return "No devices yet";
+  return r.needs.map((x) => `${x.quantity ?? 1} ${(NEED_COPY[x.needId]?.title ?? x.needId).toLowerCase()}`).join(" · ");
+}
+
+/* ───────────────────────────── Step 3: Devices ───────────────────────────── */
+
+export function DevicesStep({
+  home,
+  setHome,
+  goals,
+  roomId,
+  setRoomId,
+}: {
+  home: Home;
+  setHome: (fn: (h: Home) => Home) => void;
+  goals: Goal[];
+  roomId: string | null;
+  setRoomId: (id: string) => void;
+}) {
+  const room = home.rooms.find((r) => r.id === roomId) ?? home.rooms[0];
+  useEffect(() => {
+    if (room && room.id !== roomId) setRoomId(room.id);
+  }, [room, roomId, setRoomId]);
+  const [showAll, setShowAll] = useState(false);
+  if (!room) return null;
+
+  const update = (fn: (r: Room) => Room) => setHome((h) => ({ ...h, rooms: h.rooms.map((r) => (r.id === room.id ? fn(r) : r)) }));
+  const idx = home.rooms.indexOf(room);
+  const next = home.rooms[idx + 1];
+  const visible = (needId: string) =>
+    showAll || goals.length === 0 || goals.includes(NEED_COPY[needId]!.goal) || countOf(room, needId) > 0;
+  const hidden = NEEDS_IN_ORDER.filter((id) => !visible(id)).length;
+  const install = room.installPreference ?? home.defaults.installPreference;
+  const wired = hasWiredSwitch(room, home);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      {/* Room list: a vertical list on desktop, a scrolling strip on phones. */}
+      <nav aria-label="Rooms" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+        {home.rooms.map((r) => {
+          const n = r.needs.reduce((s, x) => s + (x.quantity ?? 1), 0);
+          const active = r.id === room.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              aria-current={active ? "true" : undefined}
+              onClick={() => setRoomId(r.id)}
+              className={`flex shrink-0 items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition ${
+                active ? "bg-accent text-accent-foreground" : "bg-surface hover:bg-surface-secondary"
+              }`}
+            >
+              <span className="truncate">{r.name}</span>
+              <span className={`rounded-full px-2 text-xs tabular-nums ${active ? "bg-white/25" : n ? "bg-accent-soft text-accent" : "text-muted"}`}>{n}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="min-w-0 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">What do you want in the {room.name.toLowerCase()}?</h2>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Install</span>
+            <Segmented<InstallType>
+              label={`Install type for ${room.name}`}
+              value={install}
+              onChange={(v) => update((r) => ({ ...r, installPreference: v }))}
+              options={[
+                { id: "temporary", label: "No wiring" },
+                { id: "permanent", label: "Wired" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          {NEEDS_IN_ORDER.filter(visible).map((needId) => {
+            const copy = NEED_COPY[needId]!;
+            const Icon = iconForNeed(needId);
+            const count = countOf(room, needId);
+            const entry = room.needs.find((n) => n.needId === needId);
+            const switchable = LIGHT_NEEDS.includes(needId) && (entry?.installPreference ?? install) === "permanent";
+            return (
+              <li key={needId} className={`p-3 sm:p-4 ${count ? "" : "opacity-80"}`}>
+                <div className="flex items-center gap-3">
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${count ? "bg-accent-soft text-accent" : "bg-surface-secondary text-muted"}`}>
+                    <Icon size={20} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{copy.title}</p>
+                    <p className="text-sm text-muted">{copy.blurb}</p>
+                  </div>
+                  <CountPicker label={copy.title} value={count} onChange={(n) => update((r) => setCount(r, needId, n))} />
+                </div>
+                {count > 0 && switchable && (
+                  <div className="mt-2 pl-[3.25rem]">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm hover:bg-surface-secondary">
+                      <input
+                        type="checkbox"
+                        checked={!!entry?.threeWay}
+                        onChange={(e) =>
+                          update((r) => ({ ...r, needs: r.needs.map((n) => (n.needId === needId ? { ...n, threeWay: e.target.checked } : n)) }))
+                        }
+                        className="size-5 accent-[var(--accent)]"
+                      />
+                      This light has two wall switches (e.g. top and bottom of stairs)
+                    </label>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {hidden > 0 && (
+          <button type="button" onClick={() => setShowAll(true)} className="text-sm font-medium text-accent hover:underline">
+            Show {hidden} more {hidden === 1 ? "device type" : "device types"}
+          </button>
+        )}
+
+        <AnimatePresence initial={false}>
+          {wired && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-2 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+                <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
+                <p className="text-sm text-muted">
+                  With the power off at the breaker, take the cover off the light switch. Is there a bundle of white wires tucked in the
+                  back? Many smart switches need it. "Not sure" is fine: we will point out which switches need it.
+                </p>
+                <Segmented<string>
+                  label="Neutral wire"
+                  value={String(room.hasNeutral ?? home.defaults.hasNeutral ?? "unknown")}
+                  onChange={(v) =>
+                    update((r) => ({ ...r, hasNeutral: (v === "true" ? true : v === "false" ? false : "unknown") as NeutralState }))
+                  }
+                  options={[
+                    { id: "true", label: "Yes, white wires" },
+                    { id: "false", label: "No" },
+                    { id: "unknown", label: "Not sure" },
+                  ]}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {next && (
+          <button
+            type="button"
+            onClick={() => setRoomId(next.id)}
+            className="w-full rounded-2xl border-2 border-dashed border-border p-3 text-sm font-medium text-muted transition hover:border-accent hover:text-accent"
+          >
+            Next room: {next.name} →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

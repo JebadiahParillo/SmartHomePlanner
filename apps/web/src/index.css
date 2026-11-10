@@ -34,3 +34,13 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
+
+/* Quiet secondary button used across the wizard. */
+.btn-soft {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent;
+}
+
+@media print {
+  .app-glow { background: none; }
+  details > :not(summary) { display: block; }
+}
