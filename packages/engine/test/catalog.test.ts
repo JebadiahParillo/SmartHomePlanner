@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { defaultCatalog, parseCatalog, validateCatalogReferences } from "../src/catalog";
+
+describe("sample catalog", () => {
+  it("parses against the schema", () => {
+    expect(() => parseCatalog(defaultCatalog)).not.toThrow();
+  });
+
+  it("has no broken cross-references", () => {
+    expect(validateCatalogReferences(defaultCatalog)).toEqual([]);
+  });
+
+  it("covers the milestone scope", () => {
+    expect(defaultCatalog.ecosystems.map((e) => e.id).sort()).toEqual(["apple-home", "google-home", "home-assistant"]);
+    expect(defaultCatalog.products.length).toBeGreaterThanOrEqual(30);
+    const classes = new Set(defaultCatalog.products.map((p) => p.deviceClass));
+    for (const c of ["smart-bulb", "smart-plug", "dimmer-switch", "onoff-switch", "contact-sensor", "motion-sensor", "thermostat", "smart-deadbolt"]) {
+      expect(classes, c).toContain(c);
+    }
+  });
+
+  it("includes no-neutral and 3-way switches", () => {
+    const switches = defaultCatalog.products.filter((p) => p.deviceClass.endsWith("-switch"));
+    expect(switches.some((p) => !p.requiresNeutral)).toBe(true);
+    expect(switches.some((p) => p.supportsThreeWay)).toBe(true);
+  });
+
+  it("marks every product with install type, lastVerified, and an example price", () => {
+    for (const p of defaultCatalog.products) {
+      expect(["temporary", "permanent"]).toContain(p.installType);
+      expect(p.lastVerified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.price.isExample, p.id).toBe(true);
+    }
+  });
+
+  it("rejects a product with a bad date", () => {
+    const bad = structuredClone(defaultCatalog);
+    bad.products[0]!.lastVerified = "last week";
+    expect(() => parseCatalog(bad)).toThrow();
+  });
+
+  it("reports an unknown bridge reference", () => {
+    const bad = structuredClone(defaultCatalog);
+    bad.products[0]!.requiresBridge = "hub-does-not-exist";
+    expect(validateCatalogReferences(bad)).toContainEqual(expect.stringContaining("unknown bridge"));
+  });
+});
