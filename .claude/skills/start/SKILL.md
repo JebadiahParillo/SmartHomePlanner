@@ -1,0 +1,25 @@
+---
+name: start
+description: Start any new piece of work. Picks the track (small feature, big feature or bug) and whether hardware is involved, then loads only that track's steps.
+---
+
+# Start
+
+1. If the user hasn't said, ask both questions in one message:
+   - **What is it?** Small feature (about the size of a bug fix: one area,
+     no change to how existing things work), big feature (a structural
+     change or a new capability that changes current behaviour), or a bug.
+   - **Software only, or hardware too?** Hardware means a printed or
+     machined part, a PCB, or firmware on a board.
+   When unsure between small and big, pick small and say so; it escalates
+   to big at its first checkpoint if it outgrows a day.
+2. Read only the matching page:
+   - Small feature: `${CLAUDE_SKILL_DIR}/tracks/small-feature.md`
+   - Big feature: `${CLAUDE_SKILL_DIR}/tracks/big-feature.md`
+   - Bug: run `/bug-hunt` (its steps are in that skill).
+3. If hardware is involved, also run `/hardware` for the kind of hardware
+   (it loads one page per kind).
+4. If the repo has no `scripts/check` or `.claude/settings.json`, say so and
+   offer `/setup-repo` first. Don't run it without the user's OK.
+5. Tell the user the track you picked in one line, then follow its steps.
+   Don't read the other tracks.
