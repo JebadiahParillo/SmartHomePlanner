@@ -50,13 +50,13 @@ anything you can't confirm, and list it under "Unconfirmed" instead.
   decision (adopt, watch, reject) with one line of reasoning.
 - Make the adopted changes to the skills, track pages and `docs/`.
 - Add a CHANGELOG entry and bump the version in `.claude-plugin/plugin.json`
-  and the README. **Pick the bump:** a point release (3.1, 3.2) for new
+  and the README. **Pick the bump:** a point release (4.1, 4.2) for new
   steps, trimmed skills, fixed facts or a new hardware kind; propose a new
-  major version (v4) only when a track is added or removed, the install
+  major version (v5) only when a track is added or removed, the install
   changes, or existing repos need `/setup-repo` re-run. Say which and why in
   the PR, and let the user decide.
-- If the workflow's stages, skills or checklist changed, list the slides of
-  the "Idea to Shipped" deck that need the same change.
+- If a track's steps, skills or models changed, update the matching
+  walkthrough in `docs/walkthroughs/` in the same PR.
 - Open a PR titled "Workflow update YYYY-MM". The user merges it.
 
 Keep the bar high: adopt a change only if a primary source supports it and it

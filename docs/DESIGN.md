@@ -33,7 +33,7 @@ Rules are data (YAML/JSON), not code, so the catalog can grow without releases.
 `Catalog: Product (protocols, power, neutral, size, certifications)`, `Ecosystem (supported protocols, required hubs)`.
 
 ## Tech
-- **Web app:** TypeScript + React (on your résumé), Vite, Tailwind.
+- **Web app:** TypeScript + React, Vite, Tailwind.
 - **Rules + catalog:** JSON in repo for v1; SQLite/Postgres later.
 - **Hosting:** static site first (all logic client-side), backend only when prices/accounts are needed.
 
