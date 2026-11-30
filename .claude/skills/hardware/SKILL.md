@@ -5,8 +5,9 @@ description: Extra steps for work that involves hardware: 3D-printed or machined
 
 # Hardware
 
-Hardware stacks on any track (small feature, big feature, bug). The track's
-steps still apply; this adds the checks software can't give you.
+Hardware stacks on any track (small feature, big feature, bug, new
+application). The track's steps still apply; this adds the checks software
+can't give you.
 
 1. Ask which kinds are involved, if not clear. Read only those pages:
    - 3D-printed, machined or laser-cut parts, CAD: `${CLAUDE_SKILL_DIR}/kinds/parts.md`

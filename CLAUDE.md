@@ -18,3 +18,13 @@
 # Decisions made outside the repo
 - Tracker: GitHub Issues on this repo (see .claude/tracker.md).
 - Developed partly on Windows; keep `* text=auto eol=lf` in .gitattributes.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on JebadiahParillo/SmartHomePlanner, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.
