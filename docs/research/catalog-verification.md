@@ -14,6 +14,7 @@ Started 2026-12-01. Rule: a product's `lastVerified` moves only when its protoco
 | Lutron Caséta Smart Switch (PD-5ANS) | [Lutron support: in-wall switches](https://support.lutron.com/us/en/product/casetawireless/article/troubleshooting/Cas%C3%A9ta-Wireless-Switches) | For boxes with a neutral Lutron points to PD-6ANS or PD-5ANS; works with 3-way (manual switch or Pico). Matches the catalog. |
 | Lutron Caséta Smart Switch (PD-5WS-DV), **new** | Same Lutron page | Lutron's pick when there is no neutral. Added as the US no-neutral on/off switch, closing the gap. Three-way support wasn't confirmed, so the flag is false. Price is an example. |
 | TP-Link Tapo S505D | [TP-Link page](https://www.tp-link.com/us/home-networking/smart-switch/tapo-s505d/) | Single-pole dimmer, not 3-way, Matter; the wiring steps connect a neutral. Matches the catalog. |
+| Schlage Connect Z-Wave Deadbolt | [Schlage product page](https://www.schlage.com/en/home/products/BE469ZPCENFFF.html) | Z-Wave Plus with S2, battery powered, no hardwiring, hub sold separately. Matches the catalog. |
 
 Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off switch for the US, so a no-neutral room asking for a plain on/off ceiling light gets a "nothing found" note instead of a product that can't be bought here. (Closed by adding the Lutron PD-5WS-DV, above.) Another candidate: SONOFF Orb-ZBW1L (Zigbee 3.0, no neutral; [SONOFF US page](https://sonoff.tech/en-us/products/sonoff-zigbee-smart-wall-switch-no-neutral-required-orb-zbw1l)). Not added: the page shows it sold out and doesn't say it fits a US wall box or 120 V, so it isn't verified for US homes. Check that, or another candidate, before closing the gap.
 
@@ -29,9 +30,16 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 | --- | --- |
 | TP-Link Tapo S505 | [TP-Link page](https://www.tp-link.com/us/home-networking/smart-switch/tapo-s505/): Matter over Wi-Fi, single-pole only and not compatible with 3-way wiring, which matches the catalog. A neutral requirement wasn't stated in the part read; check its quick-install guide before moving the date. |
 
+## Looked at, not confirmed
+
+| Product | Note |
+| --- | --- |
+| Yale Assure Lock 2 with Matter | [Yale's Matter module FAQ](https://support.shopyalehome.com/faq-matter-module-rJzK0Ro) describes a Matter-over-Thread module, but for the Assure Lever/SL locks. It doesn't name the Assure Lock 2, so the product and its module need checking. |
+| ecobee Smart Thermostat Enhanced | [ecobee page](https://www.ecobee.com/en-us/smart-thermostats/smart-thermostat-enhanced/): hardwired, works with Alexa and Apple HomeKit. It doesn't mention Matter or the wiring needs in the part read, so the catalog's Wi-Fi-only entry is neither confirmed nor contradicted. |
+
 ## Not checked yet
 
-The other 29 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). Wiring-critical ones first: the Tapo S505 neutral check, then the cameras, locks and thermostats.
+The other 27 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: the Tapo S505 neutral check, thermostat wiring (Nest, ecobee), then the cameras, locks and thermostats.
 
 ## Method notes
 
