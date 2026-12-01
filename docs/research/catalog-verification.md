@@ -55,11 +55,13 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 | --- | --- |
 | Yale Assure Lock 2 with Matter | [Yale's Matter module FAQ](https://support.shopyalehome.com/faq-matter-module-rJzK0Ro) describes a Matter-over-Thread module, but for the Assure Lever/SL locks. It doesn't name the Assure Lock 2, so the product and its module need checking. |
 | August Wi-Fi Smart Lock (4th gen) | [August product page](https://august.com/products/august-wifi-smart-lock): Wi-Fi smart lock with Apple Watch and keypad bundles. It doesn't mention Matter in the part read, so the catalog's Matter-over-Wi-Fi claim is **unconfirmed**. |
+| Ring Stick Up Cam Battery | [Ring support page](https://ring.com/support/products/cameras/stick-up-cam-gen-2?page=1&redirect=true): 2.4 GHz Wi-Fi and battery power match the catalog, but Ring marks the 2nd-gen **Stick Up Cam discontinued**. A search result says the 3rd gen is now called Outdoor Cam; that replacement hasn't been checked. Don't recommend it until swapped. |
+| WiZ Tunable White A19 | [WiZ product page](https://www.wizconnected.com/en-us/p/modern-bulb-bulb-60w-a19-e26/046677604264): Wi-Fi tunable white, no hub, but the page says **"Item no longer available"**, and Matter isn't mentioned in the part read. Availability and the Matter claim are unconfirmed. |
 | ecobee Smart Thermostat Enhanced | [ecobee page](https://www.ecobee.com/en-us/smart-thermostats/smart-thermostat-enhanced/): hardwired, works with Alexa and Apple HomeKit. It doesn't mention Matter or the wiring needs in the part read, so the catalog's Wi-Fi-only entry is neither confirmed nor contradicted. |
 
 ## Not checked yet
 
-The other 8 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
+The other 6 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
 
 ## Method notes
 
