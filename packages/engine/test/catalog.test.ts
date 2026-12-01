@@ -45,3 +45,11 @@ describe("sample catalog", () => {
     expect(validateCatalogReferences(bad)).toContainEqual(expect.stringContaining("unknown bridge"));
   });
 });
+
+describe("verified entries match the manufacturer (US)", () => {
+  it("Aqara H1 sold in the US needs a neutral wire (WS-USC03/04); the no-neutral model is EU-only", () => {
+    const p = defaultCatalog.products.find((x) => x.id.startsWith("aqara-h1"))!;
+    expect(p.requiresNeutral).toBe(true);
+    expect(p.name).not.toMatch(/no neutral/i);
+  });
+});
