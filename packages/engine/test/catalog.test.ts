@@ -52,4 +52,11 @@ describe("verified entries match the manufacturer (US)", () => {
     expect(p.requiresNeutral).toBe(true);
     expect(p.name).not.toMatch(/no neutral/i);
   });
+
+  it("lists the Leviton D36HD (D26HD is discontinued) with neutral, 3-way, Wi-Fi", () => {
+    expect(defaultCatalog.products.find((x) => x.id === "leviton-d26hd")).toBeUndefined();
+    const p = defaultCatalog.products.find((x) => x.id === "leviton-d36hd")!;
+    expect(p).toMatchObject({ requiresNeutral: true, supportsThreeWay: true, lastVerified: "2026-12-01" });
+    expect(p.protocols).toContain("wifi");
+  });
 });
