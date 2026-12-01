@@ -27,6 +27,8 @@ Started 2026-12-01. Rule: a product's `lastVerified` and `datasheet` move only w
 | Zooz ZEN04 Z-Wave Plug | [source](https://www.support.getzooz.com/kb/article/1206-zen04-smart-plug-specs/) | Zooz's spec page: Z-Wave, US region, 120 VAC plug-in, indoor use. Matches the catalog. |
 | TP-Link Tapo P125M Matter Mini Plug | [source](https://www.tp-link.com/us/home-networking/smart-plug/tapo-p125m/) | TP-Link's page: mini Wi-Fi plug with Matter. Matches the catalog. |
 | Nanoleaf Essentials Matter A19 | [source](https://nanoleaf.me/en-us/products/nanoleaf-led-smart-bulbs?variant=46035585728746) | Nanoleaf's page: Matter over Thread models need a Thread border router; Matter over Wi-Fi models are also sold, so the buyer must pick the Thread variant. Catalog's Thread entry is right for that variant. |
+| Google Nest Cam with Floodlight | [source](https://store.google.com/product/nest_cam_floodlight_specs?hl=en-US) | Google Store spec page: floodlight is hardwired 100-240 V AC, Wi-Fi 2.4/5 GHz, camera has its own rechargeable battery, replaces an existing floodlight on an electrical box. Matches the catalog (Wi-Fi, mains). |
+| Google Nest Learning Thermostat (4th gen) | [source](https://store.google.com/product/nest_learning_thermostat_4th_gen_specs?hl=en-US) | Google Store spec page: Wi-Fi, works with Google Home and Matter, 24 V HVAC wiring, works with or without a C wire (in under 1% of cases one may be needed). Matches the catalog. |
 
 Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off switch for the US, so a no-neutral room asking for a plain on/off ceiling light gets a "nothing found" note instead of a product that can't be bought here. (Closed by adding the Lutron PD-5WS-DV, above.) Another candidate: SONOFF Orb-ZBW1L (Zigbee 3.0, no neutral; [SONOFF US page](https://sonoff.tech/en-us/products/sonoff-zigbee-smart-wall-switch-no-neutral-required-orb-zbw1l)). Not added: the page shows it sold out and doesn't say it fits a US wall box or 120 V, so it isn't verified for US homes. Check that, or another candidate, before closing the gap.
 
@@ -51,7 +53,7 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 
 ## Not checked yet
 
-The other 27 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: the Tapo S505 neutral check, thermostat wiring (Nest, ecobee), then the cameras, locks and thermostats.
+The other 14 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor, Eve Outdoor Cam, Ring (3), Nest Thermostat and Nest Doorbell (wired), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
 
 ## Method notes
 
