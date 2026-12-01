@@ -31,6 +31,9 @@ Started 2026-12-01. Rule: a product's `lastVerified` and `datasheet` move only w
 | Google Nest Learning Thermostat (4th gen) | [source](https://store.google.com/product/nest_learning_thermostat_4th_gen_specs?hl=en-US) | Google Store spec page: Wi-Fi, works with Google Home and Matter, 24 V HVAC wiring, works with or without a C wire (in under 1% of cases one may be needed). Matches the catalog. |
 | Ring Wired Doorbell Pro | [source](https://ring.com/support/products/doorbells/wired-doorbell-pro?page=1&redirect=true) | Ring's tech specs: hardwired 16-24 VAC / 24 VDC, dual-band Wi-Fi. Matches the catalog (Wi-Fi, mains). |
 | Ring Battery Doorbell | [source](https://ring.com/support/products/doorbells/battery-doorbell?page=1) | Ring's tech specs: built-in rechargeable battery, can also be hardwired (8-24 VAC), 2.4 GHz Wi-Fi. Matches the catalog. |
+| LIFX Color A19 | [source](https://www.lifx.com/products/lifx-color-1pk) | LIFX's page: Wi-Fi, no hub, Matter-certified (buy the Matter pack). Matches the catalog. |
+| Eve Outdoor Cam (floodlight, hardwired) | [source](https://www.evehome.com/en/eve-outdoor-cam) | Eve's page: hardwired, weatherproof, floodlight, built for HomeKit Secure Video (needs a HomePod or Apple TV). Matches the catalog. |
+| Google Nest Thermostat | [source](https://store.google.com/product/nest_thermostat_specs?hl=en-US) | Google Store spec page: Wi-Fi, Matter certified, powered from 24 V HVAC wires, works without a C wire in most systems (in some, such as heat- or cool-only or zoned, one may be needed). Matches the catalog. |
 
 Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off switch for the US, so a no-neutral room asking for a plain on/off ceiling light gets a "nothing found" note instead of a product that can't be bought here. (Closed by adding the Lutron PD-5WS-DV, above.) Another candidate: SONOFF Orb-ZBW1L (Zigbee 3.0, no neutral; [SONOFF US page](https://sonoff.tech/en-us/products/sonoff-zigbee-smart-wall-switch-no-neutral-required-orb-zbw1l)). Not added: the page shows it sold out and doesn't say it fits a US wall box or 120 V, so it isn't verified for US homes. Check that, or another candidate, before closing the gap.
 
@@ -51,11 +54,12 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 | Product | Note |
 | --- | --- |
 | Yale Assure Lock 2 with Matter | [Yale's Matter module FAQ](https://support.shopyalehome.com/faq-matter-module-rJzK0Ro) describes a Matter-over-Thread module, but for the Assure Lever/SL locks. It doesn't name the Assure Lock 2, so the product and its module need checking. |
+| August Wi-Fi Smart Lock (4th gen) | [August product page](https://august.com/products/august-wifi-smart-lock): Wi-Fi smart lock with Apple Watch and keypad bundles. It doesn't mention Matter in the part read, so the catalog's Matter-over-Wi-Fi claim is **unconfirmed**. |
 | ecobee Smart Thermostat Enhanced | [ecobee page](https://www.ecobee.com/en-us/smart-thermostats/smart-thermostat-enhanced/): hardwired, works with Alexa and Apple HomeKit. It doesn't mention Matter or the wiring needs in the part read, so the catalog's Wi-Fi-only entry is neither confirmed nor contradicted. |
 
 ## Not checked yet
 
-The other 11 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
+The other 8 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
 
 ## Method notes
 
