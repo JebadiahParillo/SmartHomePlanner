@@ -270,6 +270,16 @@ function LineItem({
                     >
                       <Store size={12} /> {apiOnline ? "Check store prices" : "Enter a price you found"}
                     </button>
+                    {o.datasheet && (
+                      <a
+                        href={o.datasheet}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="flex items-center gap-1 self-start text-xs font-medium text-accent hover:underline"
+                      >
+                        <Info size={12} /> Manufacturer datasheet
+                      </a>
+                    )}
                   </div>
                 );
               })}

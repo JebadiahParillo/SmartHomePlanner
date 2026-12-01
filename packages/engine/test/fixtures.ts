@@ -16,6 +16,7 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     tier: "mid",
     price: { amount: 10, currency: "USD", isExample: true },
     link: null,
+    datasheet: null,
     lastVerified: "2026-11-09",
     ...overrides,
   };

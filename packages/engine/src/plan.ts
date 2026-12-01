@@ -202,6 +202,7 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
         supportsThreeWay: r.product.supportsThreeWay,
         recommended: isRec,
         link: r.product.link,
+        datasheet: r.product.datasheet,
         lastVerified: r.product.lastVerified,
       });
       if (isRec && r.via.kind === "hub") {

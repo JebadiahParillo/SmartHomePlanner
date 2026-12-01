@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { plan } from "../src/plan";
+import { oneRoom } from "./fixtures";
 import { defaultCatalog, parseCatalog, validateCatalogReferences } from "../src/catalog";
 
 describe("sample catalog", () => {
@@ -43,5 +45,33 @@ describe("sample catalog", () => {
     const bad = structuredClone(defaultCatalog);
     bad.products[0]!.requiresBridge = "hub-does-not-exist";
     expect(validateCatalogReferences(bad)).toContainEqual(expect.stringContaining("unknown bridge"));
+  });
+});
+
+describe("verified entries match the manufacturer (US)", () => {
+  it("Aqara H1 sold in the US needs a neutral wire (WS-USC03/04); the no-neutral model is EU-only", () => {
+    const p = defaultCatalog.products.find((x) => x.id === "aqara-wall-switch-us")!;
+    expect(p.requiresNeutral).toBe(true);
+    expect(p.name).not.toMatch(/no neutral/i);
+  });
+
+  it("lists the Leviton D36HD (D26HD is discontinued) with neutral, 3-way, Wi-Fi", () => {
+    expect(defaultCatalog.products.find((x) => x.id === "leviton-d26hd")).toBeUndefined();
+    const p = defaultCatalog.products.find((x) => x.id === "leviton-d36hd")!;
+    expect(p).toMatchObject({ requiresNeutral: true, supportsThreeWay: true, lastVerified: "2026-12-01" });
+    expect(p.protocols).toContain("wifi");
+  });
+
+  it("a US home with no neutral wire can get a plain on/off ceiling-light switch (Lutron PD-5WS-DV)", () => {
+    const r = plan(oneRoom([{ needId: "ceiling-light-onoff", installPreference: "permanent" }], { hasNeutral: false }), "home-assistant");
+    expect(r.offerings.map((o) => o.productId)).toContain("lutron-caseta-pd5wsdv");
+    expect(r.offerings.every((o) => !o.requiresNeutral)).toBe(true);
+  });
+
+  it("verified products carry a manufacturer datasheet link that reaches the plan", () => {
+    const p = defaultCatalog.products.find((x) => x.id === "lutron-caseta-pd6wcl")!;
+    expect(p.datasheet).toMatch(/^https:\/\/(assets|support)\.lutron\.com\//);
+    const r = plan(oneRoom([{ needId: "dimmable-ceiling-light", installPreference: "permanent" }], { hasNeutral: false }), "home-assistant");
+    expect(r.offerings.find((o) => o.productId === "lutron-caseta-pd6wcl")!.datasheet).toBe(p.datasheet);
   });
 });
