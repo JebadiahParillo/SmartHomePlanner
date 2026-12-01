@@ -14,6 +14,8 @@ npm run dev              # price API (:8787) + web UI (:5173)
 npm run check:suppliers  # verify keys in .env
 ```
 
+After you pick rooms and devices, the plan page includes **How to connect everything**: hub setup, steps per device, and a checklist per room. Copy list and Print include it.
+
 Permanent (hardwired / in-wall) installs are flagged: **may require a licensed electrician.**
 This tool is not electrical advice; follow local code.
 
@@ -23,3 +25,7 @@ This tool is not electrical advice; follow local code.
 - `lastVerified` dates show when each entry was written. The entries are based on general knowledge and
   haven't been checked against manufacturer pages yet, so please verify compatibility before buying.
 - Links are `null` until real store links are added.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To add or fix a product, edit `data/products.json` and cite the manufacturer page.
