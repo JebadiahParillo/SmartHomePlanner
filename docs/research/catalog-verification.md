@@ -59,9 +59,11 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 | WiZ Tunable White A19 | [WiZ product page](https://www.wizconnected.com/en-us/p/modern-bulb-bulb-60w-a19-e26/046677604264): Wi-Fi tunable white, no hub, but the page says **"Item no longer available"**, and Matter isn't mentioned in the part read. Availability and the Matter claim are unconfirmed. |
 | ecobee Smart Thermostat Enhanced | [ecobee page](https://www.ecobee.com/en-us/smart-thermostats/smart-thermostat-enhanced/): hardwired, works with Alexa and Apple HomeKit. It doesn't mention Matter or the wiring needs in the part read, so the catalog's Wi-Fi-only entry is neither confirmed nor contradicted. |
 
+- IKEA TRÅDFRI E26 bulb (2026-12-01, ikea.com/us search): the US site now lists TRÅDFRI bulbs as "Last chance" and sells the Matter-compatible KAJPLATS range instead. The catalog entry's Zigbee claim is not confirmed for current stock. Left unchanged; replacing it with a KAJPLATS entry needs its protocol checked first.
+
 ## Not checked yet
 
-The other 6 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: IKEA TRÅDFRI, LIFX, WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
+The other 5 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
 
 ## Method notes
 
