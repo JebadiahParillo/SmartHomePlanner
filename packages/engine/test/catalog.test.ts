@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { plan } from "../src/plan";
+import { oneRoom } from "./fixtures";
 import { defaultCatalog, parseCatalog, validateCatalogReferences } from "../src/catalog";
 
 describe("sample catalog", () => {
@@ -58,5 +60,11 @@ describe("verified entries match the manufacturer (US)", () => {
     const p = defaultCatalog.products.find((x) => x.id === "leviton-d36hd")!;
     expect(p).toMatchObject({ requiresNeutral: true, supportsThreeWay: true, lastVerified: "2026-12-01" });
     expect(p.protocols).toContain("wifi");
+  });
+
+  it("a US home with no neutral wire can get a plain on/off ceiling-light switch (Lutron PD-5WS-DV)", () => {
+    const r = plan(oneRoom([{ needId: "ceiling-light-onoff", installPreference: "permanent" }], { hasNeutral: false }), "home-assistant");
+    expect(r.offerings.map((o) => o.productId)).toContain("lutron-caseta-pd5wsdv");
+    expect(r.offerings.every((o) => !o.requiresNeutral)).toBe(true);
   });
 });

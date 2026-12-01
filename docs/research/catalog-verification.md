@@ -11,8 +11,11 @@ Started 2026-12-01. Rule: a product's `lastVerified` moves only when its protoco
 | Aqara Smart Wall Switch, US (was "H1 No Neutral") | [Aqara US product page](https://www.aqara.com/us/product/smart-wall-switch-with-neutral/specs/) | **Catalog was wrong.** The US range is "With Neutral" only (WS-USC03/04, Zigbee 3.0, 120 V); the no-neutral H1 is a global/EU model. Entry renamed, `requiresNeutral` now true, id changed to `aqara-wall-switch-us`, test added. |
 | Leviton Decora Smart Wi-Fi Dimmer (D36HD), replaces the discontinued D26HD | [D26HD page](https://leviton.com/products/d26hd-1bw) (discontinued, suggests D36HD), [D36HD page](https://leviton.com/products/d36hd-1bw) | D36HD: neutral required, Wi-Fi with Matter, no hub, 3-way via DD00R or DAWDC companion, 300 W LED. Matches the catalog flags. Entry swapped in 2026-12-01. |
 | Zooz ZEN76 Z-Wave Switch | [Zooz on/off switch guide](https://www.support.getzooz.com/kb/article/1442-zooz-on-off-switches-zen71-zen73-zen75-zen76-what-s-the-difference/) | Neutral required, Z-Wave Plus, 3-way by rewiring one box (it uses two travelers), 8 A / 150 W LED max. Matches the catalog. |
+| Lutron Caséta Smart Switch (PD-5ANS) | [Lutron support: in-wall switches](https://support.lutron.com/us/en/product/casetawireless/article/troubleshooting/Cas%C3%A9ta-Wireless-Switches) | For boxes with a neutral Lutron points to PD-6ANS or PD-5ANS; works with 3-way (manual switch or Pico). Matches the catalog. |
+| Lutron Caséta Smart Switch (PD-5WS-DV), **new** | Same Lutron page | Lutron's pick when there is no neutral. Added as the US no-neutral on/off switch, closing the gap. Three-way support wasn't confirmed, so the flag is false. Price is an example. |
+| TP-Link Tapo S505D | [TP-Link page](https://www.tp-link.com/us/home-networking/smart-switch/tapo-s505d/) | Single-pole dimmer, not 3-way, Matter; the wiring steps connect a neutral. Matches the catalog. |
 
-Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off switch for the US, so a no-neutral room asking for a plain on/off ceiling light gets a "nothing found" note instead of a product that can't be bought here. Candidate: SONOFF Orb-ZBW1L (Zigbee 3.0, no neutral; [SONOFF US page](https://sonoff.tech/en-us/products/sonoff-zigbee-smart-wall-switch-no-neutral-required-orb-zbw1l)). Not added: the page shows it sold out and doesn't say it fits a US wall box or 120 V, so it isn't verified for US homes. Check that, or another candidate, before closing the gap.
+Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off switch for the US, so a no-neutral room asking for a plain on/off ceiling light gets a "nothing found" note instead of a product that can't be bought here. (Closed by adding the Lutron PD-5WS-DV, above.) Another candidate: SONOFF Orb-ZBW1L (Zigbee 3.0, no neutral; [SONOFF US page](https://sonoff.tech/en-us/products/sonoff-zigbee-smart-wall-switch-no-neutral-required-orb-zbw1l)). Not added: the page shows it sold out and doesn't say it fits a US wall box or 120 V, so it isn't verified for US homes. Check that, or another candidate, before closing the gap.
 
 ## Needs a manual look
 
@@ -28,7 +31,7 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 
 ## Not checked yet
 
-The other 31 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). Wiring-critical ones first: the Tapo S505 neutral check and S505D, then the cameras, locks and thermostats.
+The other 29 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). Wiring-critical ones first: the Tapo S505 neutral check, then the cameras, locks and thermostats.
 
 ## Method notes
 
