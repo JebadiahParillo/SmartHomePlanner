@@ -29,3 +29,7 @@ This tool is not electrical advice; follow local code.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). To add or fix a product, edit `data/products.json` and cite the manufacturer page.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The sample catalog is under the same licence.
