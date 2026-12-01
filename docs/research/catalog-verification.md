@@ -61,6 +61,8 @@ Consequence of the Aqara fix: the catalog now has no no-neutral permanent on/off
 
 - IKEA TRÅDFRI E26 bulb (2026-12-01, ikea.com/us search): the US site now lists TRÅDFRI bulbs as "Last chance" and sells the Matter-compatible KAJPLATS range instead. The catalog entry's Zigbee claim is not confirmed for current stock. Left unchanged; replacing it with a KAJPLATS entry needs its protocol checked first.
 
+- Replacement attempts (2026-12-01): IKEA KAJPLATS E26 (ikea.com/us, item 506.113.00) is a current, Matter-based bulb that needs a hub, but the page does not say whether it runs over Thread or Zigbee, so no swap. Ring's Stick Up Cam Battery page now redirects to Outdoor Cam (battery option, listed at $79.99 on Ring's site, out of stock when read); that is the likely replacement but its fit to the camera ecosystems is not yet checked. WiZ replacement not found yet. Entries for IKEA TRÅDFRI, Ring Stick Up Cam and WiZ stay in the catalog as "discontinued or stale" until a replacement verifies. There is no discontinued flag in the schema; adding one is a follow-up for Jeb's review.
+
 ## Not checked yet
 
 The other 5 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, locks, thermostats, the other switches and dimmers). The wiring-critical switches and dimmers are done. Remaining: WiZ, Third Reality plug and contact sensor (protocol is Zigbee per ThirdReality's page; power not stated), Eve Outdoor Cam, Ring Stick Up Cam Battery, Nest Thermostat, Nest Doorbell (wired, 2nd gen; Google's page opened the battery model), ecobee, Tapo S505 neutral, eufy, Logitech, August, Yale. Some pages hide specs in collapsed sections or PDFs the browser pane can't read.
