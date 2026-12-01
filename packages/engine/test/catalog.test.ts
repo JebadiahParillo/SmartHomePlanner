@@ -48,7 +48,7 @@ describe("sample catalog", () => {
 
 describe("verified entries match the manufacturer (US)", () => {
   it("Aqara H1 sold in the US needs a neutral wire (WS-USC03/04); the no-neutral model is EU-only", () => {
-    const p = defaultCatalog.products.find((x) => x.id.startsWith("aqara-h1"))!;
+    const p = defaultCatalog.products.find((x) => x.id === "aqara-wall-switch-us")!;
     expect(p.requiresNeutral).toBe(true);
     expect(p.name).not.toMatch(/no neutral/i);
   });
