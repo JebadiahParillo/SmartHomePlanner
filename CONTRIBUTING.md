@@ -1,0 +1,27 @@
+# Contributing
+
+Thanks for helping. The catalog is data, so most contributions are a JSON edit plus a source link.
+
+## Add or fix a product (`data/products.json`)
+
+1. Copy a similar product and change the fields. The schema is in `packages/engine/src/schema.ts` and is checked when the engine loads.
+2. Check every claim against the **manufacturer's page**: protocols, whether it needs a neutral wire, 3-way support, power, and any required bridge. Do not copy from a retailer listing or a video.
+3. Set `lastVerified` to the date you checked, and put the manufacturer page in your PR description.
+4. Keep `price.isExample: true` unless you have a real, dated store price. Never present an example price as a quote.
+5. Run `scripts/check`. It must pass.
+
+## Rules for any change
+
+- Write the failing test first. Don't delete, skip or weaken a test to make it pass.
+- Permanent (in-wall) installs must keep the "may require a licensed electrician" flag. This tool is not electrical advice.
+- Keep changes small and say in the PR how you checked them.
+
+## Run it
+
+```bash
+npm ci
+scripts/check        # typecheck, tests, build (what CI runs)
+npm run dev          # API on :8787, web on :5173
+```
+
+Supplier keys live in `.env` (see `.env.example`) and never go in the repo.
