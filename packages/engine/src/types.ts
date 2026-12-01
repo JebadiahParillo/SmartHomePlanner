@@ -42,6 +42,8 @@ export interface Offering {
   /** The engine's default pick for this slot. Exactly one per slot that has offerings. */
   recommended: boolean;
   link: string | null;
+  /** Manufacturer datasheet or spec page, when the entry has been verified against one. */
+  datasheet: string | null;
   lastVerified: string;
 }
 

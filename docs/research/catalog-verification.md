@@ -1,6 +1,6 @@
 # Catalog verification log
 
-Started 2026-12-01. Rule: a product's `lastVerified` moves only when its protocols, neutral wire, 3-way support, power and bridge were checked on the **manufacturer's** page. Retailer listings count as a hint only. 38 products appear in the starter kits.
+Started 2026-12-01. Rule: a product's `lastVerified` and `datasheet` move only when its protocols, neutral wire, 3-way support, power and bridge were checked on the **manufacturer's** page. Retailer listings count as a hint only. 38 products appear in the starter kits.
 
 ## Verified (date moves)
 

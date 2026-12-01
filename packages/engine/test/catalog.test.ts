@@ -67,4 +67,11 @@ describe("verified entries match the manufacturer (US)", () => {
     expect(r.offerings.map((o) => o.productId)).toContain("lutron-caseta-pd5wsdv");
     expect(r.offerings.every((o) => !o.requiresNeutral)).toBe(true);
   });
+
+  it("verified products carry a manufacturer datasheet link that reaches the plan", () => {
+    const p = defaultCatalog.products.find((x) => x.id === "lutron-caseta-pd6wcl")!;
+    expect(p.datasheet).toMatch(/^https:\/\/(assets|support)\.lutron\.com\//);
+    const r = plan(oneRoom([{ needId: "dimmable-ceiling-light", installPreference: "permanent" }], { hasNeutral: false }), "home-assistant");
+    expect(r.offerings.find((o) => o.productId === "lutron-caseta-pd6wcl")!.datasheet).toBe(p.datasheet);
+  });
 });

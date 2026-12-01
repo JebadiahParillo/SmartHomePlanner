@@ -96,6 +96,8 @@ export const Product = z.object({
   tier: Tier,
   price: Price,
   link: z.string().url().nullable(),
+  /** Manufacturer datasheet, spec sheet or support page the entry was checked against. Null until verified. */
+  datasheet: z.string().url().nullable().default(null),
   lastVerified: isoDate,
 });
 
