@@ -7,6 +7,7 @@ import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
+import { guideFor, guideLines } from "../../lib/guideText";
 import { AnimatedMoney, money } from "../controls";
 import { LivePriceDrawer } from "../PriceDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
@@ -141,6 +142,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </section>
         );
       })}
+
+      <ConnectGuide result={result} summary={summary} />
 
       {hasCams && (
         <p className="rounded-2xl border border-border bg-surface p-4 text-sm text-muted">
@@ -278,6 +281,52 @@ function LineItem({
   );
 }
 
+function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
+  const guide = guideFor(result, summary);
+  if (!guide.devices.length) return null;
+  const Steps = ({ steps }: { steps: string[] }) => (
+    <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
+      {steps.map((s) => (
+        <li key={s}>{s}</li>
+      ))}
+    </ol>
+  );
+  return (
+    <section className="space-y-3 break-before-page">
+      <h2 className="text-lg font-semibold">How to connect everything</h2>
+      {guide.hubs.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-border bg-surface p-4">
+          <h3 className="font-medium">Set up your hubs first</h3>
+          {guide.hubs.map((h) => (
+            <div key={h.hubId}>
+              <p className="text-sm font-medium">{h.name}</p>
+              <Steps steps={h.steps} />
+            </div>
+          ))}
+        </div>
+      )}
+      {guide.rooms.map((room) => (
+        <div key={room.roomId} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
+          <h3 className="font-medium">{room.roomName}</h3>
+          {guide.devices
+            .filter((d) => d.roomId === room.roomId)
+            .map((d) => (
+              <div key={d.slotId}>
+                <p className="text-sm font-medium">{d.name}</p>
+                <Steps steps={d.steps} />
+              </div>
+            ))}
+          <ul className="space-y-0.5 text-sm">
+            {room.checklist.map((c) => (
+              <li key={c}>☐ {c}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function connects(o: Offering): string {
   return o.via.kind === "hub" ? `works through ${shortHub(o.via.hubId)}` : "connects directly, no hub";
 }
@@ -297,6 +346,7 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     }
   }
   lines.push("", `Total: ${money(summary.total)} (example prices; permanent electrical work may require a licensed electrician)`);
+  lines.push("", ...guideLines(guideFor(result, summary)));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
