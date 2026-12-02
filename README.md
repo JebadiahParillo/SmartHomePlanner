@@ -1,6 +1,6 @@
 # Smart Home Planner
 
-Turns a room-by-room smart-home plan into a compatible parts list. See [docs/DESIGN.md](docs/DESIGN.md).
+Turns a room-by-room smart-home plan into a compatible parts list. See [docs/how-it-works.md](docs/how-it-works.md) and [docs/DESIGN.md](docs/DESIGN.md).
 
 - `data/` — catalog and rules data (JSON). **All prices are placeholder examples, not real quotes.**
 - `packages/engine` — pure TypeScript planning engine (`plan(home, ecosystem)`), tested with Vitest.

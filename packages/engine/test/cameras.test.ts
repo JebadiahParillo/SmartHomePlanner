@@ -21,7 +21,7 @@ describe("cameras", () => {
 
   it("Google Home gets Wi-Fi cameras natively", () => {
     const r = plan(oneRoom([{ needId: "outdoor-camera" }]), "google-home");
-    expect(ids(r)).toEqual(expect.arrayContaining(["eufy-solocam-s220", "ring-stick-up-cam-battery"]));
+    expect(ids(r)).toEqual(expect.arrayContaining(["eufy-solocam-s220"]));
     expect(r.requiredHubs).toEqual([]);
   });
 

@@ -98,6 +98,8 @@ export const Product = z.object({
   link: z.string().url().nullable(),
   /** Manufacturer datasheet, spec sheet or support page the entry was checked against. Null until verified. */
   datasheet: z.string().url().nullable().default(null),
+  /** The maker has stopped selling it. Kept as a record; the planner never recommends it. */
+  discontinued: z.boolean().default(false),
   lastVerified: isoDate,
 });
 

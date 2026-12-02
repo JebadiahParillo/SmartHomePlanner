@@ -74,4 +74,20 @@ describe("verified entries match the manufacturer (US)", () => {
     const r = plan(oneRoom([{ needId: "dimmable-ceiling-light", installPreference: "permanent" }], { hasNeutral: false }), "home-assistant");
     expect(r.offerings.find((o) => o.productId === "lutron-caseta-pd6wcl")!.datasheet).toBe(p.datasheet);
   });
+
+  it("products the maker has stopped selling are flagged and never recommended", () => {
+    const ids = ["ring-stick-up-cam-battery", "wiz-tunable-white-a19", "ikea-tradfri-e26"];
+    for (const id of ids) {
+      expect(defaultCatalog.products.find((x) => x.id === id)!.discontinued, id).toBe(true);
+    }
+    const homes = [
+      oneRoom([{ needId: "outdoor-camera" }]),
+      oneRoom([{ needId: "lamp-control" }]),
+    ];
+    for (const eco of ["apple-home", "google-home", "home-assistant"]) {
+      for (const h of homes) {
+        for (const o of plan(h, eco).offerings) expect(ids, `${eco} ${o.productId}`).not.toContain(o.productId);
+      }
+    }
+  });
 });

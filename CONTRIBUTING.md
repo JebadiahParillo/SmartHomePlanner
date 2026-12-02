@@ -6,7 +6,7 @@ Thanks for helping. The catalog is data, so most contributions are a JSON edit p
 
 1. Copy a similar product and change the fields. The schema is in `packages/engine/src/schema.ts` and is checked when the engine loads.
 2. Check every claim against the **manufacturer's page**: protocols, whether it needs a neutral wire, 3-way support, power, and any required bridge. Do not copy from a retailer listing or a video.
-3. Set `lastVerified` to the date you checked, and set `datasheet` to the manufacturer's datasheet, spec sheet or support page you checked against. The plan page shows it as a "Manufacturer datasheet" link.
+3. Set `lastVerified` to the date you checked, and set `datasheet` to the manufacturer's datasheet, spec sheet or support page you checked against. The plan page shows it as a "Manufacturer datasheet" link; entries without one show "Specs not yet checked". If the maker has stopped selling a product, set `"discontinued": true`: it stays in `data/` as a record and the planner never recommends it.
 4. Keep `price.isExample: true` unless you have a real, dated store price. Never present an example price as a quote.
 5. Run `scripts/check`. It must pass.
 
