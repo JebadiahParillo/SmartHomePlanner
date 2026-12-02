@@ -22,6 +22,6 @@ export const satisfiesThreeWay = (p: Product, c: PhysicalConstraints) =>
 
 export function physicalCandidates(products: Product[], c: PhysicalConstraints): Product[] {
   return products.filter(
-    (p) => matchesClassAndInstall(p, c) && satisfiesNeutral(p, c) && satisfiesThreeWay(p, c),
+    (p) => !p.discontinued && matchesClassAndInstall(p, c) && satisfiesNeutral(p, c) && satisfiesThreeWay(p, c),
   );
 }

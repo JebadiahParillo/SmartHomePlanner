@@ -270,6 +270,11 @@ function LineItem({
                     >
                       <Store size={12} /> {apiOnline ? "Check store prices" : "Enter a price you found"}
                     </button>
+                    {!o.datasheet && (
+                      <span className="flex items-center gap-1 self-start text-xs text-muted">
+                        <Info size={12} /> Specs not yet checked against the manufacturer
+                      </span>
+                    )}
                     {o.datasheet && (
                       <a
                         href={o.datasheet}
