@@ -19,6 +19,13 @@ After you pick rooms and devices, the plan page includes **How to connect everyt
 Permanent (hardwired / in-wall) installs are flagged: **may require a licensed electrician.**
 This tool is not electrical advice; follow local code.
 
+## Hosted version
+
+Every push to `main` deploys the web app to GitHub Pages at
+https://jebadiahparillo.github.io/SmartHomePlanner/. It is a static site, so
+live supplier prices (which need the local API and its keys) are off there and
+the app shows the sample catalog only.
+
 ## About the sample catalog
 
 - Prices are placeholders (`"isExample": true`) and the UI labels them as example prices.
