@@ -5,12 +5,13 @@ Start from `docs/brief.md` and the bet pitch. Opus at high effort. Fill
 Design for the MVP pitch, not for the five-year version.
 
 1. **Parts.** Five boxes or fewer: client, server or worker, storage,
-   outside services. Say what each owns. One process beats many for an MVP.
+   outside services. Say what each owns, and draw them as a Mermaid
+   flowchart. One process beats many for an MVP.
 2. **Stack.** Two options per part at most, judged on: you know it, it is
    well documented, the host supports it, it has a test runner. Pick the
    boring one unless the brief says otherwise. Record rejected options.
 3. **Data.** The handful of things stored, their fields, and where.
-   Domain words go in `CONTEXT.md` (`/domain-modeling`).
+   Domain words go in `GLOSSARY.md` (`/domain-modeling`).
 4. **Outside services.** Every API, library licence, price, rate limit and
    terms-of-service rule the design leans on goes through `/verify-reality`
    now. Note a sandbox or demo mode for each; build against it.
