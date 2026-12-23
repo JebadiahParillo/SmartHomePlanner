@@ -5,8 +5,16 @@
 
 ## Shape of the system
 
-<A block diagram in text or Mermaid: the parts, what each owns, and the
-arrows between them. Five boxes or fewer for an MVP.>
+<A Mermaid flowchart: the parts, what each owns, and the arrows between
+them. Five boxes or fewer for an MVP. Phase 4 copies it into docs/.>
+
+```mermaid
+flowchart LR
+  user([User]) --> client[Client]
+  client --> server[Server]
+  server --> db[(Storage)]
+  server --> api[Outside service]
+```
 
 ## Stack
 

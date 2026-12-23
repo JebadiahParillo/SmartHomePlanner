@@ -17,9 +17,13 @@ Start from `docs/architecture.md`. Sonnet at medium effort.
 5. **`/setup-repo`** now that there's code: `scripts/check`, CLAUDE.md,
    safety rules, the Stop hook, the reviewer and the tracker. Skills are
    already committed from phase 0; it updates them.
-6. **Deploy the skeleton** to staging, with the user's OK, and open it. The
+6. **README and docs.** README: what the app is, how to run it locally,
+   how to run `scripts/check`, where staging is. `docs/`: the parts chart
+   from `docs/architecture.md` and a Mermaid flow chart of the skeleton's
+   path (the one request through every part). Later scopes extend these.
+7. **Deploy the skeleton** to staging, with the user's OK, and open it. The
    track's real work starts only when this works.
-7. Open a PR "Walking skeleton". In a Claude project, also update the
+8. Open a PR "Walking skeleton". In a Claude project, also update the
    project instructions (the template in `docs/projects.md`).
 
 Next: `/new-app mvp` in a fresh thread.
