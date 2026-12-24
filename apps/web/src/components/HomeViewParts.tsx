@@ -126,7 +126,7 @@ export function DeviceDetails({
               {pick.offering.via.kind === "hub" ? ` via ${hubName.get(pick.offering.via.hubId)}` : " · connects directly"}
             </p>
             <p className="mt-1">
-              {money(pick.unitPrice)} <span className="text-xs text-muted">{pick.live ? "your price" : "example"}</span>
+              {money(pick.unitPrice)} <span className="text-xs text-muted">{pick.priceSource === "yours" ? "your price" : pick.priceSource === "store" ? "store price" : "example"}</span>
             </p>
           </div>
         ) : (

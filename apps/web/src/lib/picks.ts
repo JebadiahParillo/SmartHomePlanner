@@ -7,8 +7,10 @@ export interface Pick {
   slotId: string;
   offering: Offering;
   unitPrice: number;
-  /** True when the unit price came from a live supplier listing. */
+  /** True when the unit price is not the catalog example. */
   live: boolean;
+  /** "store" is from the scheduled price snapshot, "yours" is a price the user applied or typed in. */
+  priceSource: "example" | "store" | "yours";
   lineTotal: number;
 }
 
@@ -34,13 +36,15 @@ const round = (n: number) => Math.round(n * 100) / 100;
  * Choose one offering per slot from the user's budget preference and manual picks, then total it up.
  * - `tierPref` 0..2 nudges toward budget/mid/premium; offerings that add a hub are avoided unless picked manually.
  * - `overrides` maps slotId → productId the user clicked.
- * - `livePrices` maps productId → unit price the user applied from a supplier.
+ * - `livePrices` maps productId → unit price the user applied from a supplier or typed in.
+ * - `storePrices` maps productId → unit price from the scheduled snapshot; the user's own price wins over it.
  */
 export function choosePicks(
   result: PlanResult,
   tierPref: number,
   overrides: Record<string, string>,
   livePrices: Record<string, number>,
+  storePrices: Record<string, number> = {},
 ): PickSummary {
   const picks = new Map<string, Pick>();
   for (const slot of result.slots) {
@@ -53,13 +57,16 @@ export function choosePicks(
         const score = (o: Offering) => Math.abs(TIERS.indexOf(o.tier) - tierPref) + (o.needsExtraHub ? 10 : 0);
         return score(a) - score(b) || a.unitPrice - b.unitPrice;
       })[0]!;
-    const live = livePrices[chosen.productId];
-    const unitPrice = live ?? chosen.unitPrice;
+    const yours = livePrices[chosen.productId];
+    const store = storePrices[chosen.productId];
+    const unitPrice = yours ?? store ?? chosen.unitPrice;
+    const priceSource = yours !== undefined ? "yours" : store !== undefined ? "store" : "example";
     picks.set(slot.id, {
       slotId: slot.id,
       offering: chosen,
       unitPrice,
-      live: live !== undefined,
+      live: priceSource !== "example",
+      priceSource,
       lineTotal: round(unitPrice * slot.quantity),
     });
   }

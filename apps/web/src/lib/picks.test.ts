@@ -36,4 +36,14 @@ describe("choosePicks", () => {
     expect(p.live).toBe(true);
     expect(p.unitPrice).toBe(1);
   });
+
+  it("uses store prices from the snapshot, and your own price wins over them", () => {
+    const slot = result.slots[0]!.id;
+    const productId = result.offerings.find((o) => o.slotId === slot && o.recommended)!.productId;
+    const store = choosePicks(result, 0, {}, {}, { [productId]: 1.23 });
+    expect(store.picks.get(slot)).toMatchObject({ unitPrice: 1.23, priceSource: "store", live: true });
+    const mine = choosePicks(result, 0, {}, { [productId]: 4.56 }, { [productId]: 1.23 });
+    expect(mine.picks.get(slot)).toMatchObject({ unitPrice: 4.56, priceSource: "yours" });
+    expect(choosePicks(result, 0, {}, {}).picks.get(slot)!.priceSource).toBe("example");
+  });
 });
