@@ -12,6 +12,18 @@ npm run dev                   # API on :8787 + web on :5173
 
 Any supplier left blank shows as "not configured" in the UI, and that slot keeps the catalog's example price.
 
+## Prices on the public site
+
+GitHub Pages is static, so it can't call the API. Instead the `pages` workflow runs `npm run refresh:prices`
+every Monday (or by hand under Actions, Run workflow). It searches Google Shopping via SerpApi once per
+non-discontinued product (50 searches a run) and writes `prices.json` into the site build. The site shows
+those as "store price", dated; products with no match keep their example price. Code pushes reuse the live
+site's last `prices.json` rather than spending searches.
+
+Setup: add a repository secret named `SERPAPI_KEY` (Settings, Secrets and variables, Actions).
+Locally: `npm run refresh:prices` writes `apps/web/public/prices.json` (git-ignored). Google Shopping
+results carry no stock flag, so availability is "a store lists it", not a live count.
+
 ## No key? Enter prices yourself
 
 Every product's store button opens a panel with a **Price you found** box. Type in a price you saw online

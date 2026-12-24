@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Weekly price and stock refresh (Mondays 09:00 UTC).
+    - cron: "0 9 * * 1"
 permissions:
   contents: read
   pages: write
@@ -20,6 +23,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Only the weekly schedule (or a manual run) spends SerpApi searches: 50 a run, 250 a month on the free plan.
+      # Without the SERPAPI_KEY secret, or if the refresh fails, the site keeps its example prices.
+      - name: Refresh prices
+        if: github.event_name != 'push'
+        run: npm run refresh:prices || echo "::warning::price refresh failed; keeping the last or example prices"
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      # On a code push, reuse the prices from the live site instead of searching again.
+      - name: Reuse live prices
+        if: github.event_name == 'push' || hashFiles('apps/web/public/prices.json') == ''
+        run: curl -fsS -o apps/web/public/prices.json --create-dirs https://jebadiahparillo.github.io/SmartHomePlanner/prices.json || true
       - run: npm run build
         env:
           VITE_BASE: /SmartHomePlanner/

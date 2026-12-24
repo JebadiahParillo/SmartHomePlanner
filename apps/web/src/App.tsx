@@ -3,6 +3,7 @@ import { Toast, toast } from "@heroui/react";
 import { ArrowLeft, ArrowRight, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
 import { plan, sampleHome, type Home, type InstallType } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
+import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
@@ -24,6 +25,7 @@ export default function App() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
+  const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
   const [floorPlan, setFloorPlan] = useState<FloorPlan>(() => load("shp.floorplan", emptyPlan()));
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
@@ -41,6 +43,7 @@ export default function App() {
   useEffect(() => save("shp.floorplan", floorPlan), [floorPlan]);
   useEffect(() => {
     fetchSupplierStatus().then(setSuppliers);
+    fetchPriceSnapshot().then(setSnapshot);
   }, []);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
@@ -53,8 +56,8 @@ export default function App() {
     }
   }, [home, ecosystemId]);
   const summary = useMemo(
-    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices) : null),
-    [planned, tierPref, overrides, livePrices],
+    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot)) : null),
+    [planned, tierPref, overrides, livePrices, snapshot],
   );
 
   const idx = STEPS.findIndex((s) => s.id === step);
@@ -244,7 +247,8 @@ export default function App() {
           <div className="min-w-0 flex-1 text-center leading-tight">
             <AnimatedMoney value={summary?.total ?? 0} className="text-xl font-bold" />
             <p className="truncate text-xs text-muted">
-              {deviceCount(home)} devices · {home.rooms.length} rooms · example prices
+              {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
+              {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
             </p>
           </div>
           {idx < STEPS.length - 1 ? (
