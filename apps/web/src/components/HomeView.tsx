@@ -32,6 +32,7 @@ import { LAYERS, layerColor } from "./layers";
 import type { PriceSnapshot } from "../lib/snapshot";
 import { DeviceDetails, FrontDoor, HubLabel, Legend } from "./HomeViewParts";
 import { NudgePad } from "./NudgePad";
+import { LABEL_MIN_PX, shortLabel, textSize, unitsPerPx } from "../lib/planScale";
 import { arrowDelta, nudgeDevice, nudgeHub, nudgeOpening, nudgeRoom, resizeRoomBy } from "../lib/nudge";
 
 const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
@@ -86,6 +87,9 @@ interface Props {
   onAddRoom: (name: string) => string;
   onRemoveRoom: (id: string) => void;
   onRenameRoom: (id: string, name: string) => void;
+  /** The plan row that is highlighted in the list; shared so the map and the list agree. */
+  focusSlotId?: string | null;
+  onFocusSlot?: (slotId: string | null) => void;
 }
 
 const HANDLES: Array<{ id: string; mode: Handles; cursor: string; at: (r: Rect) => [number, number] }> = [
@@ -99,7 +103,7 @@ const HANDLES: Array<{ id: string; mode: Handles; cursor: string; at: (r: Rect) 
   { id: "w", mode: { left: true }, cursor: "ew-resize", at: (r) => [r.x, r.y + r.h / 2] },
 ];
 
-export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPick, onAddRoom, onRemoveRoom, onRenameRoom }: Props) {
+export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPick, onAddRoom, onRemoveRoom, onRenameRoom, focusSlotId = null, onFocusSlot }: Props) {
   const layout = useMemo(() => layoutHouse(result, home.rooms, plan), [result, home.rooms, plan]);
   const offsets: Offsets = plan.deviceOffsets ?? {};
   const setOffsets = (fn: Offsets | ((o: Offsets) => Offsets)) =>
@@ -151,6 +155,39 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
   const pad = MARGIN + (editing ? EDIT_SLACK : 0);
   const liveVb = `${layout.minX - pad} ${layout.minY - pad} ${layout.width + pad * 2} ${layout.height + pad * 2}`;
   const vb = frozenVb ?? liveVb;
+
+  // Labels are sized in screen pixels, so they stay readable however wide the plan is drawn.
+  const [pxWidth, setPxWidth] = useState(0);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPxWidth(el.getBoundingClientRect().width));
+    ro.observe(el);
+    setPxWidth(el.getBoundingClientRect().width);
+    return () => ro.disconnect();
+  }, [layout.rooms.length]);
+  const upp = unitsPerPx(layout.width + pad * 2, pxWidth);
+  const roomFont = textSize(15, LABEL_MIN_PX.room, upp);
+  const priceFont = textSize(11, LABEL_MIN_PX.price, upp);
+  const deviceFont = textSize(11, LABEL_MIN_PX.device, upp);
+  const k = Math.min(2.2, Math.max(1, (16 * upp) / 15)); // device icons grow with the labels
+  const qtyOf = (slotId: string) => slotById.get(slotId)?.quantity ?? 1;
+
+  // The map and the list share one highlighted device.
+  const lastSlot = useRef<string | null>(null);
+  useEffect(() => {
+    const s = selectedDevice?.slotId ?? null;
+    if (s === lastSlot.current) return;
+    lastSlot.current = s;
+    if (s !== focusSlotId) onFocusSlot?.(s);
+  }, [selectedDevice?.slotId]);
+  useEffect(() => {
+    if (focusSlotId === lastSlot.current) return;
+    lastSlot.current = focusSlotId;
+    if (!focusSlotId) return setSelected((s) => (s?.kind === "device" ? null : s));
+    const d = layout.devices.find((x) => x.slotId === focusSlotId);
+    if (d && !editing) setSelected({ kind: "device", id: d.key });
+  }, [focusSlotId]);
 
   // Delete key removes the selected room/opening while editing.
   useEffect(() => {
@@ -365,7 +402,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="space-y-4" data-testid="floor-plan">
       <Card className="min-w-0 overflow-hidden">
         <Card.Header className="flex-row flex-wrap items-center gap-2">
           <ToggleButtonGroup
@@ -475,7 +512,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
             <>
               <ToggleButtonGroup
                 aria-label="Visible layers"
-                size="sm"
+                size="md"
                 selectionMode="multiple"
                 selectedKeys={layers}
                 onSelectionChange={(keys) => setLayers(new Set([...keys].map(String)))}
@@ -484,10 +521,10 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                 {LAYERS.map((l, i) => {
                   const Icon = l.icon;
                   return (
-                    <ToggleButton key={l.id} id={l.id} aria-label={l.label}>
+                    <ToggleButton key={l.id} id={l.id} aria-label={l.label} className="min-h-11 min-w-11 text-sm">
                       {i > 0 && <ToggleButtonGroup.Separator />}
-                      <Icon size={14} className={l.color} />
-                      <span className="hidden xl:inline">{l.label}</span>
+                      <Icon size={18} className={l.color} />
+                      <span className="hidden sm:inline">{l.label}</span>
                     </ToggleButton>
                   );
                 })}
@@ -518,10 +555,12 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
               . Tab to a {editing ? "room, door or window" : "device or hub"} and use the arrow keys to move it.
             </p>
             <div role="status" aria-live="polite" className="sr-only">{announce}</div>
+            <div className="overflow-x-auto overscroll-x-contain">
             <svg
               ref={svgRef}
               viewBox={vb}
-              className="block h-auto max-h-[75vh] w-full touch-none select-none"
+              style={{ touchAction: "pan-x pan-y pinch-zoom" }}
+              className="block h-auto max-h-[88vh] w-full min-w-[720px] select-none"
               role="group"
               aria-label="Floor plan with device placement"
               aria-describedby="plan-summary"
@@ -575,8 +614,8 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                       height={r.h}
                       fill={editing ? "transparent" : "none"}
                       className={isSel ? "stroke-accent" : "stroke-foreground"}
-                      strokeWidth={5}
-                      style={{ cursor: editing ? "move" : undefined }}
+                      strokeWidth={5 * Math.min(upp, 2)}
+                      style={{ cursor: editing ? "move" : undefined, touchAction: editing ? "none" : undefined }}
                       onPointerDown={editing ? (e) => onRoomDown(e, r.roomId, "move") : undefined}
                       {...(editing
                         ? {
@@ -588,17 +627,33 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                           }
                         : {})}
                     />
-                    <text x={r.x + 14} y={r.y + 24} className="pointer-events-none fill-foreground text-[15px] font-semibold">
+                    <text
+                      x={r.x + 14}
+                      y={r.y + roomFont + 8}
+                      fontSize={Math.min(roomFont, Math.max(15, (r.w - 28) / (Math.max(r.name.length, 4) * 0.58)))}
+                      paintOrder="stroke"
+                      strokeWidth={4}
+                      strokeLinejoin="round"
+                      className="pointer-events-none fill-foreground stroke-surface font-semibold"
+                    >
                       {r.name}
                     </text>
-                    <text x={r.x + 14} y={r.y + 40} className="pointer-events-none fill-muted text-[11px]">
+                    <text
+                      x={r.x + 14}
+                      y={r.y + roomFont + priceFont + 12}
+                      fontSize={priceFont}
+                      paintOrder="stroke"
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      className="pointer-events-none fill-foreground/80 stroke-surface"
+                    >
                       {editing ? `≈ ${Math.round(r.w / UNITS_PER_FT)} × ${Math.round(r.h / UNITS_PER_FT)} ft` : money(roomTotal)}
                     </text>
                     {!editing &&
                       r.entry.suggested &&
                       layout.devices.some((d) => d.roomId === r.roomId && /doorbell|lock|deadbolt/.test(d.deviceClass ?? "")) && (
                         <g opacity={0.7}>
-                          <FrontDoor entry={r.entry} />
+                          <FrontDoor entry={r.entry} fontSize={priceFont} />
                         </g>
                       )}
                   </g>
@@ -696,7 +751,8 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                         x={o.x - nx * 18}
                         y={o.y - ny * 18 + 4}
                         textAnchor={nx > 0 ? "end" : nx < 0 ? "start" : "middle"}
-                        className="pointer-events-none fill-muted text-[10px]"
+                        fontSize={priceFont}
+                        className="pointer-events-none fill-muted"
                       >
                         outside door
                       </text>
@@ -741,7 +797,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   return (
                     <g key={`range-${h.hubId}`} pointerEvents="none" data-testid="hub-range">
                       <circle cx={h.x} cy={h.y} r={r} className="fill-accent/5 stroke-accent/50" strokeWidth={1.5} strokeDasharray="2 6" />
-                      <text x={h.x} y={h.y - r - 6} textAnchor="middle" className="fill-muted text-[11px]">
+                      <text x={h.x} y={h.y - r - 6} textAnchor="middle" fontSize={priceFont} className="fill-muted">
                         ≈{range.feet} ft range (approximate)
                       </text>
                     </g>
@@ -763,8 +819,8 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                       y1={hub.y}
                       x2={p.x}
                       y2={p.y}
-                      className={hot ? "stroke-accent" : "stroke-accent/35"}
-                      strokeWidth={hot ? 2 : 1.2}
+                      className={hot ? "stroke-accent" : "stroke-accent/70"}
+                      strokeWidth={(hot ? 3.5 : 2.2) * Math.min(upp, 2)}
                       strokeDasharray="5 4"
                       pointerEvents="none"
                     >
@@ -778,16 +834,17 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   <g
                     key={h.hubId}
                     className="cursor-grab active:cursor-grabbing"
+                    style={{ touchAction: "none" }}
                     role="button"
                     tabIndex={0}
                     aria-label={`Move ${hubName.get(h.hubId) ?? "hub"}. Arrow keys move it.`}
                     onPointerDown={(e) => onHubDown(e, h)}
                     onKeyDown={(e) => onItemKey(e, { kind: "hub", id: h.hubId })}
                   >
-                    <circle cx={h.x} cy={h.y} r={20} className="fill-accent stroke-background" strokeWidth={3} />
-                    <Wifi x={h.x - 10} y={h.y - 10} width={20} height={20} className="text-accent-foreground" />
+                    <circle cx={h.x} cy={h.y} r={20 * k} className="fill-accent stroke-background" strokeWidth={3} />
+                    <Wifi x={h.x - 10 * k} y={h.y - 10 * k} width={20 * k} height={20 * k} className="text-accent-foreground" />
                     <g pointerEvents="none">
-                      <HubLabel x={h.x} y={h.y + 24} text={(hubName.get(h.hubId) ?? "").replace(/\s*\(.*\)/, "").slice(0, 26)} />
+                      <HubLabel x={h.x} y={h.y + 24 * k} scale={Math.max(1, textSize(11, LABEL_MIN_PX.hub, upp) / 11)} text={(hubName.get(h.hubId) ?? "").replace(/\s*\(.*\)/, "").slice(0, 26)} />
                     </g>
                   </g>
                 ))}
@@ -799,11 +856,17 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                 const Icon = d.companion ? Zap : iconForNeed(slot?.needId ?? "");
                 const isSel = selected?.kind === "device" && selected.id === d.key;
                 const missing = !summary.picks.get(d.slotId);
+                const first = d.key.endsWith("#0") && !d.companion;
+                const qty = qtyOf(d.slotId);
+                const text = first ? `${shortLabel(slot?.needLabel ?? "")}${qty > 1 ? ` ×${qty}` : ""}` : "";
+                const r = (d.companion ? 11 : 15) * k;
+                const hot = isSel || focusSlotId === d.slotId;
                 return (
                   <g
                     key={d.key}
                     transform={`translate(${p.x} ${p.y})`}
                     className={`${editing ? "pointer-events-none" : "cursor-grab active:cursor-grabbing"} ${layerColor[d.layer]}`}
+                    style={{ touchAction: "none" }}
                     opacity={editing ? 0.35 : 1}
                     onPointerDown={(e) => onDeviceDown(e, d)}
                     onPointerEnter={() => setHovered(d.key)}
@@ -814,19 +877,31 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                     aria-label={`${slot?.needLabel ?? "Device"} in ${slot?.roomName ?? ""}. Enter shows details; arrow keys move it.`}
                     onKeyDown={(e) => onItemKey(e, { kind: "device", id: d.key })}
                   >
-                    {isSel && (
-                      <circle r={22} fill="none" className="stroke-current" strokeWidth={2}>
-                        {!reduceMotion && <animate attributeName="r" values="16;26;16" dur="1.6s" repeatCount="indefinite" />}
-                        {!reduceMotion && <animate attributeName="opacity" values="0.9;0.2;0.9" dur="1.6s" repeatCount="indefinite" />}
+                    {hot && (
+                      <circle r={r + 7 * k} fill="none" className="stroke-current" strokeWidth={2.5}>
+                        {isSel && !reduceMotion && <animate attributeName="opacity" values="0.9;0.3;0.9" dur="1.6s" repeatCount="indefinite" />}
                       </circle>
                     )}
                     <circle
-                      r={d.companion ? 11 : 15}
+                      r={r}
                       className={`${missing ? "fill-danger-soft" : "fill-surface"} stroke-current`}
-                      strokeWidth={isSel || hovered === d.key ? 3 : 2}
+                      strokeWidth={(hot || hovered === d.key ? 3.5 : 2.5) * Math.min(k, 1.6)}
                       strokeDasharray={d.companion ? "3 2" : undefined}
                     />
-                    <Icon x={d.companion ? -7 : -9} y={d.companion ? -7 : -9} width={d.companion ? 14 : 18} height={d.companion ? 14 : 18} />
+                    <Icon x={-r * 0.6} y={-r * 0.6} width={r * 1.2} height={r * 1.2} />
+                    {text && !editing && (
+                      <text
+                        y={r + deviceFont + 3}
+                        textAnchor="middle"
+                        fontSize={deviceFont}
+                        paintOrder="stroke"
+                        strokeWidth={4}
+                        strokeLinejoin="round"
+                        className="pointer-events-none fill-foreground stroke-surface font-medium"
+                      >
+                        {text}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -861,23 +936,26 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   const p = pos(d);
                   const pick = summary.picks.get(d.slotId);
                   const label = d.companion ? "3-way companion" : pick?.offering.name ?? slotById.get(d.slotId)?.needLabel ?? "";
-                  const w = Math.min(240, label.length * 6.4 + 20);
+                  const fs = deviceFont;
+                  const w = Math.min(240 * (fs / 11), label.length * 0.6 * fs + 20);
                   return (
-                    <g pointerEvents="none" transform={`translate(${p.x - w / 2} ${p.y - 46})`}>
-                      <rect width={w} height={24} rx={8} className="fill-foreground" opacity={0.92} />
-                      <text x={w / 2} y={16} textAnchor="middle" className="fill-background text-[11px]">
+                    <g pointerEvents="none" transform={`translate(${p.x - w / 2} ${p.y - 30 * k - fs * 1.6})`}>
+                      <rect width={w} height={fs * 2.1} rx={8} className="fill-foreground" opacity={0.92} />
+                      <text x={w / 2} y={fs * 1.4} textAnchor="middle" fontSize={fs} className="fill-background">
                         {label.length > 36 ? `${label.slice(0, 35)}…` : label}
                       </text>
                     </g>
                   );
                 })()}
             </svg>
+            </div>
+            <p className="px-4 pb-3 pt-1 text-xs text-muted sm:hidden">Swipe sideways to see the whole plan, or pinch to zoom.</p>
             </>
           )}
         </Card.Content>
       </Card>
 
-      <aside className="min-w-0 space-y-3">
+      <aside className="mx-auto w-full max-w-xl min-w-0 space-y-3 lg:max-w-3xl">
         <AnimatePresence mode="wait">
           {editing ? (
             <motion.div key={`edit-${selected?.id ?? "none"}`} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
