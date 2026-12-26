@@ -98,7 +98,7 @@ export function CompareDrawer({
                         ))}
                       </tr>
                       <tr className="border-t border-border">
-                        <th scope="row" />
+                        <th scope="row"><span className="sr-only">Choose</span></th>
                         {table.columns.map((c) => (
                           <td key={c.productId} className="p-2">
                             <Button size="sm" variant="secondary" onPress={() => { onPick(c.productId); onClose(); }}>

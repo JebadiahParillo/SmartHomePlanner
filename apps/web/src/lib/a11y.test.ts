@@ -36,6 +36,6 @@ describe("names match what is on screen", () => {
     expect(read("../components/Landing.tsx")).toContain("aria-label={`Open this home: ${c.title}`}");
   });
   it("the compare table has no empty header cell", () => {
-    expect(read("../components/CompareDrawer.tsx")).not.toContain('<th className="w-28 p-2" />');
+    expect(read("../components/CompareDrawer.tsx")).not.toMatch(/<th[^>]*\/>/);
   });
 });
