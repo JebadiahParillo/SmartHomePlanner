@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   emptyPlan,
+  fitBackground,
+  hubRange,
+  RANGE_NOTE,
   exteriorSides,
   isOutsideAt,
   moveRoom,
@@ -97,5 +100,31 @@ describe("isOutsideAt", () => {
     const below: Rect = { x: -200, y: 200, w: 300, h: 200 }; // covers only the left part of top's bottom wall
     expect(isOutsideAt({ x: 50, y: 200 }, "bottom", [top, below])).toBe(false);
     expect(isOutsideAt({ x: 250, y: 200 }, "bottom", [top, below])).toBe(true);
+  });
+});
+
+describe("floor plan image and hub range", () => {
+  it("keeps an uploaded image and hub positions through syncPlan", () => {
+    const base = syncPlan(emptyPlan(), rooms);
+    const p = {
+      ...base,
+      background: { href: "data:image/jpeg;base64,AAAA", x: 0, y: 0, w: 640, h: 480, opacity: 0.5 },
+      hubPos: { "hub-x": { x: 10, y: 20 } },
+    };
+    const again = syncPlan(p, [...rooms, { id: "c", name: "Office" }]);
+    expect(again.background).toEqual(p.background);
+    expect(again.hubPos).toEqual(p.hubPos);
+  });
+
+  it("fits an image to the house width, keeping its shape", () => {
+    expect(fitBackground({ w: 2000, h: 1000 }, { x: 10, y: 20, w: 640, h: 240 })).toEqual({ x: 10, y: 20, w: 640, h: 320, opacity: 0.5 });
+  });
+
+  it("gives approximate indoor range for Thread, Zigbee and Z-Wave only, and says it's approximate", () => {
+    expect(hubRange("zigbee")?.feet).toBeGreaterThan(0);
+    expect(hubRange("thread")?.feet).toBeGreaterThan(0);
+    expect(hubRange("zwave")?.feet).toBeGreaterThan(hubRange("zigbee")!.feet);
+    expect(hubRange("wifi")).toBeNull();
+    expect(RANGE_NOTE).toMatch(/approximate/i);
   });
 });
