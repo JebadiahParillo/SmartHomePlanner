@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleHome } from "@shp/engine";
+import { emptyPlan } from "./floorplan";
 import { duplicatePlan, newPlanData, parseStore, removePlan, renamePlan, startStore, switchPlan, updateCurrent, uniquePlanName, type PlanData } from "./plans";
 
 const data = (tier = 1): PlanData => ({ ...newPlanData(), home: sampleHome, tier });
@@ -56,5 +57,27 @@ describe("saved plans", () => {
     expect(s.plans).toHaveLength(1);
     expect(s.currentId).not.toBe(gone);
     expect(removePlan(s, s.currentId)).toEqual(s);
+  });
+
+  it("keeps the floor plan, picture, hub and device positions separate per plan", () => {
+    let s = startStore(() => undefined);
+    const bg = { href: "data:x", x: 0, y: 0, w: 10, h: 10, opacity: 0.5 };
+    s = updateCurrent(s, { ...newPlanData(), floorPlan: { ...emptyPlan(), background: bg, hubPos: { h: { x: 1, y: 2 } }, deviceOffsets: { a: { dx: 5, dy: 6 } } } });
+    const firstId = s.currentId;
+    s = duplicatePlan(s);
+    const copy = s.plans.find((p) => p.id === s.currentId)!;
+    expect(copy.data.floorPlan.deviceOffsets).toEqual({ a: { dx: 5, dy: 6 } });
+    s = updateCurrent(s, { ...copy.data, floorPlan: { ...emptyPlan(), deviceOffsets: { a: { dx: 99, dy: 99 } } } });
+    const first = s.plans.find((p) => p.id === firstId)!;
+    expect(first.data.floorPlan.deviceOffsets).toEqual({ a: { dx: 5, dy: 6 } });
+    expect(first.data.floorPlan.background).toEqual(bg);
+    expect(first.data.floorPlan.hubPos).toEqual({ h: { x: 1, y: 2 } });
+    s = removePlan(s, s.currentId);
+    expect(s.plans.find((p) => p.id === s.currentId)!.data.floorPlan.background).toEqual(bg);
+  });
+
+  it("moves old device positions into the migrated plan", () => {
+    const s = startStore((k) => (k === "shp.deviceOffsets" ? { a: { dx: 1, dy: 2 } } : undefined));
+    expect(s.plans[0]!.data.floorPlan.deviceOffsets).toEqual({ a: { dx: 1, dy: 2 } });
   });
 });
