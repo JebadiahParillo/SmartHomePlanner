@@ -118,7 +118,7 @@ export function StartStep({
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
-        <div role="radiogroup" aria-label="App" className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <div role="radiogroup" aria-label="App" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(ECOSYSTEM_COPY).map(([id, c]) => (
             <ChoiceCard
               key={id}
