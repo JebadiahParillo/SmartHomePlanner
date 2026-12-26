@@ -2,11 +2,12 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
-import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
+import { defaultCatalog, type Guide, type Home, type Offering, type PlanResult, type ProtocolId, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
+import { PAIRING_NOTE, pairingChecklist, pairingLines, protocolLabel } from "../../lib/pairing";
 import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
@@ -498,9 +499,20 @@ function ToolsList({ result }: { result: PlanResult }) {
   );
 }
 
+/** Connection types of the devices in the guide, in the order they first appear. */
+function pickedProtocols(result: PlanResult, guide: Guide): ProtocolId[] {
+  const out: ProtocolId[] = [];
+  for (const d of guide.devices) {
+    const o = result.offerings.find((x) => x.slotId === d.slotId && x.productId === d.productId);
+    if (o && !out.includes(o.protocolUsed)) out.push(o.protocolUsed);
+  }
+  return out;
+}
+
 function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
   const guide = guideFor(result, summary);
   if (!guide.devices.length) return null;
+  const protocols = pickedProtocols(result, guide);
   const Steps = ({ steps }: { steps: string[] }) => (
     <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
       {steps.map((s) => (
@@ -521,6 +533,22 @@ function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSu
             </div>
           ))}
         </div>
+      )}
+      {protocols.length > 0 && (
+        <details className="rounded-2xl border border-border bg-surface p-4" data-testid="pairing-help">
+          <summary className="cursor-pointer font-medium">First pairing: setup codes and QR codes</summary>
+          <p className="mt-2 text-sm text-muted">{PAIRING_NOTE}</p>
+          {protocols.map((p) => (
+            <div key={p} className="mt-3">
+              <p className="text-sm font-medium">{protocolLabel(p)}</p>
+              <ul className="space-y-0.5 text-sm text-muted">
+                {pairingChecklist(p).map((c) => (
+                  <li key={c}>☐ {c}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
       )}
       {guide.rooms.map((room) => (
         <div key={room.roomId} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
@@ -584,7 +612,7 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
