@@ -2,6 +2,8 @@ import type { Home, PlanResult } from "@shp/engine";
 import { fromParts, type SharedPlan } from "./share";
 import { hasBans, type Bans } from "./expert";
 import type { Pick, PickSummary } from "./picks";
+import type { PriceSnapshot } from "./snapshot";
+import { LINK_TYPE, buyLink } from "./shopping";
 
 /** Everything the three exports are built from. */
 export interface ExportInput {
@@ -14,6 +16,8 @@ export interface ExportInput {
   bans?: Bans;
   result: PlanResult;
   summary: PickSummary;
+  /** The store price file, when the site has one; it gives the buy links. */
+  snapshot?: PriceSnapshot | null;
 }
 
 const PRICE_TYPE: Record<Pick["priceSource"], string> = { example: "Example", store: "Store price", yours: "Your price" };
@@ -28,18 +32,22 @@ function cell(v: string | number): string {
 const row = (...v: Array<string | number>) => v.map(cell).join(",");
 
 /** Shopping list that opens in a spreadsheet. Prices that are not real quotes say so on every row. */
-export function csvList({ result, summary }: ExportInput): string {
-  const lines = [row("Room", "Item", "Brand", "Quantity", "Unit price (USD)", "Line total (USD)", "Price type", "Install")];
-  for (const h of summary.hubs) lines.push(row("Whole home", h.name, "", 1, num(h.price), num(h.price), "Example", ""));
+export function csvList({ result, summary, snapshot = null }: ExportInput): string {
+  const lines = [row("Room", "Item", "Brand", "Quantity", "Unit price (USD)", "Line total (USD)", "Price type", "Install", "Buy link", "Link type")];
+  for (const h of summary.hubs) {
+    const l = buyLink({ id: h.hubId, name: h.name }, snapshot);
+    lines.push(row("Whole home", h.name, "", 1, num(h.price), num(h.price), "Example", "", l.url, LINK_TYPE[l.kind]));
+  }
   for (const s of result.slots) {
     const p = summary.picks.get(s.id);
     if (!p) {
-      lines.push(row(s.roomName, `${s.needLabel} (nothing found)`, "", s.quantity, "", "", "", ""));
+      lines.push(row(s.roomName, `${s.needLabel} (nothing found)`, "", s.quantity, "", "", "", "", "", ""));
       continue;
     }
-    lines.push(row(s.roomName, p.offering.name, p.offering.brand, s.quantity, num(p.unitPrice), num(p.lineTotal), PRICE_TYPE[p.priceSource], p.offering.installType));
+    const l = buyLink({ id: p.offering.productId, name: p.offering.name, datasheet: p.offering.datasheet }, snapshot);
+    lines.push(row(s.roomName, p.offering.name, p.offering.brand, s.quantity, num(p.unitPrice), num(p.lineTotal), PRICE_TYPE[p.priceSource], p.offering.installType, l.url, LINK_TYPE[l.kind]));
   }
-  lines.push(row("", "Total", "", "", "", num(summary.total), "Example prices are not quotes", ""));
+  lines.push(row("", "Total", "", "", "", num(summary.total), "Example prices are not quotes", "", "", ""));
   return lines.join("\r\n") + "\r\n";
 }
 
