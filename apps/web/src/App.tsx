@@ -84,10 +84,11 @@ export default function App() {
       <Toast.Provider placement="top" />
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <header className="mb-6 flex flex-wrap items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+          <span className="flex size-10 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
+            <p className="label-mono text-muted">Sheet 1 · Smart home plan</p>
             <h1 className="text-xl font-bold tracking-tight">Smart Home Planner</h1>
             <p className="text-sm text-muted">Find devices that work together. Your progress saves on this device.</p>
           </div>
@@ -234,7 +235,7 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 backdrop-blur print:hidden">
+      <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -245,8 +246,9 @@ export default function App() {
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
           </button>
           <div className="min-w-0 flex-1 text-center leading-tight">
+            <span className="label-mono block text-muted">Total</span>
             <AnimatedMoney value={summary?.total ?? 0} className="text-xl font-bold" />
-            <p className="truncate text-xs text-muted">
+            <p className="label-mono hidden truncate text-muted sm:block">
               {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
               {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
             </p>
@@ -257,13 +259,13 @@ export default function App() {
               onClick={() => !blocker && go(STEPS[idx + 1]!.id)}
               aria-disabled={!!blocker}
               title={blocker ?? undefined}
-              className={`flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
+              className={`flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
               {blocker ?? (idx === STEPS.length - 2 ? "See my plan" : `Next: ${STEPS[idx + 1]!.title}`)}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
-            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow">
+            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
               {planView === "list" ? "See it in your home" : "Shopping list"}
             </button>
