@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
+import { NEUTRAL_GUIDE } from "../../lib/wiring";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -483,9 +484,10 @@ export function DevicesStep({
               <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
-                  With the power off at the breaker, take the cover off the light switch. Is there a bundle of white wires tucked in the
-                  back? Many smart switches need it. "Not sure" is fine: we will point out which switches need it.
+                  Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a
+                  fine answer: we will pick switches that work either way where we can.
                 </p>
+                <NeutralGuide />
                 <Segmented<string>
                   label="Neutral wire"
                   value={String(room.hasNeutral ?? home.defaults.hasNeutral ?? "unknown")}
@@ -493,11 +495,17 @@ export function DevicesStep({
                     update((r) => ({ ...r, hasNeutral: (v === "true" ? true : v === "false" ? false : "unknown") as NeutralState }))
                   }
                   options={[
-                    { id: "true", label: "Yes, white wires" },
+                    { id: "true", label: "Yes, there is one" },
                     { id: "false", label: "No" },
                     { id: "unknown", label: "Not sure" },
                   ]}
                 />
+                {(room.hasNeutral ?? home.defaults.hasNeutral ?? "unknown") === "unknown" && (
+                  <p className="text-sm text-muted">
+                    Not sure: we will recommend switches that work without a neutral and mark the ones that need it. If none exist for
+                    a light, we will say so, and you can choose a no-wiring option or ask a licensed electrician.
+                  </p>
+                )}
               </div>
             </motion.div>
           )}
@@ -514,5 +522,45 @@ export function DevicesStep({
         )}
       </div>
     </div>
+  );
+}
+
+/** Expandable how-to-check guide for the neutral wire question. */
+function NeutralGuide() {
+  const g = NEUTRAL_GUIDE;
+  return (
+    <details className="rounded-xl bg-surface p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-accent">How to check (about five steps)</summary>
+      <div className="mt-2 space-y-3">
+        <p className="text-muted">{g.intro}</p>
+        <ol className="list-decimal space-y-2 pl-5">
+          {g.steps.map((st) => (
+            <li key={st.title}>
+              <span className="font-medium">{st.title}.</span> <span className="text-muted">{st.detail}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="rounded-lg border border-warning/40 p-3">
+          <p className="font-medium">Stop and call a licensed electrician if:</p>
+          <ul className="list-disc pl-5 text-muted">
+            {g.stop.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs text-muted">{g.disclaimer}</p>
+        <p className="text-xs text-muted">
+          Sources:{" "}
+          {g.sources.map((src, i) => (
+            <span key={src.url}>
+              {i > 0 && "; "}
+              <a href={src.url} target="_blank" rel="noreferrer" className="underline">
+                {src.label}
+              </a>
+            </span>
+          ))}
+        </p>
+      </div>
+    </details>
   );
 }

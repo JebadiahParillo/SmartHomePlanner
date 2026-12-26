@@ -338,7 +338,7 @@ function LineItem({
                       <span className="font-medium">{o.name}</span>
                       <span className="text-xs text-muted">{connects(o)}</span>
                       {o.needsExtraHub && <span className="text-xs text-warning">Adds a hub ({shortHub((o.via as { hubId: string }).hubId)})</span>}
-                      {o.requiresNeutral && <span className="text-xs text-muted">Needs a white (neutral) wire</span>}
+                      <span className="text-xs text-muted">{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : null}</span>
                       <span className="mt-1 text-base font-semibold tabular-nums">
                         {money(live ?? o.unitPrice)}
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
