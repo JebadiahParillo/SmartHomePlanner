@@ -3,9 +3,9 @@ export type Entry = { term: string; aliases?: string[]; cased?: boolean; meaning
 
 export const GLOSSARY: Entry[] = [
   { term: "Matter", meaning: "A shared language that lets smart devices from different brands work together.", why: "A Matter device should work with Apple, Google, Alexa and SmartThings alike." },
-  { term: "Thread", cased: true, meaning: "A low-power wireless network that smart devices form between themselves, so each one helps pass messages along.", why: "It is fast and reliable, but it needs a Thread border router, which many speakers and hubs already include." },
+  { term: "Thread", cased: true, meaning: "A low-power wireless network that smart devices form between themselves. Each one helps pass messages along.", why: "It is fast and reliable, but it needs a Thread border router, which many speakers and hubs already include." },
   { term: "Zigbee", meaning: "A low-power wireless standard used by many bulbs, sensors and switches.", why: "Its devices need a Zigbee hub or bridge nearby, but they run for years on a battery." },
-  { term: "Z-Wave", meaning: "A low-power wireless standard that avoids the crowded Wi-Fi airwaves.", why: "Its devices need a Z-Wave hub, and they tend to reach farther through a house." },
+  { term: "Z-Wave", meaning: "A low-power wireless standard that stays off the crowded Wi-Fi airwaves.", why: "Its devices need a Z-Wave hub, and they tend to reach farther through a house." },
   { term: "hub", aliases: ["hubs", "home hub"], meaning: "A small box (or a smart speaker) that connects your devices to each other and to your phone.", why: "Some devices only work with the right hub, so we add one to your plan when you need it." },
   { term: "bridge", aliases: ["bridges", "border router", "coordinator", "controller"], meaning: "A plug-in box that lets one kind of wireless device talk to your home network.", why: "Without it those devices can't be reached from your phone." },
   { term: "neutral wire", aliases: ["neutral"], meaning: "A wire in the switch box that completes the circuit. Smart switches use it for their own small power supply.", why: "Many smart switches won't work without one. Older homes often don't have it." },

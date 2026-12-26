@@ -2,13 +2,16 @@ import { StrictMode } from "react";
 import { MotionConfig } from "motion/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { I18nProvider } from "./components/I18n";
 import "./index.css";
 import { registerServiceWorker } from "./lib/pwa";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
-      <App />
+      <I18nProvider>
+        <App />
+      </I18nProvider>
     </MotionConfig>
   </StrictMode>,
 );

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { translate } from "./i18n";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const css = read("../index.css");
@@ -33,7 +34,12 @@ describe("the floor plan has no drag without a keyboard alternative", () => {
 
 describe("names match what is on screen", () => {
   it("sample home buttons keep their visible words in their name", () => {
-    expect(read("../components/Landing.tsx")).toContain("aria-label={`Open this home: ${c.title}`}");
+    // The name is a translated line that starts with the visible button words and adds the home's title, in every language.
+    expect(read("../components/Landing.tsx")).toContain('aria-label={t("gallery.openAria", { title: c.title })}');
+    for (const locale of ["en", "es"] as const) {
+      expect(translate(locale, "gallery.openAria")).toContain(translate(locale, "gallery.open"));
+      expect(translate(locale, "gallery.openAria")).toContain("{title}");
+    }
   });
   it("the compare table has no empty header cell", () => {
     expect(read("../components/CompareDrawer.tsx")).not.toMatch(/<th[^>]*\/>/);

@@ -4,7 +4,7 @@
     {
       "id": "energystar-rebate-finder",
       "name": "ENERGY STAR Rebate Finder",
-      "claim": "Lists rebates and special offers near you, by ZIP, on ENERGY STAR certified products, including smart thermostats and lighting. Only certified models qualify, so check the model on the ENERGY STAR product list first.",
+      "claim": "Lists rebates and special offers near you, by ZIP, on ENERGY STAR certified products, including smart thermostats and lighting. Only certified models qualify. Check the model on the ENERGY STAR product list first.",
       "classes": [
         "thermostat",
         "smart-bulb"

@@ -1,4 +1,5 @@
 import type { Home, HomeNeed, InstallType, Room } from "@shp/engine";
+import { translate, type Key } from "./i18n";
 
 /** Plain-language goals the first step asks about. */
 export type Goal = "lights" | "security" | "comfort" | "safety" | "voice";
@@ -147,8 +148,14 @@ export function stepLabel(id: StepId): string {
 
 /** Why the user can't continue from a step yet (null = ok). */
 export function blockerFor(step: StepId, home: Home): string | null {
-  if (step === "rooms" && home.rooms.length === 0) return "Add at least one room";
-  if (step === "devices" && deviceCount(home) === 0) return "Add at least one device";
+  const key = blockerKey(step, home);
+  return key ? translate("en", key) : null;
+}
+
+/** The same check, as a text key so the screen can show it in the chosen language. */
+export function blockerKey(step: StepId, home: Home): Key | null {
+  if (step === "rooms" && home.rooms.length === 0) return "blocker.rooms";
+  if (step === "devices" && deviceCount(home) === 0) return "blocker.devices";
   return null;
 }
 
