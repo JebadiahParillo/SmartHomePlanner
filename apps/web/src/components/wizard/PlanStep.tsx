@@ -39,7 +39,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
   return (
     <div className="space-y-6">
       {/* Summary first: the one number people came for, with nothing subtracted or hidden. */}
-      <div className="grid gap-4 rounded-3xl border border-border bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+      <div className="title-block grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
           <p className="text-sm text-muted">One-time cost for {devices} devices{summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using {eco}</p>
           <AnimatedMoney value={summary.total} className="text-4xl font-bold" />
@@ -63,17 +63,18 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           {notes.map((n) => (
             <details
               key={n.code}
-              className={`group rounded-2xl border p-4 ${n.level === "must" ? "border-warning/50 bg-warning/10" : "border-border bg-surface"}`}
+              className={`margin-note group p-4 ${n.level === "must" ? "" : "margin-note--fyi"}`}
             >
               <summary className="flex cursor-pointer list-none items-start gap-3">
                 {n.code === "ELECTRICIAN" ? (
-                  <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
+                  <Zap size={18} className="mt-0.5 shrink-0 text-danger" />
                 ) : n.level === "must" ? (
-                  <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" />
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" />
                 ) : (
                   <Info size={18} className="mt-0.5 shrink-0 text-muted" />
                 )}
                 <span className="min-w-0 flex-1">
+                  <span className="label-mono block text-danger">{n.level === "must" ? "Note" : "FYI"}</span>
                   <span className="font-medium">{n.title}</span>
                   <span className="block text-sm text-muted">{n.items.join(" · ")}</span>
                 </span>
