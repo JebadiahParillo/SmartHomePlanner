@@ -18,6 +18,7 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { OutagePanel } from "../OutagePanel";
 import { SavingsRebates } from "../SavingsRebates";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
@@ -27,6 +28,8 @@ import { hubVariants } from "../../lib/hubVariants";
 import { EcosystemCompare } from "../EcosystemCompare";
 import { MeshCoverage } from "../MeshCoverage";
 import { WifiCheck } from "../WifiCheck";
+import { CameraStorage } from "../CameraStorage";
+import { cameraLines, cameraPlan } from "../../lib/cameraText";
 import { meshLines } from "../../lib/meshText";
 import { wifiLines } from "../../lib/wifiText";
 import { ExpertPanel } from "../ExpertPanel";
@@ -236,6 +239,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
 
       <WifiCheck result={result} />
 
+      <CameraStorage result={result} summary={summary} onPick={onPick} />
+
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
         return (
@@ -288,6 +293,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       })}
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
+      <OutagePanel result={result} summary={summary} />
 
       <SavingsRebates result={result} summary={summary} />
       <StarterRoutines result={result} ecosystemName={eco} />
@@ -658,7 +664,8 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
   const mesh = [...meshLines(meshAdvice(result, home)), ...wifiLines(wifiAdvice(result))];
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []));
+  const cams = cameraPlan(result, summary, "1080p");
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
