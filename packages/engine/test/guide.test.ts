@@ -4,7 +4,7 @@ import { sampleHome } from "../src/sample-home";
 import { buildGuide } from "../src/guide";
 import { ELECTRICIAN_MESSAGE } from "../src/types";
 
-describe.each(["home-assistant", "apple-home", "google-home"])("connection guide in %s", (eco) => {
+describe.each(["home-assistant", "apple-home", "google-home", "amazon-alexa", "smartthings"])("connection guide in %s", (eco) => {
   const r = plan(sampleHome, eco);
   const g = buildGuide(r);
 

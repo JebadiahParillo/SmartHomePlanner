@@ -89,5 +89,74 @@
         ]
       }
     }
+  },
+  {
+    "id": "amazon-alexa",
+    "name": "Amazon Alexa",
+    "protocolSupport": {
+      "wifi": {
+        "mode": "native",
+        "note": "Via 'Works with Alexa' skills."
+      },
+      "matter-wifi": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-echo-4th-gen",
+          "hub-echo-hub"
+        ],
+        "note": "An Echo with Matter support is the controller."
+      },
+      "thread": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-echo-4th-gen",
+          "hub-echo-hub"
+        ]
+      },
+      "zigbee": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-echo-4th-gen",
+          "hub-echo-hub"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smartthings",
+    "name": "Samsung SmartThings",
+    "protocolSupport": {
+      "wifi": {
+        "mode": "native",
+        "note": "Via SmartThings cloud-to-cloud integrations."
+      },
+      "matter-wifi": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-smartthings-station",
+          "hub-aeotec-smart-home-hub"
+        ]
+      },
+      "thread": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-smartthings-station",
+          "hub-aeotec-smart-home-hub"
+        ]
+      },
+      "zigbee": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-smartthings-station",
+          "hub-aeotec-smart-home-hub"
+        ]
+      },
+      "zwave": {
+        "mode": "hub",
+        "hubOptions": [
+          "hub-aeotec-smart-home-hub"
+        ]
+      }
+    }
   }
 ]

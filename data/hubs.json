@@ -159,7 +159,9 @@
     "worksWith": [
       "home-assistant",
       "apple-home",
-      "google-home"
+      "google-home",
+      "amazon-alexa",
+      "smartthings"
     ],
     "price": {
       "amount": 59.99,
@@ -179,7 +181,9 @@
     "worksWith": [
       "home-assistant",
       "apple-home",
-      "google-home"
+      "google-home",
+      "amazon-alexa",
+      "smartthings"
     ],
     "price": {
       "amount": 79.95,
@@ -208,5 +212,86 @@
     },
     "link": null,
     "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-echo-4th-gen",
+    "name": "Amazon Echo (4th gen) (Zigbee hub + Thread border router + Matter)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "zigbee"
+    ],
+    "worksWith": [
+      "amazon-alexa"
+    ],
+    "price": {
+      "amount": 99.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-echo-hub",
+    "name": "Amazon Echo Hub (Zigbee hub + Thread border router + Matter)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "zigbee"
+    ],
+    "worksWith": [
+      "amazon-alexa"
+    ],
+    "price": {
+      "amount": 179.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "id": "hub-smartthings-station",
+    "name": "Samsung SmartThings Station (Zigbee + Thread + Matter)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "zigbee"
+    ],
+    "worksWith": [
+      "smartthings"
+    ],
+    "price": {
+      "amount": 59.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-11-09"
+  },
+  {
+    "id": "hub-aeotec-smart-home-hub",
+    "name": "Aeotec Smart Home Hub (Zigbee + Z-Wave + Thread + Matter)",
+    "kind": "matter-controller",
+    "provides": [
+      "matter-wifi",
+      "thread",
+      "zigbee",
+      "zwave"
+    ],
+    "worksWith": [
+      "smartthings"
+    ],
+    "price": {
+      "amount": 129.99,
+      "currency": "USD",
+      "isExample": true
+    },
+    "link": null,
+    "lastVerified": "2026-12-26"
   }
 ]

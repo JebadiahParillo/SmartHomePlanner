@@ -67,7 +67,7 @@ describe("wizard helpers", () => {
     for (const kit of KITS) {
       const home = homeFromKit(kit);
       expect(new Set(home.rooms.map((r) => r.id)).size).toBe(home.rooms.length);
-      for (const eco of ["home-assistant", "apple-home", "google-home"]) {
+      for (const eco of ["home-assistant", "apple-home", "google-home", "amazon-alexa", "smartthings"]) {
         const result = plan(home, eco);
         expect(result.slots.length, `${kit.id}/${eco}`).toBeGreaterThan(0);
       }

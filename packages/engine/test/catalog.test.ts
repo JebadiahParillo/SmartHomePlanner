@@ -13,7 +13,7 @@ describe("sample catalog", () => {
   });
 
   it("covers the milestone scope", () => {
-    expect(defaultCatalog.ecosystems.map((e) => e.id).sort()).toEqual(["apple-home", "google-home", "home-assistant"]);
+    expect(defaultCatalog.ecosystems.map((e) => e.id).sort()).toEqual(["amazon-alexa", "apple-home", "google-home", "home-assistant", "smartthings"]);
     expect(defaultCatalog.products.length).toBeGreaterThanOrEqual(30);
     const classes = new Set(defaultCatalog.products.map((p) => p.deviceClass));
     for (const c of ["smart-bulb", "smart-plug", "dimmer-switch", "onoff-switch", "contact-sensor", "motion-sensor", "thermostat", "smart-deadbolt", "indoor-camera", "outdoor-camera", "video-doorbell"]) {
