@@ -1,5 +1,5 @@
 import { defaultCatalog } from "./catalog";
-import { Home as HomeSchema, type Catalog, type Home, type InstallType, type Product, type Tier } from "./schema";
+import { Home as HomeSchema, type Catalog, type RegionId, type Home, type InstallType, type Product, type Tier } from "./schema";
 import { physicalCandidates } from "./rules/physical";
 import { isNative, routesFor, type Route } from "./rules/protocol";
 import { selectHubs, type HubDemand } from "./rules/hubs";
@@ -21,6 +21,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 interface Candidate {
   product: Product;
   routes: Route[];
+  /** Routes into the second ecosystem; empty when the plan has only one. */
+  routes2: Route[];
 }
 
 interface WorkingSlot {
@@ -28,14 +30,38 @@ interface WorkingSlot {
   candidates: Candidate[];
 }
 
+export interface PlanOptions {
+  /** Search for the smallest possible set of hubs (never more hubs than the default plan). */
+  fewestHubs?: boolean;
+  /** A second ecosystem (Matter multi-admin): only products that work in both are offered. */
+  secondEcosystemId?: string;
+  /** Where the home is. Only products and hubs listed for it are offered. Defaults to the US. */
+  region?: RegionId;
+}
+
 /**
  * Turn a home plan into a compatible parts list for one ecosystem.
  * Pure function: same inputs → same output. Throws on an unknown ecosystem or malformed home.
  */
-export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = defaultCatalog): PlanResult {
+export function plan(
+  homeInput: Home,
+  ecosystemId: string,
+  fullCatalog: Catalog = defaultCatalog,
+  options: PlanOptions = {},
+): PlanResult {
+  const region = options.region ?? "US";
+  const catalog: Catalog = {
+    ...fullCatalog,
+    products: fullCatalog.products.filter((p) => p.regions.includes(region)),
+    hubs: fullCatalog.hubs.filter((h) => h.regions.includes(region)),
+  };
   const home = HomeSchema.parse(homeInput);
   const eco = catalog.ecosystems.find((e) => e.id === ecosystemId);
   if (!eco) throw new Error(`Unknown ecosystem: ${ecosystemId}`);
+  const eco2 = options.secondEcosystemId ? catalog.ecosystems.find((e) => e.id === options.secondEcosystemId) : undefined;
+  if (options.secondEcosystemId && !eco2) throw new Error(`Unknown ecosystem: ${options.secondEcosystemId}`);
+  if (eco2 && eco2.id === eco.id) throw new Error("The second ecosystem must be different from the first.");
+  const ecoLabel = eco2 ? `${eco.name} and ${eco2.name}` : eco.name;
 
   const classById = new Map(catalog.deviceClasses.map((d) => [d.id, d]));
   const needById = new Map(catalog.needs.map((n) => [n.id, n]));
@@ -44,15 +70,19 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
 
   // Owned hubs that work with this ecosystem are free to use; the rest get a plain explanation.
   const ownedHubs: string[] = [];
+  const ownedHubs2: string[] = [];
   for (const id of home.owned?.hubs ?? []) {
     const hub = hubById.get(id);
     if (!hub) continue;
-    if (hub.worksWith.includes(eco.id)) ownedHubs.push(id);
-    else
+    const first = hub.worksWith.includes(eco.id);
+    const second = Boolean(eco2) && hub.worksWith.includes(eco2!.id);
+    if (first) ownedHubs.push(id);
+    if (second) ownedHubs2.push(id);
+    if (!first && !second)
       warnings.push({
         code: "OWNED_INCOMPATIBLE",
         severity: "info",
-        message: `Your ${hub.name} doesn't work with ${eco.name}, so the plan doesn't use it.`,
+        message: `Your ${hub.name} doesn't work with ${ecoLabel}, so the plan doesn't use it.`,
       });
   }
   const ownedLeft = new Map<string, number>();
@@ -73,13 +103,27 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
       const attempt = (installType: InstallType) => {
         const clsId = installType === "temporary" ? need.temporaryClass : need.permanentClass;
         const cls = clsId ? classById.get(clsId) : undefined;
-        if (!cls) return { installType, cls: undefined, physical: [] as Product[], compatible: [] as Candidate[], threeWay: false };
-        const threeWay = Boolean(hn.threeWay) && need.allowsThreeWay && cls.isWallSwitch;
-        const physical = physicalCandidates(catalog.products, { deviceClass: cls, installType, hasNeutral, threeWay });
-        const compatible = physical
-          .map((product) => ({ product, routes: routesFor(product, eco, catalog) }))
-          .filter((c) => c.routes.length > 0);
-        return { installType, cls, physical, compatible, threeWay };
+        if (!cls) return { installType, cls: undefined, physical: [] as Product[], compatible: [] as Candidate[], threeWay: false, firstOnly: false };
+        const threeWay = Boolean(hn.threeWay || hn.fourWay) && need.allowsThreeWay && cls.isWallSwitch;
+        const fourWay = threeWay && Boolean(hn.fourWay);
+        const wired = installType === "permanent" && cls.isWallSwitch;
+        const physical = physicalCandidates(catalog.products, {
+          deviceClass: cls,
+          installType,
+          hasNeutral,
+          threeWay,
+          fourWay,
+          ...(wired && hn.boxDepth ? { boxDepth: hn.boxDepth } : {}),
+          ...(wired && hn.bulbWatts !== undefined ? { bulbWatts: hn.bulbWatts } : {}),
+        });
+        const routed = physical.map((product) => ({
+          product,
+          routes: routesFor(product, eco, catalog),
+          routes2: eco2 ? routesFor(product, eco2, catalog) : [],
+        }));
+        const compatible = routed.filter((c) => c.routes.length > 0 && (!eco2 || c.routes2.length > 0));
+        const firstOnly = routed.some((c) => c.routes.length > 0);
+        return { installType, cls, physical, compatible, threeWay, firstOnly };
       };
 
       const first = attempt(requested);
@@ -92,7 +136,7 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
             ? `"${need.label}" has no ${requested} option`
             : first.physical.length === 0
               ? `no ${requested} ${first.cls.name.toLowerCase()} fits this room's wiring`
-              : `no ${requested} ${first.cls.name.toLowerCase()} works with ${eco.name}`;
+              : `no ${requested} ${first.cls.name.toLowerCase()} works with ${ecoLabel}`;
           warnings.push({
             code: "INSTALL_FALLBACK",
             severity: "warn",
@@ -102,13 +146,16 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
           });
         } else {
           const anyPhysical = first.physical.length > 0 || fallback.physical.length > 0;
+          const onlyOne = Boolean(eco2) && (first.firstOnly || fallback.firstOnly);
           warnings.push({
-            code: anyPhysical ? "UNSUPPORTED_PROTOCOL" : "NO_MATCH",
+            code: onlyOne ? "UNSUPPORTED_SECOND_ECOSYSTEM" : anyPhysical ? "UNSUPPORTED_PROTOCOL" : "NO_MATCH",
             severity: "warn",
             slotId,
             roomId: room.id,
-            message: anyPhysical
-              ? `${room.name} – ${need.label}: matching products exist, but none work with ${eco.name} in this catalog.`
+            message: onlyOne
+              ? `${room.name} – ${need.label}: products exist that work with ${eco.name}, but none work with both ${eco.name} and ${eco2!.name} in this catalog. Pick one ecosystem for this item, or add a hub or bridge both support.`
+              : anyPhysical
+              ? `${room.name} – ${need.label}: matching products exist, but none work with ${ecoLabel} in this catalog.`
               : `${room.name} – ${need.label}: no product in the catalog fits these constraints.`,
           });
         }
@@ -140,6 +187,54 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
           message: `${room.name} – ${need.label}: neutral wire unknown. Some options need a neutral; check the switch box before buying.`,
         });
       }
+      const label = `${room.name} – ${need.label}`;
+      const wiredSwitch = chosen.installType === "permanent" && Boolean(chosen.cls?.isWallSwitch);
+      if (chosen.threeWay && hn.fourWay) {
+        warnings.push({
+          code: "FOUR_WAY",
+          severity: "warn",
+          slotId,
+          roomId: room.id,
+          message: `${label}: three or more switches control this light. Few smart switches handle that, so ask a licensed electrician to confirm the wiring before you buy.`,
+        });
+      } else if (hn.fourWay && need.allowsThreeWay && first.compatible.length === 0) {
+        warnings.push({
+          code: "FOUR_WAY",
+          severity: "warn",
+          slotId,
+          roomId: room.id,
+          message: `${label}: three or more switches control this light, and no wall switch in this catalog is checked for that, so smart bulbs are suggested. Keep the wall switches on. A licensed electrician can tell you if a wired option exists.`,
+        });
+      }
+      if (wiredSwitch) {
+        const unchecked = chosen.compatible.some((c) => !c.product.fit);
+        if (hn.boxDepth === "shallow" && chosen.compatible.some((c) => c.product.fit?.deepBox !== false)) {
+          warnings.push({
+            code: "BOX_DEPTH",
+            severity: "warn",
+            slotId,
+            roomId: room.id,
+            message: `${label}: you said the wall box is shallow. Smart switches are bulkier than ordinary ones, so check the maker's stated box depth before buying. If it doesn't fit, a licensed electrician can fit a deeper box.`,
+          });
+        } else if (!hn.boxDepth) {
+          warnings.push({
+            code: "BOX_DEPTH_UNKNOWN",
+            severity: "info",
+            slotId,
+            roomId: room.id,
+            message: `${label}: wall box depth unknown. Smart switches are bulkier than ordinary ones and may not fit a shallow box. Don't take the switch apart to find out; a licensed electrician can check, or check the maker's stated depth.`,
+          });
+        }
+        if (chosen.cls?.id === "dimmer-switch" && (hn.bulbWatts === undefined || unchecked)) {
+          warnings.push({
+            code: "LOAD_UNCHECKED",
+            severity: "info",
+            slotId,
+            roomId: room.id,
+            message: `${label}: every dimmer has a smallest and a largest bulb load, and low-power LED bulbs can flicker or buzz on one. Compare your bulbs' total power with the maker's stated minimum and maximum.`,
+          });
+        }
+      }
       if (chosen.threeWay) {
         warnings.push({
           code: "THREE_WAY_WIRING",
@@ -166,22 +261,39 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
     .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes.some(isNative)))
     .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes) }));
   const ownedSet = new Set(ownedHubs);
+  const ownedSet2 = new Set(ownedHubs2);
   const unserved = demands.filter((d) => !d.routes.some((r) => r.hubOptions.some((h) => ownedSet.has(h))));
-  const chosenHubs = new Set([...ownedHubs, ...selectHubs(unserved, hubById)]);
+  const chosenHubs = new Set([...ownedHubs, ...selectHubs(unserved, hubById, { fewest: options.fewestHubs })]);
+  const demands2: HubDemand[] = eco2
+    ? working
+        .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes2.some(isNative)))
+        .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes2) }))
+    : [];
+  const unserved2 = demands2.filter((d) => !d.routes.some((r) => r.hubOptions.some((h) => ownedSet2.has(h))));
+  const chosenHubs2 = new Set([...ownedHubs2, ...selectHubs(unserved2, hubById, { fewest: options.fewestHubs })]);
 
   // 3. Offerings: best route per product, then up to one per tier (filled to MAX_OFFERINGS).
   const offerings: Offering[] = [];
   const hubSlots = new Map<string, { slotIds: string[]; protocols: Set<string> }>();
+  const hubSlots2 = new Map<string, { slotIds: string[]; protocols: Set<string> }>();
 
   for (const { slot, candidates } of working) {
-    const resolved = candidates.map(({ product, routes }) => {
+    const resolved = candidates.map(({ product, routes, routes2 }) => {
       const native = routes.find(isNative);
       const satisfied = routes.find((r) => r.hubOptions.some((h) => chosenHubs.has(h)));
       const route = native ?? satisfied ?? routes[0]!;
       const via: Via = isNative(route)
         ? { kind: "native" }
         : { kind: "hub", hubId: route.hubOptions.find((h) => chosenHubs.has(h)) ?? route.hubOptions[0]! };
-      return { product, route, via, needsExtraHub: !native && !satisfied, ownedQty: 0 };
+      const native2 = routes2.find(isNative);
+      const satisfied2 = routes2.find((r) => r.hubOptions.some((h) => chosenHubs2.has(h)));
+      const route2 = native2 ?? satisfied2 ?? routes2[0];
+      const via2: Via | null = !route2
+        ? null
+        : isNative(route2)
+          ? { kind: "native" }
+          : { kind: "hub", hubId: route2.hubOptions.find((h) => chosenHubs2.has(h)) ?? route2.hubOptions[0]! };
+      return { product, route, via, route2, via2, needsExtraHub: (!native && !satisfied) || (Boolean(route2) && !native2 && !satisfied2), ownedQty: 0 };
     });
     // Hand the user's owned units to the first slots that can use them.
     for (const r of resolved) {
@@ -208,8 +320,12 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
     }
     // "Not sure" about the neutral: recommend a switch that works either way when one exists.
     const worksEitherWay = (r: (typeof resolved)[number]) => slot.hasNeutral !== "unknown" || !r.product.requiresNeutral;
+    // A speaker that is also a hub the plan needs anyway beats a cheaper one that would leave the hub to buy separately.
+    const isNeededHub = (r: (typeof resolved)[number]) => r.product.actsAsHub !== null && chosenHubs.has(r.product.actsAsHub);
     const recommended =
-      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r)) ?? byPreference.find((r) => !r.needsExtraHub);
+      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r) && isNeededHub(r)) ??
+      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r)) ??
+      byPreference.find((r) => !r.needsExtraHub);
     if (recommended && !picked.includes(recommended)) picked.splice(Math.min(picked.length, MAX_OFFERINGS) - 1, 1, recommended);
     picked.sort(
       (a, b) =>
@@ -232,9 +348,12 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
         priceIsExample: r.product.price.isExample,
         protocolUsed: r.route.protocol,
         via: r.via,
+        secondProtocolUsed: r.route2?.protocol ?? null,
+        secondVia: r.via2,
         needsExtraHub: r.needsExtraHub,
         requiresNeutral: r.product.requiresNeutral,
         supportsThreeWay: r.product.supportsThreeWay,
+        actsAsHub: r.product.actsAsHub,
         recommended: isRec,
         link: r.product.link,
         datasheet: r.product.datasheet,
@@ -247,29 +366,67 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
         entry.protocols.add(r.route.protocol);
         hubSlots.set(r.via.hubId, entry);
       }
+      if (isRec && r.via2?.kind === "hub") {
+        const entry = hubSlots2.get(r.via2.hubId) ?? { slotIds: [], protocols: new Set<string>() };
+        entry.slotIds.push(slot.id);
+        entry.protocols.add(r.route2!.protocol);
+        hubSlots2.set(r.via2.hubId, entry);
+      }
+      if (isRec && eco2 && r.route2) {
+        const sharedByMatter = [r.route.protocol, r.route2.protocol].every((p) => p === "matter-wifi" || p === "thread");
+        warnings.push({
+          code: "SECOND_ECOSYSTEM_LIMITS",
+          severity: "info",
+          slotId: slot.id,
+          roomId: slot.roomId,
+          message: sharedByMatter
+            ? `${slot.roomName} – ${slot.needLabel}: ${r.product.name} is shared through Matter, so ${eco.name} and ${eco2.name} can both control it. Basic controls work in both; extras such as special effects or firmware updates may only be in the maker's own app.`
+            : `${slot.roomName} – ${slot.needLabel}: ${r.product.name} connects to ${eco.name} and ${eco2.name} separately, not through Matter. You set it up in each app, and an automation made in one app does not run from the other. Features each app does not support are lost there.`,
+        });
+      }
     }
   }
 
   // 4. Required hubs: only those a recommended offering actually uses (each listed once).
   const protocolName = new Map(catalog.protocols.map((p) => [p.id, p.name]));
-  const requiredHubs: RequiredHub[] = [...chosenHubs]
-    .filter((id) => hubSlots.has(id))
-    .map((id) => {
-      const hub = hubById.get(id)!;
-      const use = hubSlots.get(id)!;
-      const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
-      const owned = ownedSet.has(id);
-      return {
-        hubId: id,
-        name: hub.name,
-        kind: hub.kind,
-        reason: `${owned ? `Uses your ${hub.name} to connect` : "Connects"} ${protos} devices to ${eco.name} (${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}).`,
-        forSlotIds: use.slotIds,
-        price: owned ? 0 : hub.price.amount,
-        priceIsExample: owned ? false : hub.price.isExample,
-        owned,
-      };
-    });
+  const buildHubs = (chosen: Set<string>, uses: Map<string, { slotIds: string[]; protocols: Set<string> }>, forEco: typeof eco): RequiredHub[] =>
+    [...chosen]
+      .filter((id) => uses.has(id))
+      .map((id) => {
+        const hub = hubById.get(id)!;
+        const use = uses.get(id)!;
+        const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
+        const count = `${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}`;
+        const owned = (forEco === eco ? ownedSet : ownedSet2).has(id);
+        // A recommended speaker or display that is this very hub is bought once, in its own line.
+        const supplier = working.find((w) => offerings.some((o) => o.slotId === w.slot.id && o.recommended && o.actsAsHub === id));
+        const supplierOffer = supplier && offerings.find((o) => o.slotId === supplier.slot.id && o.recommended)!;
+        return {
+          hubId: id,
+          name: hub.name,
+          kind: hub.kind,
+          forEcosystemId: forEco.id,
+          reason: owned
+            ? `Uses your ${hub.name} to connect ${protos} devices to ${forEco.name} (${count}).`
+            : supplier
+            ? `Connects ${protos} devices to ${forEco.name} (${count}). Your ${supplier.slot.roomName} ${supplierOffer!.name} is this hub, so it is counted once, in that room, not bought again.`
+            : `Connects ${protos} devices to ${forEco.name} (${count}).`,
+          forSlotIds: use.slotIds,
+          includedInSlotId: supplier?.slot.id ?? null,
+          price: supplier || owned ? 0 : hub.price.amount,
+          owned,
+          priceIsExample: supplier || owned ? false : hub.price.isExample,
+        };
+      });
+  const requiredHubs: RequiredHub[] = buildHubs(chosenHubs, hubSlots, eco);
+  if (eco2) {
+    for (const h of buildHubs(chosenHubs2, hubSlots2, eco2)) {
+      const same = requiredHubs.find((x) => x.hubId === h.hubId);
+      // One box that serves both ecosystems is bought once.
+      if (same) same.forSlotIds = [...new Set([...same.forSlotIds, ...h.forSlotIds])];
+      else requiredHubs.push(h);
+    }
+  }
 
   // Owned devices the plan could not use: say why.
   for (const [id, total] of ownedTotal) {
@@ -314,6 +471,8 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
 
   return {
     ecosystemId: eco.id,
+    region,
+    secondEcosystemId: eco2?.id ?? null,
     slots: working.map((w) => w.slot),
     offerings,
     requiredHubs,

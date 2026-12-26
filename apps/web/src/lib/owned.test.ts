@@ -33,7 +33,7 @@ describe("owned helpers", () => {
 
   it("survives a share link", async () => {
     const home = toggleOwnedHub(homeFromKit(KITS[0]!), "hub-homepod-mini");
-    const d = await decodeShare(await encodeShare({ home, ecosystemId: "apple-home", tier: 1, overrides: {} }));
+    const d = await decodeShare(await encodeShare({ home, ecosystemId: "apple-home", tier: 1, fewestHubs: false, overrides: {} }));
     expect(d.ok && d.plan.home.owned?.hubs).toEqual(["hub-homepod-mini"]);
   });
 });

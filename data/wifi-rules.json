@@ -1,0 +1,5 @@
+{
+  "wifiDevicesWatch": { "value": 25, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Wi-Fi devices at which a basic home router may start to struggle. Router make, age and walls change this a lot." },
+  "wifiDevicesHigh": { "value": 40, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Wi-Fi devices at which we suggest a better router or a mesh Wi-Fi system." },
+  "camerasWatch": { "value": 3, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Cameras and video doorbells stream steadily, so a few of them load a router more than many small devices." }
+}

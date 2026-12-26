@@ -1,13 +1,15 @@
 import type { Home, HomeNeed, InstallType, Room } from "@shp/engine";
+import { translate, type Key } from "./i18n";
 
 /** Plain-language goals the first step asks about. */
-export type Goal = "lights" | "security" | "comfort" | "safety";
+export type Goal = "lights" | "security" | "comfort" | "safety" | "voice";
 
 export const GOALS: Array<{ id: Goal; title: string; blurb: string }> = [
   { id: "lights", title: "Lights", blurb: "Dim, schedule and switch lights and lamps from your phone" },
   { id: "security", title: "Security", blurb: "Cameras, a video doorbell, smart locks and sensors" },
   { id: "comfort", title: "Comfort & energy", blurb: "Thermostat, blinds, ceiling fans and power use" },
   { id: "safety", title: "Safety", blurb: "Water-leak sensors and smoke/CO alerts" },
+  { id: "voice", title: "Voice control", blurb: "Smart speakers and displays you can talk to, some of which also act as your hub" },
 ];
 
 /** Which goal each need belongs to, and how we describe it to someone new to smart homes. */
@@ -27,6 +29,10 @@ export const NEED_COPY: Record<string, { goal: Goal; title: string; blurb: strin
   "smoke-co-alarm": { goal: "safety", title: "Smoke / CO alerts", blurb: "A connected alarm that texts you. Keep the alarms your code requires" },
   "smart-blinds": { goal: "comfort", title: "Motorized blinds", blurb: "Open and close blinds or curtains on a schedule" },
   "ceiling-fan": { goal: "comfort", title: "Ceiling fan", blurb: "Change fan speed from your phone (replaces the wall control)" },
+  "voice-speaker": { goal: "voice", title: "Smart speaker", blurb: "Ask for lights, locks and timers out loud. Plugs into the wall" },
+  "voice-display": { goal: "voice", title: "Smart display", blurb: "A speaker with a screen for cameras, the doorbell and controls. Plugs into the wall" },
+  "alarm-keypad": { goal: "security", title: "Alarm keypad", blurb: "Arm and disarm with a code. Z-Wave, so it needs a hub that supports Z-Wave" },
+  "alarm-siren": { goal: "security", title: "Siren", blurb: "Sounds in the home when a sensor trips. Z-Wave, so it needs a hub that supports Z-Wave" },
   "energy-monitoring": { goal: "comfort", title: "Energy monitor", blurb: "See what an appliance, or the whole house, costs to run" },
 };
 
@@ -40,15 +46,17 @@ export interface RoomTemplate {
 }
 
 export const ROOM_TEMPLATES: RoomTemplate[] = [
-  { id: "living", name: "Living room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 2 }, { needId: "thermostat", quantity: 1 }, { needId: "smart-blinds", quantity: 1 }] },
-  { id: "bedroom", name: "Bedroom", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }] },
-  { id: "kitchen", name: "Kitchen", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "leak-detection", quantity: 1 }] },
+  { id: "living", name: "Living room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 2 }, { needId: "thermostat", quantity: 1 }, { needId: "smart-blinds", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
+  { id: "bedroom", name: "Bedroom", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
+  { id: "kitchen", name: "Kitchen", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "leak-detection", quantity: 1 }, { needId: "voice-display", quantity: 1 }] },
   { id: "bathroom", name: "Bathroom", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "leak-detection", quantity: 1 }] },
-  { id: "office", name: "Office", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }] },
+  { id: "office", name: "Office", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
   { id: "kids", name: "Kids' room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "indoor-camera", quantity: 1 }] },
+  { id: "laundry", name: "Laundry room", needs: [{ needId: "leak-detection", quantity: 1 }, { needId: "ceiling-light-onoff", quantity: 1 }, { needId: "energy-monitoring", quantity: 1 }] },
   { id: "hallway", name: "Hallway", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "smoke-co-alarm", quantity: 1 }] },
   { id: "entry", name: "Front door", needs: [{ needId: "video-doorbell", quantity: 1 }, { needId: "door-lock", quantity: 1 }, { needId: "door-window-open", quantity: 1 }] },
   { id: "garage", name: "Garage", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "door-window-open", quantity: 1 }, { needId: "outdoor-camera", quantity: 1 }, { needId: "garage-door", quantity: 1 }] },
+  { id: "security-station", name: "Security station", needs: [{ needId: "alarm-keypad", quantity: 1 }, { needId: "alarm-siren", quantity: 1 }, { needId: "door-window-open", quantity: 2 }] },
   { id: "yard", name: "Yard / outside", needs: [{ needId: "outdoor-camera", quantity: 2 }] },
 ];
 
@@ -65,6 +73,31 @@ export function roomFromTemplate(t: RoomTemplate, goals: Goal[], taken: string[]
     .filter((n) => goals.length === 0 || goals.includes(NEED_COPY[n.needId]?.goal ?? "lights"))
     .map((n) => ({ ...n, ...(n.needId === "lamp-control" ? { installPreference: "temporary" as InstallType } : {}) }));
   return { id: uniqueId(name, taken), name, needs };
+}
+
+/** The template a room came from, found by name ("Bedroom 2" is a Bedroom). Custom rooms have none. */
+export function templateForRoom(room: { name: string }): RoomTemplate | undefined {
+  return ROOM_TEMPLATES.find((t) => room.name === t.name || room.name.startsWith(`${t.name} `));
+}
+
+export interface Suggestion {
+  needId: string;
+  quantity: number;
+  on: boolean;
+}
+
+/** Every device the room's template suggests, ticked only where the room already has it. */
+export function roomSuggestions(room: Room): Suggestion[] {
+  const t = templateForRoom(room);
+  if (!t) return [];
+  return t.needs.map((n) => ({ ...n, on: countOf(room, n.needId) > 0 }));
+}
+
+/** Tick or untick one suggestion. Nothing is added to the plan except by this. */
+export function toggleSuggestion(room: Room, needId: string): Room {
+  const s = roomSuggestions(room).find((x) => x.needId === needId);
+  if (!s) return room;
+  return setCount(room, needId, s.on ? 0 : s.quantity);
 }
 
 /** How many of a need the room has (the wizard keeps one entry per need). */
@@ -115,8 +148,14 @@ export function stepLabel(id: StepId): string {
 
 /** Why the user can't continue from a step yet (null = ok). */
 export function blockerFor(step: StepId, home: Home): string | null {
-  if (step === "rooms" && home.rooms.length === 0) return "Add at least one room";
-  if (step === "devices" && deviceCount(home) === 0) return "Add at least one device";
+  const key = blockerKey(step, home);
+  return key ? translate("en", key) : null;
+}
+
+/** The same check, as a text key so the screen can show it in the chosen language. */
+export function blockerKey(step: StepId, home: Home): Key | null {
+  if (step === "rooms" && home.rooms.length === 0) return "blocker.rooms";
+  if (step === "devices" && deviceCount(home) === 0) return "blocker.devices";
   return null;
 }
 
@@ -144,6 +183,10 @@ export const KITS: Kit[] = [
   { id: "lights", title: "Smart lighting", blurb: "Dimmable lights and smart plugs in the main rooms.", install: "temporary", goals: ["lights"], rooms: ["living", "bedroom", "kitchen", "office"] },
   { id: "security", title: "Security basics", blurb: "Doorbell, lock, sensors and cameras for the outside.", install: "temporary", goals: ["security"], rooms: ["entry", "garage", "yard", "hallway"] },
   { id: "whole", title: "Whole home", blurb: "Lights, security and a thermostat across the house. Some wiring.", install: "permanent", goals: ["lights", "security", "comfort"], rooms: ["living", "kitchen", "bedroom", "bedroom", "entry", "garage"] },
+  { id: "aging-in-place", title: "Aging in place", blurb: "Motion-lit hallway and bathroom, smoke/CO and leak alerts, and a lock and doorbell. No wiring.", install: "temporary", goals: ["lights", "security", "safety"], rooms: ["bedroom", "bathroom", "hallway", "kitchen", "entry"] },
+  { id: "voice-first", title: "Voice and large controls", blurb: "Lights, plugs, blinds, thermostat and a lock you can run by voice assistant. Plug-in, no wiring.", install: "temporary", goals: ["lights", "comfort", "security"], rooms: ["living", "bedroom", "bathroom", "entry"] },
+  { id: "pets-and-kids", title: "Pets and kids", blurb: "A camera in the kids' room, door sensors, leak alerts and a lock, so you know when a door opens.", install: "temporary", goals: ["lights", "security", "safety"], rooms: ["kids", "living", "kitchen", "entry", "yard"] },
+  { id: "security-first", title: "Security first", blurb: "Doorbell, lock, cameras and sensors, plus smoke/CO and leak alerts.", install: "temporary", goals: ["security", "safety"], rooms: ["entry", "garage", "yard", "hallway", "kitchen", "laundry"] },
 ];
 
 export function homeFromKit(kit: Kit, owned?: Home["owned"]): Home {

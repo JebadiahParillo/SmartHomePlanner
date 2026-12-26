@@ -1,5 +1,7 @@
 import {
   Activity,
+  Keyboard,
+  Siren,
   BellRing,
   Blinds,
   Cctv,
@@ -14,7 +16,9 @@ import {
   LampCeiling,
   Lightbulb,
   Lock,
+  MonitorSpeaker,
   Plug,
+  Speaker,
   Thermometer,
   type LucideIcon,
 } from "lucide-react";
@@ -36,6 +40,10 @@ export const needIcon: Record<string, LucideIcon> = {
   "garage-door": Warehouse,
   "ceiling-fan": Fan,
   "energy-monitoring": Zap,
+  "voice-speaker": Speaker,
+  "voice-display": MonitorSpeaker,
+  "alarm-keypad": Keyboard,
+  "alarm-siren": Siren,
 };
 
 export const iconForNeed = (id: string): LucideIcon => needIcon[id] ?? Lamp;

@@ -1,4 +1,4 @@
-import { buildGuide, type Guide, type PlanResult } from "@shp/engine";
+import { buildGuide, toolsAndSupplies, type Guide, type PlanResult, type ToolsAndSupplies } from "@shp/engine";
 import type { PickSummary } from "./picks";
 
 /** The connection guide for the devices the user picked (not just the recommended ones). */
@@ -31,3 +31,15 @@ export function guideLines(guide: Guide): string[] {
   }
   return lines;
 }
+
+/** Tools and supplies for the plan, as a checklist for Copy list. Empty when nothing is needed. */
+export function toolsLines(t: ToolsAndSupplies): string[] {
+  if (!t.items.length) return [];
+  const lines = ["Tools and supplies", ""];
+  if (t.safetyNote) lines.push(`Safety: ${t.safetyNote}`, "");
+  for (const i of t.items) lines.push(`  [ ] ${i.item}${i.optional ? " (optional)" : ""} - for ${i.usedFor.join(", ")}`);
+  lines.push("");
+  return lines;
+}
+
+export { toolsAndSupplies };

@@ -24,6 +24,8 @@ export interface PickedHub {
   extra: boolean;
   /** The user already has it; `price` is 0. */
   owned: boolean;
+  /** Name of a speaker or display in the picks that is this hub. It is bought once, so the hub's price here is 0. */
+  coveredBy: string | null;
 }
 
 export interface PickSummary {
@@ -42,6 +44,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
  * - `overrides` maps slotId → productId the user clicked.
  * - `livePrices` maps productId → unit price the user applied from a supplier or typed in.
  * - `storePrices` maps productId → unit price from the scheduled snapshot; the user's own price wins over it.
+ * - `lowestPrice` takes the lowest-priced offering in every slot, ignoring budget level and extra hubs.
  */
 export function choosePicks(
   result: PlanResult,
@@ -49,6 +52,7 @@ export function choosePicks(
   overrides: Record<string, string>,
   livePrices: Record<string, number>,
   storePrices: Record<string, number> = {},
+  lowestPrice = false,
 ): PickSummary {
   const picks = new Map<string, Pick>();
   for (const slot of result.slots) {
@@ -58,6 +62,8 @@ export function choosePicks(
     const chosen =
       manual ??
       [...offers].sort((a, b) => {
+        const price = (o: Offering) => livePrices[o.productId] ?? storePrices[o.productId] ?? o.unitPrice;
+        if (lowestPrice) return price(a) - price(b) || TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier);
         const score = (o: Offering) => Math.abs(TIERS.indexOf(o.tier) - tierPref) + (o.needsExtraHub ? 10 : 0);
         return score(a) - score(b) || a.unitPrice - b.unitPrice;
       })[0]!;
@@ -79,10 +85,12 @@ export function choosePicks(
   const recommendedHubs = new Set(result.requiredHubs.map((h) => h.hubId));
   const hubIds = new Set<string>();
   for (const p of picks.values()) if (p.offering.via.kind === "hub") hubIds.add(p.offering.via.hubId);
+  for (const p of picks.values()) if (p.offering.secondVia?.kind === "hub") hubIds.add(p.offering.secondVia.hubId);
   const hubs: PickedHub[] = [...hubIds].map((id) => {
     const h = hubById.get(id)!;
     const owned = result.ownedHubs.includes(id);
-    return { hubId: id, name: h.name, price: owned ? 0 : h.price.amount, extra: !recommendedHubs.has(id), owned };
+    const coveredBy = [...picks.values()].find((p) => p.offering.actsAsHub === id)?.offering.name ?? null;
+    return { hubId: id, name: h.name, price: owned || coveredBy ? 0 : h.price.amount, extra: !recommendedHubs.has(id), owned, coveredBy };
   });
 
   const rooms = result.totals.rooms.map((r) => ({

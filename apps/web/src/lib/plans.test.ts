@@ -33,6 +33,14 @@ describe("saved plans", () => {
     expect(s.plans[0]!.data.budget).toBeNull();
   });
 
+  it("keeps plans saved before the hub choice on their old behaviour, and starts new ones hub-light", () => {
+    const old = { ...newPlanData(), home: sampleHome } as Partial<PlanData>;
+    delete old.fewestHubs;
+    const s = parseStore({ currentId: "a", plans: [{ id: "a", name: "Old", updatedAt: "x", data: old }] })!;
+    expect(s.plans[0]!.data.fewestHubs).toBe(false);
+    expect(newPlanData().fewestHubs).toBe(true);
+  });
+
   it("rejects a broken store", () => {
     expect(parseStore({ nope: 1 })).toBeNull();
     expect(parseStore({ currentId: "x", plans: [] })).toBeNull();
@@ -88,5 +96,40 @@ describe("saved plans", () => {
   it("moves old device positions into the migrated plan", () => {
     const s = startStore((k) => (k === "shp.deviceOffsets" ? { a: { dx: 1, dy: 2 } } : undefined));
     expect(s.plans[0]!.data.floorPlan.deviceOffsets).toEqual({ a: { dx: 1, dy: 2 } });
+  });
+});
+
+describe("exclusions belong to one plan", () => {
+  it("start empty, and stay in the plan they were made in", async () => {
+    const { newPlanData, startStore, updateCurrent, duplicatePlan, switchPlan } = await import("./plans");
+    const s0 = startStore(() => undefined);
+    const firstId = s0.currentId;
+    const s1 = updateCurrent(s0, { ...newPlanData(), bans: { products: [], brands: ["Lutron"] } });
+    const s2 = duplicatePlan(s1);
+    const copy = s2.plans.find((p) => p.id === s2.currentId)!;
+    expect(copy.data.bans).toEqual({ products: [], brands: ["Lutron"] });
+    const s3 = updateCurrent(s2, { ...copy.data, bans: { products: [], brands: [] } });
+    expect(s3.plans.find((p) => p.id === firstId)!.data.bans.brands).toEqual(["Lutron"]);
+    expect(switchPlan(s3, firstId).plans.find((p) => p.id === firstId)!.data.bans.brands).toEqual(["Lutron"]);
+  });
+
+  it("are empty for plans saved before this existed", async () => {
+    const { parseStore, newPlanData } = await import("./plans");
+    const { bans: _b, ...old } = newPlanData();
+    const s = parseStore({ currentId: "a", plans: [{ id: "a", name: "A", updatedAt: "x", data: old }] });
+    expect(s!.plans[0]!.data.bans).toEqual({ products: [], brands: [] });
+  });
+});
+
+describe("second ecosystem belongs to one plan", () => {
+  it("starts empty, and plans saved before it existed still load", async () => {
+    const { newPlanData, parseStore, startStore } = await import("./plans");
+    expect(newPlanData().secondEcosystemId).toBeNull();
+    const s = startStore(() => undefined);
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.plans[0].data.secondEcosystemId;
+    expect(parseStore(old)!.plans[0]!.data.secondEcosystemId).toBeNull();
+    old.plans[0].data.secondEcosystemId = 5;
+    expect(parseStore(old)!.plans[0]!.data.secondEcosystemId).toBeNull();
   });
 });

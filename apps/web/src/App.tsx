@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
-import { ArrowLeft, ArrowRight, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
-import { plan, sampleHome, type Home } from "@shp/engine";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ShieldCheck, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
+import { defaultCatalog, plan, sampleHome, sampleHomes, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { applyBans, EXPERT_KEY, NO_BANS, pinProduct, toggleBan, type Bans } from "./lib/expert";
+import { samplePlanData } from "./lib/gallery";
 import { setStatus, type Progress } from "./lib/progress";
 import { setPhase, type Phase, type Phases } from "./lib/phases";
 import { load, save } from "./lib/storage";
@@ -15,16 +17,20 @@ import { PlansMenu } from "./components/PlansMenu";
 import { HistoryMenu } from "./components/HistoryMenu";
 import { jumpTo, newHistory, record, redo, redoable, undo, undoable, type History, type Snapshot } from "./lib/history";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
-import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
+import { STEPS, blockerFor, blockerKey, deviceCount, emptyHome, homeFromKit, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
 import { Landing } from "./components/Landing";
+import { GlossaryPage } from "./components/Plain";
+import { PrivacyPage } from "./components/PrivacyPage";
 import { savedPlanInfo } from "./lib/landing";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
 import { PlanStep } from "./components/wizard/PlanStep";
 import { Segmented } from "./components/wizard/ui";
+import { LanguagePicker, TranslationNote, useI18n } from "./components/I18n";
 
 export default function App() {
+  const { t } = useI18n();
   const [themeMode, setThemeMode] = useThemeMode();
   const [store, setStore] = useState<PlansStore>(
     () => parseStore(load<unknown>(PLANS_KEY, null)) ?? startStore((k) => load<unknown>(k, undefined)),
@@ -32,6 +38,8 @@ export default function App() {
   const first = useMemo(() => store.plans.find((p) => p.id === store.currentId)!.data, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [home, setHomeState] = useState<Home>(first.home);
   const [ecosystemId, setEcosystemId] = useState(first.ecosystemId);
+  const [secondEcosystemId, setSecondEcosystemId] = useState<string | null>(first.secondEcosystemId);
+  const [fewestHubs, setFewestHubs] = useState(first.fewestHubs);
   const [tierPref, setTierPref] = useState(first.tier);
   const [goals, setGoals] = useState<Goal[]>(first.goals);
   const [step, setStep] = useState<StepId>(first.step);
@@ -40,6 +48,9 @@ export default function App() {
   const [progress, setProgress] = useState<Progress>(first.progress);
   const [phases, setPhases] = useState<Phases>(first.phases);
   const [budget, setBudget] = useState<number | null>(first.budget);
+  const [expert, setExpert] = useState<boolean>(() => load(EXPERT_KEY, false));
+  const [bans, setBans] = useState<Bans>(first.bans);
+  useEffect(() => void save(EXPERT_KEY, expert), [expert]);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
@@ -47,6 +58,8 @@ export default function App() {
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
   const top = useRef<HTMLDivElement>(null);
   // Everyone sees the welcome page first, except someone opening a share link.
+  const [showGlossary, setShowGlossary] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [welcome, setWelcome] = useState(() => codeFromHash(location.hash) === null);
   const saved = useMemo(() => savedPlanInfo(store), [store]);
 
@@ -56,12 +69,12 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress }));
-  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget, progress]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans }));
+  }, [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
-  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, goals, overrides, syncedPlan]);
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, overrides, bans, floorPlan: syncedPlan }), [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, goals, overrides, bans, syncedPlan]);
   const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
   useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
   const goTo = (h: History) => {
@@ -70,9 +83,12 @@ export default function App() {
     setHist(h);
     setHomeState(s.home);
     setEcosystemId(s.ecosystemId);
+    setSecondEcosystemId(s.secondEcosystemId ?? null);
     setTierPref(s.tier);
+    setFewestHubs(s.fewestHubs);
     setGoals(s.goals);
     setOverrides(s.overrides);
+    setBans(s.bans ?? NO_BANS);
     setFloorPlan(s.floorPlan);
     setRoomId((r) => (r && s.home.rooms.some((x) => x.id === r) ? r : null));
   };
@@ -93,13 +109,16 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const applyData = (d: PlanData) => {
-    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, secondEcosystemId: d.secondEcosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, bans: d.bans, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
+    setSecondEcosystemId(d.secondEcosystemId);
     setTierPref(d.tier);
+    setFewestHubs(d.fewestHubs);
     setGoals(d.goals);
     setStep(d.step);
     setOverrides(d.overrides);
+    setBans(d.bans);
     setFloorPlan(d.floorPlan);
     setProgress(d.progress);
     setPhases(d.phases);
@@ -108,7 +127,7 @@ export default function App() {
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress });
+  const current = () => updateCurrent(store, { home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -156,17 +175,20 @@ export default function App() {
     history.replaceState(null, "", location.pathname + location.search);
     decodeShare(code).then((r) => {
       if (!r.ok) return void toast.danger("Couldn't open that link", { description: r.message });
-      const before = { home, ecosystemId, tierPref, overrides, step };
+      const before = { home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, overrides, bans, step };
       setHomeState(r.plan.home);
       setEcosystemId(r.plan.ecosystemId);
+      setSecondEcosystemId(r.plan.secondEcosystemId ?? null);
       setTierPref(r.plan.tier);
+      setFewestHubs(r.plan.fewestHubs);
       setOverrides(r.plan.overrides);
+      setBans(r.plan.bans ?? NO_BANS);
       setProgress({});
       setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
-        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setOverrides(before.overrides), setStep(before.step)) },
+        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setSecondEcosystemId(before.secondEcosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setBans(before.bans), setStep(before.step)) },
       });
     });
     // Runs once, on load.
@@ -175,83 +197,108 @@ export default function App() {
   const [shareLink, setShareLink] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    encodeShare({ home, ecosystemId, tier: tierPref, overrides }).then((c) => current && setShareLink(shareUrl(c)));
+    encodeShare({ home, ecosystemId, ...(secondEcosystemId ? { secondEcosystemId } : {}), tier: tierPref, fewestHubs, overrides, bans }).then((c) => current && setShareLink(shareUrl(c)));
     return () => {
       current = false;
     };
-  }, [home, ecosystemId, tierPref, overrides]);
+  }, [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, overrides, bans]);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
 
   const planned = useMemo(() => {
     try {
-      return { ok: plan(home, ecosystemId) } as const;
+      return { ok: plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs, ...(secondEcosystemId ? { secondEcosystemId } : {}) }) } as const;
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) } as const;
     }
-  }, [home, ecosystemId]);
+  }, [home, ecosystemId, secondEcosystemId, fewestHubs, bans]);
   const summary = useMemo(
-    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot)) : null),
-    [planned, tierPref, overrides, livePrices, snapshot],
+    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot), !fewestHubs) : null),
+    [planned, tierPref, fewestHubs, overrides, livePrices, snapshot],
   );
 
   const idx = STEPS.findIndex((s) => s.id === step);
-  const blocker = blockerFor(step, home);
+  const blockerK = blockerKey(step, home);
+  const blocker = blockerK ? t(blockerK) : null;
   const go = (s: StepId) => {
     setStep(s);
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    top.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
   // A step is reachable once everything before it is filled in.
   const reachable = (i: number) => STEPS.slice(0, i).every((s) => !blockerFor(s.id, home));
 
   const startOver = () => {
-    const before = { home, step, overrides, progress };
+    const before = { home, step, overrides, bans, progress };
     setHomeState(emptyHome(home.defaults.installPreference));
     setOverrides({});
+    setBans(NO_BANS);
     setProgress({});
     setPhases({});
     setBudget(null);
     setLivePrices({});
     setFloorPlan(emptyPlan());
     go("start");
-    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setProgress(before.progress), go(before.step)) } });
+    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setBans(before.bans), setProgress(before.progress), go(before.step)) } });
   };
 
   return (
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
+      <a href="#main" className="skip-link">{t("skip.main")}</a>
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
-            <p className="label-mono hidden text-muted sm:block">Sheet 1 · Smart home plan</p>
+            <p className="label-mono hidden text-muted sm:block">{t("app.sheet")}</p>
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">
-              <button type="button" onClick={() => setWelcome(true)} className="text-left">Smart Home Planner</button>
+              <button type="button" onClick={() => setWelcome(true)} className="text-left">{t("app.name")}</button>
             </h1>
-            <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
+            <p className="hidden text-sm text-muted sm:block">{t("app.tagline")}</p>
           </div>
           {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
           {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
           {!welcome && (
-            <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
-              <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
+            <button type="button" onClick={startOver} aria-label={t("header.startOver")} className="btn-soft touch print:hidden">
+              <RotateCcw size={14} /> <span className="hidden sm:inline">{t("header.startOver")}</span>
             </button>
           )}
+          <button type="button" onClick={() => setShowGlossary((g) => !g)} aria-expanded={showGlossary} aria-label={t("header.glossary")} className="btn-soft touch print:hidden">
+            <BookOpen size={14} /> <span className="hidden sm:inline">{t("header.glossary")}</span>
+          </button>
+          <button type="button" onClick={() => setShowPrivacy((g) => !g)} aria-expanded={showPrivacy} aria-label={t("header.privacy")} className="btn-soft touch print:hidden">
+            <ShieldCheck size={14} /> <span className="hidden sm:inline">{t("header.privacy")}</span>
+          </button>
+          <LanguagePicker />
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
         </header>
 
+        <TranslationNote />
+
         {saveFailed && (
           <p role="alert" className="mb-4 rounded-2xl border border-danger p-3 text-sm text-danger print:hidden">
-            Your browser wouldn't let us save on this device (private mode or storage is full), so changes will be lost when you close this tab. Use the share link to keep your plan.
+            {t("save.failed")}
           </p>
+        )}
+
+        {showPrivacy && (
+          <div className="mb-6">
+            <PrivacyPage onClose={() => setShowPrivacy(false)} />
+          </div>
+        )}
+
+        {showGlossary && (
+          <div className="mb-6">
+            <GlossaryPage onClose={() => setShowGlossary(false)} />
+          </div>
         )}
 
         {/* Progress: numbered steps you can click back to. */}
         {welcome ? (
+          <main id="main" tabIndex={-1} className="outline-none">
           <Landing
             saved={saved}
             onContinue={() => (setWelcome(false), go(step))}
@@ -260,6 +307,13 @@ export default function App() {
               setWelcome(false);
               go("start");
             }}
+            onSample={(id) => {
+              const s = sampleHomes.find((x) => x.id === id);
+              if (!s) return;
+              addPlan(s.title, samplePlanData(s));
+              setWelcome(false);
+              go("plan");
+            }}
             onExample={() => {
               // Beside the visitor's own plan, never over it.
               addPlan("Example home", { ...newPlanData(), home: sampleHome, step: "plan" });
@@ -267,11 +321,12 @@ export default function App() {
               go("plan");
             }}
           />
+          </main>
         ) : (
         <>
-        <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
+        <nav aria-label={t("nav.steps")} className="mb-6 print:hidden sm:mb-8">
           <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
-            {stepLabel(step)}
+            {t("step.marker", { n: idx + 1, total: STEPS.length, name: t(`step.${step}`) })}
           </p>
           <ol className="flex items-center gap-2">
             {STEPS.map((s, i) => {
@@ -292,9 +347,10 @@ export default function App() {
                         current ? "border-accent bg-accent text-accent-foreground" : done ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"
                       }`}
                     >
-                      {done ? <Check size={16} strokeWidth={3} /> : i + 1}
+                      <span aria-hidden="true" className="contents">{done ? <Check size={16} strokeWidth={3} /> : i + 1}</span>
                     </span>
-                    <span className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{s.title}</span>
+                    <span className="sr-only">{t(done ? "step.ofDone" : "step.of", { n: i + 1, total: STEPS.length, name: t(`step.${s.id}`) })}</span>
+                    <span aria-hidden="true" className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{t(`step.${s.id}`)}</span>
                   </button>
                   {i < STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded ${done ? "bg-accent" : "bg-border"}`} />}
                 </li>
@@ -303,12 +359,18 @@ export default function App() {
           </ol>
         </nav>
 
-        <main>
+        <main id="main" tabIndex={-1} className="outline-none">
           {step === "start" && (
             <StartStep
               ecosystemId={ecosystemId}
               setEcosystemId={(id) => {
                 setEcosystemId(id);
+                if (id === secondEcosystemId) setSecondEcosystemId(null);
+                setOverrides({});
+              }}
+              secondEcosystemId={secondEcosystemId}
+              setSecondEcosystemId={(id) => {
+                setSecondEcosystemId(id);
                 setOverrides({});
               }}
               goals={goals}
@@ -341,14 +403,14 @@ export default function App() {
               summary && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                    <h2 className="text-xl font-semibold">Your plan</h2>
+                    <h2 className="text-xl font-semibold">{t("plan.title")}</h2>
                     <Segmented<"list" | "map">
-                      label="Show as"
+                      label={t("plan.showAs")}
                       value={planView}
                       onChange={setPlanView}
                       options={[
-                        { id: "list", label: "Shopping list" },
-                        { id: "map", label: "See it in your home" },
+                        { id: "list", label: t("plan.list") },
+                        { id: "map", label: t("plan.map") },
                       ]}
                     />
                   </div>
@@ -358,6 +420,16 @@ export default function App() {
                       result={planned.ok}
                       summary={summary}
                       ecosystemId={ecosystemId}
+                      fewestHubs={fewestHubs}
+                      onFewestHubs={(v) => {
+                        setFewestHubs(v);
+                        setOverrides({});
+                      }}
+                      onEcosystem={(id) => {
+                        setEcosystemId(id);
+                        if (id === secondEcosystemId) setSecondEcosystemId(null);
+                        setOverrides({});
+                      }}
                       livePrices={livePrices}
                       shareLink={shareLink}
                       tier={tierPref}
@@ -372,6 +444,11 @@ export default function App() {
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
+                      expert={expert}
+                      onExpert={setExpert}
+                      bans={bans}
+                      onBan={(kind, v) => setBans((b) => toggleBan(b, kind, v))}
+                      onPin={(id) => planned.ok && setOverrides((o) => ({ ...o, ...pinProduct(planned.ok, id) }))}
                       onEdit={(s, rid) => {
                         if (rid) setRoomId(rid);
                         go(s);
@@ -400,7 +477,7 @@ export default function App() {
             ))}
           {step === "start" && (
             <p className="mt-8 text-center text-sm text-muted">
-              Just looking?{" "}
+              {t("start.justLooking")}{" "}
               <button
                 type="button"
                 className="font-medium text-accent hover:underline"
@@ -411,7 +488,7 @@ export default function App() {
                   go("plan");
                 }}
               >
-                Open an example home
+                {t("start.openExample")}
               </button>
             </p>
           )}
@@ -421,23 +498,23 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      {!welcome && <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
+      {!welcome && <div role="region" aria-label={t("nav.bar")} className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => go(STEPS[idx - 1]!.id)}
             disabled={idx === 0}
-            aria-label="Back"
+            aria-label={t("nav.back")}
             className="btn-soft touch disabled:invisible"
           >
-            <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
+            <ArrowLeft size={16} /> <span className="hidden sm:inline">{t("nav.back")}</span>
           </button>
           <div className="min-w-0 flex-1 text-center leading-tight max-sm:text-left">
-            <span className="label-mono block text-muted">Total</span>
+            <span className="label-mono block text-muted">{t("nav.total")}</span>
             <AnimatedMoney value={summary?.total ?? 0} className="text-lg font-bold sm:text-xl" />
             <p className="label-mono hidden truncate text-muted sm:block">
-              {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
-              {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
+              {t("bar.counts", { devices: deviceCount(home), rooms: home.rooms.length })} ·{" "}
+              {snapshot ? t("bar.prices.snapshot", { date: snapshot.generatedAt.slice(0, 10) }) : t("bar.prices.example")}
             </p>
           </div>
           {idx < STEPS.length - 1 ? (
@@ -448,13 +525,13 @@ export default function App() {
               title={blocker ?? undefined}
               className={`touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
-              {blocker ?? (idx === STEPS.length - 2 ? "See my plan" : `Next: ${STEPS[idx + 1]!.title}`)}
+              {blocker ?? (idx === STEPS.length - 2 ? t("nav.seePlan") : t("nav.next", { name: t(`step.${STEPS[idx + 1]!.id}`) }))}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
             <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
-              {planView === "list" ? "See it in your home" : "Shopping list"}
+              {planView === "list" ? t("plan.map") : t("plan.list")}
             </button>
           )}
         </div>

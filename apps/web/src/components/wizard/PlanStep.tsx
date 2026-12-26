@@ -2,12 +2,14 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
-import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
+import { defaultCatalog, meshAdvice, wifiAdvice, type Guide, type Home, type Offering, type PlanResult, type ProtocolId, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
-import { guideFor, guideLines } from "../../lib/guideText";
+import { PAIRING_NOTE, pairingChecklist, pairingLines, protocolLabel } from "../../lib/pairing";
+import { discontinuedPicks } from "../../lib/swaps";
+import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
 import { csvList, haStarter, planJson, type ExportInput } from "../../lib/exports";
@@ -16,6 +18,28 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { OutagePanel } from "../OutagePanel";
+import { MatterPanel } from "../MatterPanel";
+import { matterLines, matterView } from "../../lib/matterCheck";
+import { SavingsRebates } from "../SavingsRebates";
+import { StarterRoutines } from "../StarterRoutines";
+import { Plain } from "../Plain";
+import { HandoffPack } from "../HandoffPack";
+import { handoffPack } from "../../lib/handoff";
+import { hubVariants } from "../../lib/hubVariants";
+import { EcosystemCompare } from "../EcosystemCompare";
+import { MeshCoverage } from "../MeshCoverage";
+import { WifiCheck } from "../WifiCheck";
+import { FitCheck } from "../FitCheck";
+import { CameraStorage } from "../CameraStorage";
+import { SecurityPanel } from "../SecurityPanel";
+import { securityFor, securityLines } from "../../lib/securityText";
+import { cameraLines, cameraPlan } from "../../lib/cameraText";
+import { meshLines } from "../../lib/meshText";
+import { wifiLines } from "../../lib/wifiText";
+import { ExpertPanel } from "../ExpertPanel";
+import type { Bans } from "../../lib/expert";
+import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -27,6 +51,9 @@ interface Props {
   result: PlanResult;
   summary: PickSummary;
   ecosystemId: string;
+  fewestHubs: boolean;
+  onFewestHubs: (on: boolean) => void;
+  onEcosystem: (id: string) => void;
   livePrices: Record<string, number>;
   apiOnline: boolean;
   shareLink: string | null;
@@ -43,16 +70,24 @@ interface Props {
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
+  expert: boolean;
+  onExpert: (on: boolean) => void;
+  bans: Bans;
+  onBan: (kind: keyof Bans, value: string) => void;
+  onPin: (productId: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
+  const [packOpen, setPackOpen] = useState(false);
   const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
+  const discontinued = discontinuedPicks(overrides, ecosystemId);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
-  const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  const ecoFirst = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  const eco = result.secondEcosystemId ? `${ecoFirst} and ${ECOSYSTEM_COPY[result.secondEcosystemId]?.title ?? result.secondEcosystemId}` : ecoFirst;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
   const totals = phaseTotals(result, summary, phases);
   const advice = budgetAdvice(result, summary, phases, budget, prices);
@@ -63,7 +98,9 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
       {/* Summary first: the one number people came for, with nothing subtracted or hidden. */}
       <div className="title-block grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
-          <p className="text-sm text-muted">One-time cost for {devices} devices{summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using {eco}</p>
+          <p className="text-sm text-muted">
+            <Plain>{`One-time cost for ${devices} devices${summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using ${eco}`}</Plain>
+          </p>
           <AnimatedMoney value={summary.total} className="text-4xl font-bold" />
           <p className="mt-1 text-xs text-muted">
             Example prices{Object.keys(livePrices).length ? " mixed with store prices you chose" : ""}. No account, no email, no sales call.
@@ -88,13 +125,18 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           <button type="button" onClick={() => window.print()} className="btn-soft">
             <Printer size={16} /> Print
           </button>
+          <button type="button" onClick={() => setPackOpen(true)} className="btn-soft">
+            <Zap size={16} /> Installer pack
+          </button>
           {EXPORTS.map((x) => (
-            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, overrides, result, summary }))} className="btn-soft">
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, secondEcosystemId: result.secondEcosystemId, tier, fewestHubs, overrides, bans, result, summary }))} className="btn-soft">
               <Download size={16} /> {x.label}
             </button>
           ))}
         </div>
       </div>
+
+      {packOpen && <HandoffPack pack={handoffPack(home.name, result, summary)} onClose={() => setPackOpen(false)} />}
 
       <PhasePanel
         result={result}
@@ -114,6 +156,25 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           <span>Share this plan</span>
           <input readOnly value={shareLink} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-foreground" />
         </label>
+      )}
+
+      {discontinued.length > 0 && (
+        <section aria-label="Discontinued picks" className="space-y-2">
+          {discontinued.map((d) => (
+            <div key={d.slotId} className="margin-note p-4">
+              <span className="label-mono block text-danger">Note</span>
+              <p className="font-medium">{d.oldName} is discontinued, so the planner no longer offers it.</p>
+              <p className="text-sm text-muted">
+                {d.swapName ? `Closest swap: ${d.swapName}. ${d.why}` : d.why} This list has no stock information, so check the store before you buy.
+              </p>
+              {d.swapId && (
+                <button type="button" className="btn-soft mt-2" onClick={() => onPick(d.slotId, d.swapId!)}>
+                  Use {d.swapName} instead
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
       )}
 
       {notes.length > 0 && (
@@ -161,6 +222,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                   <span className="text-xs text-muted">
                     Used by {result.slots.filter((s) => summary.picks.get(s.id)?.offering.via.kind === "hub" && (summary.picks.get(s.id)!.offering.via as { hubId: string }).hubId === h.hubId).reduce((n, s) => n + s.quantity, 0)} of your devices
                     {h.extra && " · added by a product you chose"}
+                    {h.coveredBy && ` · your ${h.coveredBy} is this hub, so it is counted once`}
                   </span>
                 </span>
                 <span className="font-semibold tabular-nums">{h.owned ? "You own it" : money(h.price)}</span>
@@ -169,6 +231,25 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </ul>
         </section>
       )}
+
+      <HubChoice home={home} ecosystemId={ecosystemId} secondEcosystemId={result.secondEcosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} bans={bans} onFewestHubs={onFewestHubs} />
+
+      <label className="flex items-center gap-2 text-sm text-muted print:hidden">
+        <input type="checkbox" checked={expert} onChange={(e) => onExpert(e.target.checked)} /> Expert mode: table view, radios, hubs, pin and exclude
+      </label>
+      {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
+
+      <EcosystemCompare bans={bans} home={home} ecosystemId={ecosystemId} secondEcosystemId={result.secondEcosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
+
+      <MeshCoverage home={home} result={result} />
+
+      <FitCheck result={result} />
+
+      <WifiCheck result={result} />
+
+      <SecurityPanel result={result} summary={summary} />
+
+      <CameraStorage result={result} summary={summary} onPick={onPick} />
 
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
@@ -199,6 +280,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
               {slots.map((slot) => (
                 <LineItem
                   key={slot.id}
+                  ecosystem={eco}
                   slot={slot}
                   offers={result.offerings.filter((o) => o.slotId === slot.id)}
                   summary={summary}
@@ -221,9 +303,16 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
       })}
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
+      <OutagePanel result={result} summary={summary} />
+      <MatterPanel result={result} summary={summary} />
+
+      <SavingsRebates result={result} summary={summary} />
+      <StarterRoutines result={result} ecosystemName={ecoFirst} />
+      <FeedbackLink />
 
       <WhyThisWorks result={result} summary={summary} />
 
+      <ToolsList result={result} />
       <ConnectGuide result={result} summary={summary} />
 
       {hasCams && (
@@ -266,7 +355,9 @@ function LineItem({
   status,
   onStatus,
   test,
+  ecosystem,
 }: {
+  ecosystem: string;
   slot: Slot;
   offers: Offering[];
   summary: PickSummary;
@@ -381,13 +472,16 @@ function LineItem({
                       </span>
                       <span className="font-medium">{o.name}</span>
                       <span className="text-xs text-muted">{connects(o)}</span>
-                      {o.needsExtraHub && <span className="text-xs text-warning">Adds a hub ({shortHub((o.via as { hubId: string }).hubId)})</span>}
-                      <span className="text-xs text-muted">{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : null}</span>
                       <span className="mt-1 text-base font-semibold tabular-nums">
                         {money(live ?? o.unitPrice)}
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
                       </span>
                     </button>
+                    {o.actsAsHub && <span className="text-xs text-accent"><Plain>{`Also your ${shortHub(o.actsAsHub)} hub`}</Plain></span>}
+                    {o.needsExtraHub && <span className="text-xs text-warning"><Plain>{`Adds a hub (${shortHub((o.via as { hubId: string }).hubId)})`}</Plain></span>}
+                    <span className="text-xs text-muted">
+                      <Plain>{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : ""}</Plain>
+                    </span>
                     <button
                       type="button"
                       onClick={() => onPrices(o)}
@@ -410,6 +504,7 @@ function LineItem({
                         <Info size={12} /> Manufacturer datasheet
                       </a>
                     )}
+                    <ReportProblem productId={o.productId} productName={o.name} ecosystem={ecosystem} lastVerified={o.lastVerified} />
                   </div>
                 );
               })}
@@ -447,9 +542,44 @@ function RoomProgress({ slots, progress }: { slots: Slot[]; progress: Progress }
   );
 }
 
+function ToolsList({ result }: { result: PlanResult }) {
+  const t = toolsAndSupplies(result);
+  if (!t.items.length) return null;
+  return (
+    <section className="space-y-3 break-before-page" aria-label="Tools and supplies">
+      <h2 className="text-lg font-semibold">Tools and supplies</h2>
+      {t.safetyNote && (
+        <p className="margin-note flex items-start gap-2 rounded-2xl border border-border bg-surface p-3 text-sm">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> <span>{t.safetyNote}</span>
+        </p>
+      )}
+      <ul className="space-y-1 rounded-2xl border border-border bg-surface p-4 text-sm">
+        {t.items.map((i) => (
+          <li key={i.item}>
+            ☐ {i.item}
+            {i.optional && <span className="text-muted"> (optional)</span>}
+            <span className="text-muted"> · for {i.usedFor.join(", ")}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Connection types of the devices in the guide, in the order they first appear. */
+function pickedProtocols(result: PlanResult, guide: Guide): ProtocolId[] {
+  const out: ProtocolId[] = [];
+  for (const d of guide.devices) {
+    const o = result.offerings.find((x) => x.slotId === d.slotId && x.productId === d.productId);
+    if (o && !out.includes(o.protocolUsed)) out.push(o.protocolUsed);
+  }
+  return out;
+}
+
 function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
   const guide = guideFor(result, summary);
   if (!guide.devices.length) return null;
+  const protocols = pickedProtocols(result, guide);
   const Steps = ({ steps }: { steps: string[] }) => (
     <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
       {steps.map((s) => (
@@ -470,6 +600,22 @@ function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSu
             </div>
           ))}
         </div>
+      )}
+      {protocols.length > 0 && (
+        <details className="rounded-2xl border border-border bg-surface p-4" data-testid="pairing-help">
+          <summary className="cursor-pointer font-medium">First pairing: setup codes and QR codes</summary>
+          <p className="mt-2 text-sm text-muted">{PAIRING_NOTE}</p>
+          {protocols.map((p) => (
+            <div key={p} className="mt-3">
+              <p className="text-sm font-medium">{protocolLabel(p)}</p>
+              <ul className="space-y-0.5 text-sm text-muted">
+                {pairingChecklist(p).map((c) => (
+                  <li key={c}>☐ {c}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
       )}
       {guide.rooms.map((room) => (
         <div key={room.roomId} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
@@ -534,7 +680,11 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
-  lines.push("", ...guideLines(guideFor(result, summary)));
+  const mesh = [...meshLines(meshAdvice(result, home)), ...wifiLines(wifiAdvice(result))];
+  const cams = cameraPlan(result, summary, "1080p");
+  const sec = securityFor(result, summary);
+  const matter = matterLines(matterView(result, summary));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []), ...(matter.length ? ["", ...matter] : []), ...(sec ? ["", ...securityLines(sec)] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
@@ -644,6 +794,36 @@ function PhasePanel({
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Hub-light vs Cheapest: what each costs, how many hubs it needs, and which one the plan uses. */
+function HubChoice({ home, ecosystemId, secondEcosystemId, tier, prices, fewestHubs, bans, onFewestHubs }: { home: Home; ecosystemId: string; secondEcosystemId: string | null; tier: number; prices: Record<string, number>; fewestHubs: boolean; bans: Bans; onFewestHubs: (on: boolean) => void }) {
+  const v = hubVariants(home, ecosystemId, tier, prices, {}, bans, secondEcosystemId);
+  if (v.hubLight.hubs === 0 && v.cheapest.hubs === 0) return null;
+  const card = (title: string, on: boolean, variant: typeof v.hubLight, pick: () => void) => (
+    <button
+      type="button"
+      onClick={pick}
+      aria-pressed={on}
+      className={`touch rounded-2xl border p-3 text-left ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+    >
+      <span className="block font-medium">{title}{on ? " · in your plan" : ""}</span>
+      <span className="block text-sm text-muted">
+        {variant.hubs === 0 ? "No hubs" : `${variant.hubs} hub${variant.hubs === 1 ? "" : "s"}: ${variant.hubNames.join(", ")}`}
+      </span>
+      <span className="block font-semibold tabular-nums">{money(variant.total)}</span>
+    </button>
+  );
+  return (
+    <section className="space-y-2 print:hidden" aria-label="Fewer hubs or lower price">
+      <h2 className="text-lg font-semibold">Fewer hubs or lowest price?</h2>
+      <p className="text-sm text-muted">{v.explanation}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {card("Hub-light", fewestHubs, v.hubLight, () => onFewestHubs(true))}
+        {card(v.cheapestLabel, !fewestHubs, v.cheapest, () => onFewestHubs(false))}
+      </div>
     </section>
   );
 }

@@ -7,6 +7,7 @@ const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   home: emptyHome(),
   ecosystemId: "apple-home",
   tier: 1,
+  fewestHubs: true,
   goals: ["lights"],
   overrides: {},
   floorPlan: emptyPlan(),
@@ -81,5 +82,15 @@ describe("plan history", () => {
     expect(describeChange(a, snap({ overrides: { x: "y" } }))).toBe("Picked a different product");
     const renamed = snap({ home: { ...a.home, rooms: [{ id: "k", name: "Den", needs: [] }] } });
     expect(describeChange(withRoom, renamed)).toBe("Edited rooms and devices");
+  });
+});
+
+describe("second ecosystem in undo", () => {
+  it("names the change and undoes it", () => {
+    expect(describeChange(snap(), snap({ secondEcosystemId: "amazon-alexa" }))).toBe("Changed second ecosystem");
+    let h = newHistory(snap(), 0);
+    h = record(h, snap({ secondEcosystemId: "amazon-alexa" }), 10_000);
+    h = undo(h);
+    expect(h.versions[h.index]!.snap.secondEcosystemId ?? null).toBeNull();
   });
 });

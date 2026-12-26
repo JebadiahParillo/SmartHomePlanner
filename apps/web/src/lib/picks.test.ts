@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plan, sampleHome } from "@shp/engine";
+import { plan, sampleHome, type Home } from "@shp/engine";
 import { choosePicks } from "./picks";
 
 const result = plan(sampleHome, "home-assistant");
@@ -45,5 +45,28 @@ describe("choosePicks", () => {
     const mine = choosePicks(result, 0, {}, { [productId]: 4.56 }, { [productId]: 1.23 });
     expect(mine.picks.get(slot)).toMatchObject({ unitPrice: 4.56, priceSource: "yours" });
     expect(choosePicks(result, 0, {}, {}).picks.get(slot)!.priceSource).toBe("example");
+  });
+});
+
+describe("choosePicks with a speaker that is also a hub (#39)", () => {
+  const home: Home = {
+    name: "Test",
+    defaults: { installPreference: "temporary", hasNeutral: false },
+    rooms: [{ id: "living", name: "Living room", needs: [{ needId: "voice-speaker" }, { needId: "door-window-open" }] }],
+  };
+  const apple = plan(home, "apple-home");
+  const speakerSlot = "living:voice-speaker:0";
+
+  it("counts the hub once when the recommended speaker is the hub", () => {
+    const s = choosePicks(apple, 0, {}, {});
+    const hub = s.hubs.find((h) => h.hubId === "hub-homepod-mini")!;
+    expect(hub).toMatchObject({ price: 0, coveredBy: "Apple HomePod mini" });
+    expect(s.total).toBeCloseTo(apple.totals.home.recommended, 2);
+  });
+
+  it("buys the hub separately when you pick a speaker that is not a hub", () => {
+    const s = choosePicks(apple, 0, { [speakerSlot]: "homepod-2nd-gen" }, {});
+    const hub = s.hubs.find((h) => h.hubId === "hub-homepod-mini")!;
+    expect(hub).toMatchObject({ price: 99, coveredBy: null });
   });
 });

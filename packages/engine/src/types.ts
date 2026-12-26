@@ -1,4 +1,4 @@
-import type { InstallType, NeutralState, Power, ProtocolId, Tier, Hub } from "./schema";
+import type { RegionId, InstallType, NeutralState, Power, ProtocolId, Tier, Hub } from "./schema";
 
 export interface Slot {
   id: string;
@@ -37,10 +37,16 @@ export interface Offering {
   priceIsExample: boolean;
   protocolUsed: ProtocolId;
   via: Via;
+  /** Protocol used to reach the second ecosystem; null when the plan has only one ecosystem. */
+  secondProtocolUsed: ProtocolId | null;
+  /** How the product reaches the second ecosystem; null when the plan has only one ecosystem. */
+  secondVia: Via | null;
   /** True if this offering needs a hub that is NOT in `requiredHubs` (i.e. choosing it adds a hub). */
   needsExtraHub: boolean;
   requiresNeutral: boolean;
   supportsThreeWay: boolean;
+  /** Set when this speaker or display is also a hub (e.g. HomePod mini): the hub's id. */
+  actsAsHub: string | null;
   /** The engine's default pick for this slot. Exactly one per slot that has offerings. */
   recommended: boolean;
   link: string | null;
@@ -55,8 +61,12 @@ export interface RequiredHub {
   hubId: string;
   name: string;
   kind: Hub["kind"];
+  /** The ecosystem this hub was added for. A hub that serves both is listed once, under the first. */
+  forEcosystemId: string;
   reason: string;
   forSlotIds: string[];
+  /** Set when a recommended speaker or display in the plan is this hub: the slot that supplies it. Its price is then 0. */
+  includedInSlotId: string | null;
   price: number;
   priceIsExample: boolean;
   /** The user already has this hub; `price` is 0 then. */
@@ -69,7 +79,13 @@ export type WarningCode =
   | "NO_MATCH"
   | "INSTALL_FALLBACK"
   | "THREE_WAY_WIRING"
+  | "FOUR_WAY"
+  | "BOX_DEPTH"
+  | "BOX_DEPTH_UNKNOWN"
+  | "LOAD_UNCHECKED"
   | "UNSUPPORTED_PROTOCOL"
+  | "UNSUPPORTED_SECOND_ECOSYSTEM"
+  | "SECOND_ECOSYSTEM_LIMITS"
   | "OWNED_INCOMPATIBLE"
   | "OWNED_UNUSED";
 
@@ -99,6 +115,10 @@ export interface Totals {
 
 export interface PlanResult {
   ecosystemId: string;
+  /** The region the plan was made for. */
+  region: RegionId;
+  /** The second ecosystem when the plan serves two at once (Matter multi-admin); null otherwise. */
+  secondEcosystemId: string | null;
   slots: Slot[];
   offerings: Offering[];
   requiredHubs: RequiredHub[];

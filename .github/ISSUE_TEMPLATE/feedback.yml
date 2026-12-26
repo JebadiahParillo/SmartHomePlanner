@@ -1,0 +1,12 @@
+name: Send feedback
+description: Tell us what was confusing, missing or great about the planner.
+title: "Feedback"
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: Issues here are **public**. Don't include your name, address or account details.
+  - type: textarea
+    id: message
+    attributes: { label: Your feedback }
+    validations: { required: true }

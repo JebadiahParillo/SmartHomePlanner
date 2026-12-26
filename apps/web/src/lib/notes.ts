@@ -28,6 +28,17 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Doesn't work with your app",
     detail: "Products exist, but none in our list work with the app you picked. Try a different app on step 1.",
   },
+  UNSUPPORTED_SECOND_ECOSYSTEM: {
+    level: "must",
+    title: "Works in one app, not both",
+    detail: "Products exist for your first app, but none in our list work in both. Pick one app for these items, or turn off the second app on step 1.",
+  },
+  SECOND_ECOSYSTEM_LIMITS: {
+    level: "fyi",
+    title: "What you give up by using two apps",
+    detail:
+      "Devices shared through Matter get basic controls in both apps; extras such as special effects or firmware updates may only be in the maker's own app. Devices that are not shared through Matter connect to each app separately: you set them up twice, and an automation made in one app does not run from the other.",
+  },
   NEUTRAL_UNKNOWN: {
     level: "must",
     title: "Check for a white (neutral) wire",
@@ -48,6 +59,26 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Something you own isn't needed",
     detail: "Nothing in this plan calls for it, so it isn't counted. Add a matching device to a room to put it to use.",
   },
+  FOUR_WAY: {
+    level: "must",
+    title: "Lights on three or more switches",
+    detail: "Few smart switches handle this, and none in our list are checked for it. Ask a licensed electrician before buying; smart bulbs with the wall switches left on are the no-wiring option.",
+  },
+  BOX_DEPTH: {
+    level: "must",
+    title: "Shallow wall box",
+    detail: "Smart switches are bulkier than ordinary ones. Check the maker's stated box depth before buying; if it doesn't fit, a licensed electrician can fit a deeper box.",
+  },
+  BOX_DEPTH_UNKNOWN: {
+    level: "fyi",
+    title: "Wall box depth unknown",
+    detail: "Smart switches are bulkier than ordinary ones and may not fit a shallow box. You don't have to find out yourself: a licensed electrician can check, or you can check the maker's stated depth.",
+  },
+  LOAD_UNCHECKED: {
+    level: "fyi",
+    title: "Check the bulb load on dimmers",
+    detail: "A dimmer works with a smallest and a largest total bulb power, and low-power LED bulbs can flicker or buzz on one. Compare your bulbs with the maker's stated minimum and maximum.",
+  },
   INSTALL_FALLBACK: {
     level: "fyi",
     title: "Swapped install type",
@@ -66,7 +97,7 @@ export function plainNotes(result: PlanResult): Note[] {
     set.add((w.slotId && slotName.get(w.slotId)) || w.message);
     byCode.set(w.code, set);
   }
-  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK", "OWNED_INCOMPATIBLE", "OWNED_UNUSED"];
+  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "FOUR_WAY", "BOX_DEPTH", "BOX_DEPTH_UNKNOWN", "LOAD_UNCHECKED", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS", "OWNED_INCOMPATIBLE", "OWNED_UNUSED"];
   // "Not sure" about the neutral: say whether the recommended picks need one.
   const unsureSlots = new Set(result.warnings.filter((w) => w.code === "NEUTRAL_UNKNOWN" && w.slotId).map((w) => w.slotId));
   const allWorkEitherWay = result.offerings.filter((o) => o.recommended && unsureSlots.has(o.slotId)).every((o) => !o.requiresNeutral);

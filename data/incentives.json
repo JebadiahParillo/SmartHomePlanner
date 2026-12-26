@@ -1,0 +1,17 @@
+{
+  "note": "Pointers to pages that list energy rebates. No dollar amount is stored here: an amount is only applied when the person types one in from the program's own page. `checked` is the date someone opened the link and confirmed it says what `claim` says; null means not checked yet. DSIRE (dsireusa.org) and IRS credit pages were not reachable, so they are not listed.",
+  "programs": [
+    {
+      "id": "energystar-rebate-finder",
+      "name": "ENERGY STAR Rebate Finder",
+      "claim": "Lists rebates and special offers near you, by ZIP, on ENERGY STAR certified products, including smart thermostats and lighting. Only certified models qualify. Check the model on the ENERGY STAR product list first.",
+      "classes": [
+        "thermostat",
+        "smart-bulb"
+      ],
+      "url": "https://www.energystar.gov/rebate-finder",
+      "zipParam": "zip_code_filter",
+      "checked": "2026-12-26"
+    }
+  ]
+}

@@ -3,126 +3,481 @@
     "id": "smart-bulb",
     "name": "Smart bulb",
     "category": "light",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "smart-plug",
     "name": "Plug-in smart plug",
     "category": "plug",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": []
   },
   {
     "id": "in-wall-outlet",
     "name": "In-wall smart outlet",
     "category": "plug",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Wire nuts",
+        "optional": false
+      },
+      {
+        "item": "Masking tape and marker to label wires",
+        "optional": false
+      },
+      {
+        "item": "Flashlight or headlamp",
+        "optional": true
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "dimmer-switch",
     "name": "In-wall dimmer switch",
     "category": "switch",
-    "isWallSwitch": true
+    "isWallSwitch": true,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Wire nuts",
+        "optional": false
+      },
+      {
+        "item": "Masking tape and marker to label wires",
+        "optional": false
+      },
+      {
+        "item": "Flashlight or headlamp",
+        "optional": true
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "onoff-switch",
     "name": "In-wall on/off switch",
     "category": "switch",
-    "isWallSwitch": true
+    "isWallSwitch": true,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Wire nuts",
+        "optional": false
+      },
+      {
+        "item": "Masking tape and marker to label wires",
+        "optional": false
+      },
+      {
+        "item": "Flashlight or headlamp",
+        "optional": true
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "contact-sensor",
     "name": "Door/window contact sensor",
     "category": "sensor",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Adhesive strips or the included tape",
+        "optional": false
+      },
+      {
+        "item": "Rubbing alcohol wipes to clean the surface",
+        "optional": true
+      },
+      {
+        "item": "Small screwdriver for the battery door",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "motion-sensor",
     "name": "Motion sensor",
     "category": "sensor",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Adhesive strips or the included tape",
+        "optional": false
+      },
+      {
+        "item": "Rubbing alcohol wipes to clean the surface",
+        "optional": true
+      },
+      {
+        "item": "Small screwdriver for the battery door",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "thermostat",
     "name": "Smart thermostat",
     "category": "climate",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Masking tape and marker to label wires",
+        "optional": false
+      },
+      {
+        "item": "Phone to photograph the old wiring",
+        "optional": false
+      },
+      {
+        "item": "Drill and wall anchors",
+        "optional": true
+      },
+      {
+        "item": "Level",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "retrofit-lock",
     "name": "Retrofit smart lock (keeps existing deadbolt)",
     "category": "lock",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Adhesive strips or the included tape",
+        "optional": true
+      },
+      {
+        "item": "Fresh batteries",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "smart-deadbolt",
     "name": "Replacement smart deadbolt",
     "category": "lock",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Fresh batteries",
+        "optional": true
+      },
+      {
+        "item": "Drill and bits",
+        "optional": true
+      },
+      {
+        "item": "Tape measure",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "indoor-camera",
     "name": "Indoor camera",
     "category": "camera",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": true
+      },
+      {
+        "item": "Drill and wall anchors",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "outdoor-camera",
     "name": "Outdoor camera",
     "category": "camera",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Drill and wall anchors",
+        "optional": false
+      },
+      {
+        "item": "Step ladder",
+        "optional": false
+      },
+      {
+        "item": "Outdoor-rated silicone sealant",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "video-doorbell",
     "name": "Video doorbell",
     "category": "camera",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Drill and wall anchors",
+        "optional": true
+      },
+      {
+        "item": "Level",
+        "optional": true
+      },
+      {
+        "item": "Phone to photograph the old doorbell wiring",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "leak-sensor",
     "name": "Water-leak sensor",
     "category": "sensor",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Small screwdriver for the battery door",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "smoke-co-alarm",
     "name": "Smart smoke/CO alarm",
     "category": "sensor",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Step ladder",
+        "optional": false
+      },
+      {
+        "item": "Pencil to mark mounting holes",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "blind-retrofit",
     "name": "Retrofit blind or curtain motor",
     "category": "cover",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Tape measure",
+        "optional": false
+      },
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "motorized-shade",
     "name": "Motorized replacement shade",
     "category": "cover",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Tape measure",
+        "optional": false
+      },
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Drill and bits",
+        "optional": false
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "garage-controller",
     "name": "Garage door controller",
     "category": "cover",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Step ladder",
+        "optional": false
+      },
+      {
+        "item": "Tape measure",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "fan-control",
     "name": "In-wall fan speed control",
     "category": "switch",
-    "isWallSwitch": true
+    "isWallSwitch": true,
+    "tools": [
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Wire nuts",
+        "optional": false
+      },
+      {
+        "item": "Masking tape and marker to label wires",
+        "optional": false
+      },
+      {
+        "item": "Flashlight or headlamp",
+        "optional": true
+      },
+      {
+        "item": "Step ladder",
+        "optional": true
+      }
+    ]
   },
   {
     "id": "energy-plug",
     "name": "Energy-monitoring plug",
     "category": "energy",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": []
   },
   {
     "id": "energy-panel-monitor",
     "name": "Whole-home energy monitor",
     "category": "energy",
-    "isWallSwitch": false
+    "isWallSwitch": false,
+    "tools": [
+      {
+        "item": "Non-contact voltage tester",
+        "optional": false
+      },
+      {
+        "item": "Screwdriver set (flat and Phillips)",
+        "optional": false
+      },
+      {
+        "item": "Flashlight or headlamp",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "id": "smart-speaker",
+    "name": "Smart speaker",
+    "category": "voice",
+    "isWallSwitch": false,
+    "tools": []
+  },
+  {
+    "id": "smart-display",
+    "name": "Smart display",
+    "category": "voice",
+    "isWallSwitch": false,
+    "tools": []
+  },
+  {
+    "id": "keypad",
+    "name": "Alarm keypad",
+    "category": "security",
+    "isWallSwitch": false,
+    "tools": [
+      { "item": "Small screwdriver for the battery door", "optional": true },
+      { "item": "Adhesive strips or screws for mounting", "optional": true }
+    ]
+  },
+  {
+    "id": "siren",
+    "name": "Siren",
+    "category": "security",
+    "isWallSwitch": false,
+    "tools": []
   }
 ]
