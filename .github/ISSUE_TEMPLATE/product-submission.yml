@@ -80,6 +80,9 @@ body:
   - type: textarea
     id: running
     attributes: { label: After purchase (optional), description: "Subscription needs, battery type, works without the maker's cloud, firmware support. Only what the maker's page says; include that page's link and the date." }
+  - type: textarea
+    id: matter
+    attributes: { label: Matter support (optional), description: "Native, after a firmware update, only through a bridge, or none; the Matter version if the maker states it. Only what the maker's page says; include that page's link and the date." }
   - type: input
     id: lastVerified
     attributes: { label: Date you checked it (YYYY-MM-DD) }

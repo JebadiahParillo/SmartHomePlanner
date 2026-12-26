@@ -101,6 +101,15 @@ export const RunningInfo = z.object({
   checked: isoDate,
 });
 
+/** Matter support from the maker's own page. `source` and `checked` are required; the version is left out unless the maker states it. */
+export const MatterInfo = z.object({
+  status: z.enum(["native", "via-update", "via-bridge", "none"]),
+  version: z.string().optional(),
+  note: z.string().optional(),
+  source: z.string().url(),
+  checked: isoDate,
+});
+
 export const Product = z.object({
   id: z.string(),
   name: z.string(),
@@ -134,6 +143,8 @@ export const Product = z.object({
   datasheet: z.string().url().nullable().default(null),
   /** Subscription, battery, cloud and firmware facts checked against a maker page. Null until someone checks. */
   running: RunningInfo.nullable().default(null),
+  /** Matter status, version and firmware note checked against a maker page. Null until someone checks. */
+  matter: MatterInfo.nullable().default(null),
   /** The maker has stopped selling it. Kept as a record; the planner never recommends it. */
   discontinued: z.boolean().default(false),
   lastVerified: isoDate,
