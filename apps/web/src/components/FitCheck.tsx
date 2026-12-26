@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FitDiagram } from "./FitDiagram";
 import { Ruler } from "lucide-react";
 import { Collapsible } from "./Collapsible";
 import { fitChecks, type FitCheck as Check, type PlanResult } from "@shp/engine";
@@ -50,6 +51,7 @@ export function FitCheck({ result }: { result: PlanResult }) {
                 <li key={h}>{h}</li>
               ))}
             </ul>
+            <FitDiagram id={c.id} />
           </details>
           <p className="text-xs text-muted">{basisLabel(c)}</p>
         </fieldset>
