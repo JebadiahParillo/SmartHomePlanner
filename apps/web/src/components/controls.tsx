@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { animate } from "motion/react";
+import { animate, useReducedMotion } from "motion/react";
 import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import type { ThemeMode } from "../lib/theme";
@@ -10,15 +10,16 @@ export const money = (n: number) => n.toLocaleString("en-US", { style: "currency
 export function AnimatedMoney({ value, className }: { value: number; className?: string }) {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
+  const reduce = useReducedMotion();
   useEffect(() => {
     const controls = animate(from.current, value, {
-      duration: 0.6,
+      duration: reduce ? 0 : 0.6,
       ease: "easeOut",
       onUpdate: (v) => setShown(v),
     });
     from.current = value;
     return () => controls.stop();
-  }, [value]);
+  }, [value, reduce]);
   return <span className={`tabular-nums ${className ?? ""}`}>{money(shown)}</span>;
 }
 

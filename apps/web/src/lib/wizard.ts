@@ -170,6 +170,10 @@ export const KITS: Kit[] = [
   { id: "lights", title: "Smart lighting", blurb: "Dimmable lights and smart plugs in the main rooms.", install: "temporary", goals: ["lights"], rooms: ["living", "bedroom", "kitchen", "office"] },
   { id: "security", title: "Security basics", blurb: "Doorbell, lock, sensors and cameras for the outside.", install: "temporary", goals: ["security"], rooms: ["entry", "garage", "yard", "hallway"] },
   { id: "whole", title: "Whole home", blurb: "Lights, security and a thermostat across the house. Some wiring.", install: "permanent", goals: ["lights", "security", "comfort"], rooms: ["living", "kitchen", "bedroom", "bedroom", "entry", "garage"] },
+  { id: "aging-in-place", title: "Aging in place", blurb: "Motion-lit hallway and bathroom, smoke/CO and leak alerts, and a lock and doorbell. No wiring.", install: "temporary", goals: ["lights", "security", "safety"], rooms: ["bedroom", "bathroom", "hallway", "kitchen", "entry"] },
+  { id: "voice-first", title: "Voice and large controls", blurb: "Lights, plugs, blinds, thermostat and a lock you can run by voice assistant. Plug-in, no wiring.", install: "temporary", goals: ["lights", "comfort", "security"], rooms: ["living", "bedroom", "bathroom", "entry"] },
+  { id: "pets-and-kids", title: "Pets and kids", blurb: "A camera in the kids' room, door sensors, leak alerts and a lock, so you know when a door opens.", install: "temporary", goals: ["lights", "security", "safety"], rooms: ["kids", "living", "kitchen", "entry", "yard"] },
+  { id: "security-first", title: "Security first", blurb: "Doorbell, lock, cameras and sensors, plus smoke/CO and leak alerts.", install: "temporary", goals: ["security", "safety"], rooms: ["entry", "garage", "yard", "hallway", "kitchen", "laundry"] },
 ];
 
 export function homeFromKit(kit: Kit): Home {

@@ -206,7 +206,7 @@ export default function App() {
   const blocker = blockerFor(step, home);
   const go = (s: StepId) => {
     setStep(s);
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    top.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
   // A step is reachable once everything before it is filled in.
   const reachable = (i: number) => STEPS.slice(0, i).every((s) => !blockerFor(s.id, home));
@@ -227,6 +227,7 @@ export default function App() {
   return (
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
+      <a href="#main" className="skip-link">Skip to main content</a>
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
@@ -277,6 +278,7 @@ export default function App() {
 
         {/* Progress: numbered steps you can click back to. */}
         {welcome ? (
+          <main id="main" tabIndex={-1} className="outline-none">
           <Landing
             saved={saved}
             onContinue={() => (setWelcome(false), go(step))}
@@ -299,6 +301,7 @@ export default function App() {
               go("plan");
             }}
           />
+          </main>
         ) : (
         <>
         <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
@@ -324,9 +327,10 @@ export default function App() {
                         current ? "border-accent bg-accent text-accent-foreground" : done ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"
                       }`}
                     >
-                      {done ? <Check size={16} strokeWidth={3} /> : i + 1}
+                      <span aria-hidden="true" className="contents">{done ? <Check size={16} strokeWidth={3} /> : i + 1}</span>
                     </span>
-                    <span className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{s.title}</span>
+                    <span className="sr-only">Step {i + 1} of {STEPS.length}: {s.title}{done ? ", done" : ""}</span>
+                    <span aria-hidden="true" className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{s.title}</span>
                   </button>
                   {i < STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded ${done ? "bg-accent" : "bg-border"}`} />}
                 </li>
@@ -335,7 +339,7 @@ export default function App() {
           </ol>
         </nav>
 
-        <main>
+        <main id="main" tabIndex={-1} className="outline-none">
           {step === "start" && (
             <StartStep
               ecosystemId={ecosystemId}
@@ -458,7 +462,7 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      {!welcome && <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
+      {!welcome && <div role="region" aria-label="Plan total and navigation" className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
