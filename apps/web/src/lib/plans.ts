@@ -2,6 +2,7 @@ import type { Home } from "@shp/engine";
 import { emptyPlan, type FloorPlan } from "./floorplan";
 import type { Progress } from "./progress";
 import type { Phases } from "./phases";
+import { cleanBans, NO_BANS, type Bans } from "./expert";
 import { emptyHome, type Goal, type StepId } from "./wizard";
 
 /** Everything the wizard remembers about one plan. */
@@ -21,6 +22,8 @@ export interface PlanData {
   phases: Phases;
   /** Optional cap for Start now, in dollars. */
   budget: number | null;
+  /** Products and brands left out of this plan only. */
+  bans: Bans;
 }
 export interface SavedPlan {
   id: string;
@@ -47,6 +50,7 @@ export const newPlanData = (): PlanData => ({
   progress: {},
   phases: {},
   budget: null,
+  bans: NO_BANS,
 });
 
 const makeId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -67,7 +71,7 @@ export function parseStore(raw: unknown): PlansStore | null {
   if (!s.plans.some((p) => p.id === s.currentId)) return null;
   return {
     currentId: s.currentId,
-    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data, fewestHubs: p.data.fewestHubs ?? false } })),
+    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data, fewestHubs: p.data.fewestHubs ?? false, bans: cleanBans(p.data.bans) } })),
   };
 }
 
@@ -87,6 +91,7 @@ export function startStore(read: (key: string) => unknown): PlansStore {
     progress: {},
     phases: {},
     budget: null,
+    bans: NO_BANS,
   };
   // Device positions used to be stored on their own, for all plans.
   const offsets = read("shp.deviceOffsets") as FloorPlan["deviceOffsets"];

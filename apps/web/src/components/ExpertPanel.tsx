@@ -122,7 +122,7 @@ export function ExpertPanel({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted">Kept on this device only. Share links don't carry exclusions.</p>
+          <p className="text-xs text-muted">Saved with this plan and included in its share link.</p>
         </div>
       )}
     </section>

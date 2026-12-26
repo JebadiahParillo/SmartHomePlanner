@@ -1,4 +1,5 @@
 import { defaultCatalog, plan, type Catalog, type Home } from "@shp/engine";
+import { applyBans, NO_BANS, type Bans } from "./expert";
 import { choosePicks } from "./picks";
 
 /** Ecosystems whose device support is guessed from each product's radios, not checked product by product. */
@@ -37,6 +38,8 @@ export interface CompareInput {
   storePrices: Record<string, number>;
   /** For tests: a catalog other than the shipped one. */
   catalog?: Catalog;
+  /** Left out of every column, as in the plan on screen. */
+  bans?: Bans;
 }
 
 /**
@@ -44,7 +47,7 @@ export interface CompareInput {
  * manual picks, so only the current ecosystem keeps `overrides`; each total is the one you get after switching.
  */
 export function compareEcosystems(i: CompareInput): EcosystemColumn[] {
-  const catalog = i.catalog ?? defaultCatalog;
+  const catalog = applyBans(i.catalog ?? defaultCatalog, i.bans ?? NO_BANS);
   return catalog.ecosystems.map((eco) => {
     const current = eco.id === i.ecosystemId;
     const result = plan(i.home, eco.id, catalog, { fewestHubs: i.fewestHubs });

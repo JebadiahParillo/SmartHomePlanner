@@ -2,12 +2,21 @@ import { defaultCatalog, type Catalog, type PlanResult, type ProtocolId } from "
 import type { PickSummary } from "./picks";
 
 export const EXPERT_KEY = "shp.expert";
-export const BANS_KEY = "shp.bans";
 
-/** Products and brands the user never wants in a plan. Kept per device, not per plan. */
+/** Products and brands the user never wants in one plan. Saved, shared and undone with that plan. */
 export interface Bans {
   products: string[];
   brands: string[];
+}
+
+export const NO_BANS: Bans = { products: [], brands: [] };
+export const hasBans = (b: Bans | undefined): b is Bans => !!b && (b.products.length > 0 || b.brands.length > 0);
+
+/** Keeps only strings, from untrusted input (links, files, old saves). */
+export function cleanBans(raw: unknown): Bans {
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return { products: strs(r.products), brands: strs(r.brands) };
 }
 
 export interface ExpertRow {
