@@ -46,6 +46,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   { id: "bathroom", name: "Bathroom", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "leak-detection", quantity: 1 }] },
   { id: "office", name: "Office", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }] },
   { id: "kids", name: "Kids' room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "indoor-camera", quantity: 1 }] },
+  { id: "laundry", name: "Laundry room", needs: [{ needId: "leak-detection", quantity: 1 }, { needId: "ceiling-light-onoff", quantity: 1 }, { needId: "energy-monitoring", quantity: 1 }] },
   { id: "hallway", name: "Hallway", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "smoke-co-alarm", quantity: 1 }] },
   { id: "entry", name: "Front door", needs: [{ needId: "video-doorbell", quantity: 1 }, { needId: "door-lock", quantity: 1 }, { needId: "door-window-open", quantity: 1 }] },
   { id: "garage", name: "Garage", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "door-window-open", quantity: 1 }, { needId: "outdoor-camera", quantity: 1 }, { needId: "garage-door", quantity: 1 }] },
@@ -65,6 +66,31 @@ export function roomFromTemplate(t: RoomTemplate, goals: Goal[], taken: string[]
     .filter((n) => goals.length === 0 || goals.includes(NEED_COPY[n.needId]?.goal ?? "lights"))
     .map((n) => ({ ...n, ...(n.needId === "lamp-control" ? { installPreference: "temporary" as InstallType } : {}) }));
   return { id: uniqueId(name, taken), name, needs };
+}
+
+/** The template a room came from, found by name ("Bedroom 2" is a Bedroom). Custom rooms have none. */
+export function templateForRoom(room: { name: string }): RoomTemplate | undefined {
+  return ROOM_TEMPLATES.find((t) => room.name === t.name || room.name.startsWith(`${t.name} `));
+}
+
+export interface Suggestion {
+  needId: string;
+  quantity: number;
+  on: boolean;
+}
+
+/** Every device the room's template suggests, ticked only where the room already has it. */
+export function roomSuggestions(room: Room): Suggestion[] {
+  const t = templateForRoom(room);
+  if (!t) return [];
+  return t.needs.map((n) => ({ ...n, on: countOf(room, n.needId) > 0 }));
+}
+
+/** Tick or untick one suggestion. Nothing is added to the plan except by this. */
+export function toggleSuggestion(room: Room, needId: string): Room {
+  const s = roomSuggestions(room).find((x) => x.needId === needId);
+  if (!s) return room;
+  return setCount(room, needId, s.on ? 0 : s.quantity);
 }
 
 /** How many of a need the room has (the wizard keeps one entry per need). */

@@ -15,6 +15,7 @@ import {
   House,
   KeyRound,
   Droplets,
+  WashingMachine,
   Lightbulb,
   Mic,
   Network,
@@ -43,6 +44,8 @@ import {
   leaseReminderFor,
   nextRoomName,
   roomFromTemplate,
+  roomSuggestions,
+  toggleSuggestion,
   setCount,
   setHousing,
   setWiringOk,
@@ -65,6 +68,7 @@ const roomIcon: Record<string, LucideIcon> = {
   entry: DoorClosed,
   garage: Car,
   yard: Trees,
+  laundry: WashingMachine,
 };
 
 export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
@@ -236,7 +240,7 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
     <div className="space-y-8">
       <Question
         title="Which rooms do you want to make smart?"
-        help="Tap a room to add it. Tap again for a second one (Bedroom 2). We fill in the usual devices; you can change them next."
+        help="Tap a room to add it. Tap again for a second one (Bedroom 2). We tick the usual devices for your goals; tick or untick any of them below."
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {ROOM_TEMPLATES.map((t) => {
@@ -304,7 +308,7 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3"
+                  className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <input
@@ -314,6 +318,10 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                       className="w-full rounded-md bg-transparent px-1 font-medium outline-none hover:bg-surface-secondary focus:bg-surface-secondary"
                     />
                     <p className="px-1 text-xs text-muted">{summarizeRoom(r)}</p>
+                    <Suggestions
+                      room={r}
+                      onToggle={(needId) => setHome((h) => ({ ...h, rooms: h.rooms.map((x) => (x.id === r.id ? toggleSuggestion(x, needId) : x)) }))}
+                    />
                   </div>
                   <button
                     type="button"
@@ -334,6 +342,26 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
         )}
       </Question>
     </div>
+  );
+}
+
+/** Suggested devices for a room as checkmarks. Ticking one adds it to the plan; nothing is priced until the plan step. */
+function Suggestions({ room, onToggle }: { room: Room; onToggle: (needId: string) => void }) {
+  const list = roomSuggestions(room);
+  if (list.length === 0) return null;
+  return (
+    <fieldset className="mt-2 space-y-1 px-1">
+      <legend className="text-xs font-medium text-muted">Suggested for this room (tick what you want)</legend>
+      {list.map((s) => (
+        <label key={s.needId} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" checked={s.on} onChange={() => onToggle(s.needId)} className="size-4 accent-[var(--accent)]" />
+          <span>
+            {s.quantity > 1 ? `${s.quantity} × ` : ""}
+            {NEED_COPY[s.needId]?.title ?? s.needId}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
