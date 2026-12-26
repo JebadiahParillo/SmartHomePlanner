@@ -74,3 +74,12 @@ describe("wizard helpers", () => {
     }
   });
 });
+
+describe("phone step label", () => {
+  it("names the step and its place in the sequence", async () => {
+    const { stepLabel } = await import("./wizard");
+    expect(stepLabel("start")).toBe("Step 1 of 4 · Start");
+    expect(stepLabel("devices")).toBe("Step 3 of 4 · Devices");
+    expect(stepLabel("plan")).toBe("Step 4 of 4 · Your plan");
+  });
+});
