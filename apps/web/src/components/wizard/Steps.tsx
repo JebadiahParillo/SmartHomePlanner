@@ -52,6 +52,7 @@ import {
   type Kit,
 } from "../../lib/wizard";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
+import { Plain } from "../Plain";
 
 const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
 const roomIcon: Record<string, LucideIcon> = {
@@ -68,10 +69,10 @@ const roomIcon: Record<string, LucideIcon> = {
 };
 
 export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
-  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as the hub.", icon: Apple },
+  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as its home base.", icon: Apple },
   "google-home": { title: "Google Home", blurb: "Best for Android phones and Nest speakers or displays.", icon: Globe },
-  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can act as the hub.", icon: Mic },
-  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands, including Z-Wave. Uses a SmartThings or Aeotec hub.", icon: Network },
+  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can be its home base.", icon: Mic },
+  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands. Uses a SmartThings or Aeotec box to connect them.", icon: Network },
   "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
 };
 
@@ -484,8 +485,9 @@ export function DevicesStep({
               <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
-                  Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a
-                  fine answer: we will pick switches that work either way where we can.
+                  <Plain>
+                    Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a fine answer: we will pick switches that work either way where we can.
+                  </Plain>
                 </p>
                 <NeutralGuide />
                 <Segmented<string>

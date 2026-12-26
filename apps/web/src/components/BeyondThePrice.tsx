@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Cloud, HardDrive } from "lucide-react";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
+import { Plain } from "./Plain";
 import { beyondThePrice, localSwaps } from "../lib/beyond";
 
 const LABEL = { local: "Works locally", hybrid: "Local and cloud", "cloud-only": "Needs the maker's cloud", unknown: "Cloud use not checked" } as const;
@@ -63,7 +64,7 @@ export function BeyondThePrice({ result, summary, onPick }: { result: PlanResult
                 </p>
                 <ul className="space-y-0.5 text-muted">
                   <li>
-                    {LABEL[r.facts.cloud.value]} <em>({BASIS[r.facts.cloud.basis]})</em>
+                    <Plain>{LABEL[r.facts.cloud.value]}</Plain> <em>({BASIS[r.facts.cloud.basis]})</em>
                   </li>
                   <li>
                     {r.facts.subscription.basis === "maker"
