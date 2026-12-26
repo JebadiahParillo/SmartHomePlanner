@@ -16,6 +16,7 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { SavingsRebates } from "../SavingsRebates";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -221,6 +222,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
       })}
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
+
+      <SavingsRebates result={result} summary={summary} />
 
       <WhyThisWorks result={result} summary={summary} />
 
