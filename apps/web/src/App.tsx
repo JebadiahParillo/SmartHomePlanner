@@ -5,6 +5,7 @@ import { defaultCatalog, plan, sampleHome, sampleHomes, type Home } from "@shp/e
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { applyBans, BANS_KEY, EXPERT_KEY, pinProduct, toggleBan, type Bans } from "./lib/expert";
 import { samplePlanData } from "./lib/gallery";
 import { setStatus, type Progress } from "./lib/progress";
 import { setPhase, type Phase, type Phases } from "./lib/phases";
@@ -44,6 +45,10 @@ export default function App() {
   const [progress, setProgress] = useState<Progress>(first.progress);
   const [phases, setPhases] = useState<Phases>(first.phases);
   const [budget, setBudget] = useState<number | null>(first.budget);
+  const [expert, setExpert] = useState<boolean>(() => load(EXPERT_KEY, false));
+  const [bans, setBans] = useState<Bans>(() => load(BANS_KEY, { products: [], brands: [] }));
+  useEffect(() => void save(EXPERT_KEY, expert), [expert]);
+  useEffect(() => void save(BANS_KEY, bans), [bans]);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
@@ -194,11 +199,11 @@ export default function App() {
 
   const planned = useMemo(() => {
     try {
-      return { ok: plan(home, ecosystemId, defaultCatalog, { fewestHubs }) } as const;
+      return { ok: plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs }) } as const;
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) } as const;
     }
-  }, [home, ecosystemId, fewestHubs]);
+  }, [home, ecosystemId, fewestHubs, bans]);
   const summary = useMemo(
     () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot), !fewestHubs) : null),
     [planned, tierPref, fewestHubs, overrides, livePrices, snapshot],
@@ -419,6 +424,11 @@ export default function App() {
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
+                      expert={expert}
+                      onExpert={setExpert}
+                      bans={bans}
+                      onBan={(kind, v) => setBans((b) => toggleBan(b, kind, v))}
+                      onPin={(id) => planned.ok && setOverrides((o) => ({ ...o, ...pinProduct(planned.ok, id) }))}
                       onEdit={(s, rid) => {
                         if (rid) setRoomId(rid);
                         go(s);
