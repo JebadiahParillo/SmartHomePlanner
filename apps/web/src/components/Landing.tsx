@@ -11,7 +11,7 @@ export function Landing({ saved, onStart, onContinue, onExample }: { saved: Save
       <section className="space-y-4 pt-2 sm:pt-6">
         <p className="label-mono text-muted">Free · no account</p>
         <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Plan a smart home where everything works together.</h2>
-        <p className="max-w-2xl text-lg text-muted">Pick your rooms and what you want to do. Get a shopping list of devices that fit your phone or voice assistant, with a map of where they go.</p>
+        <p className="max-w-2xl text-lg text-muted">Pick your rooms and what you want to do. Get a shopping list of devices that should work together, with a map of where they go.</p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {saved && (
             <button type="button" onClick={onContinue} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow hover:opacity-90">
