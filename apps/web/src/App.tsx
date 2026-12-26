@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, ShieldCheck, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
-import { plan, sampleHome, type Home } from "@shp/engine";
+import { plan, sampleHome, sampleHomes, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { samplePlanData } from "./lib/gallery";
 import { setStatus, type Progress } from "./lib/progress";
 import { setPhase, type Phase, type Phases } from "./lib/phases";
 import { load, save } from "./lib/storage";
@@ -281,6 +282,13 @@ export default function App() {
               if (saved) addPlan("New plan", newPlanData());
               setWelcome(false);
               go("start");
+            }}
+            onSample={(id) => {
+              const s = sampleHomes.find((x) => x.id === id);
+              if (!s) return;
+              addPlan(s.title, samplePlanData(s));
+              setWelcome(false);
+              go("plan");
             }}
             onExample={() => {
               // Beside the visitor's own plan, never over it.
