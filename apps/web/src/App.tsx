@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, ShieldCheck, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ShieldCheck, Home as HomeIcon, List, RotateCcw } from "lucide-react";
 import { defaultCatalog, plan, sampleHome, sampleHomes, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
@@ -26,7 +26,6 @@ import { savedPlanInfo } from "./lib/landing";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
 import { PlanStep } from "./components/wizard/PlanStep";
-import { Segmented } from "./components/wizard/ui";
 import { LanguagePicker, TranslationNote, useI18n } from "./components/I18n";
 
 export default function App() {
@@ -53,7 +52,7 @@ export default function App() {
   useEffect(() => void save(EXPERT_KEY, expert), [expert]);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
-  const [planView, setPlanView] = useState<"list" | "map">("list");
+  const [focusSlot, setFocusSlot] = useState<string | null>(null);
   const [floorPlan, setFloorPlan] = useState<FloorPlan>(first.floorPlan);
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
   const top = useRef<HTMLDivElement>(null);
@@ -245,7 +244,7 @@ export default function App() {
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
       <a href="#main" className="skip-link">{t("skip.main")}</a>
-      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+      <div className={`mx-auto px-4 py-5 sm:px-6 ${step === "plan" ? "max-w-7xl" : "max-w-5xl"}`}>
         <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
           <span className="btn-glow flex size-10 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
             <HomeIcon size={20} />
@@ -402,20 +401,34 @@ export default function App() {
             ) : (
               summary && (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                    <h2 className="text-xl font-semibold">{t("plan.title")}</h2>
-                    <Segmented<"list" | "map">
-                      label={t("plan.showAs")}
-                      value={planView}
-                      onChange={setPlanView}
-                      options={[
-                        { id: "list", label: t("plan.list") },
-                        { id: "map", label: t("plan.map") },
-                      ]}
+                  <h2 className="text-xl font-semibold print:hidden">{t("plan.title")}</h2>
+                  <div className="print:hidden" data-testid="plan-map">
+                    <HomeView
+                      home={home}
+                      result={planned.ok}
+                      summary={summary}
+                      snapshot={snapshot}
+                      plan={syncedPlan}
+                      setPlan={(fn) => setFloorPlan((p) => fn(syncPlan(p, home.rooms)))}
+                      onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
+                      onAddRoom={(name) => {
+                        const id = uniqueId(name, home.rooms.map((r) => r.id));
+                        setHome((h) => ({ ...h, rooms: [...h.rooms, { id, name, needs: [] }] }));
+                        return id;
+                      }}
+                      onRemoveRoom={(id) => setHome((h) => ({ ...h, rooms: h.rooms.filter((r) => r.id !== id) }))}
+                      onRenameRoom={(id, name) => setHome((h) => ({ ...h, rooms: h.rooms.map((r) => (r.id === id ? { ...r, name } : r)) }))}
+                      focusSlotId={focusSlot}
+                      onFocusSlot={setFocusSlot}
                     />
                   </div>
-                  {planView === "list" ? (
+                  <div id="plan-list" className="scroll-mt-4">
                     <PlanStep
+                      focusSlotId={focusSlot}
+                      onFocusSlot={(id) => {
+                        setFocusSlot(id);
+                        if (id) document.querySelector('[data-testid="plan-map"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
                       home={home}
                       result={planned.ok}
                       summary={summary}
@@ -455,24 +468,7 @@ export default function App() {
                         go(s);
                       }}
                     />
-                  ) : (
-                    <HomeView
-                      home={home}
-                      result={planned.ok}
-                      summary={summary}
-                      snapshot={snapshot}
-                      plan={syncedPlan}
-                      setPlan={(fn) => setFloorPlan((p) => fn(syncPlan(p, home.rooms)))}
-                      onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
-                      onAddRoom={(name) => {
-                        const id = uniqueId(name, home.rooms.map((r) => r.id));
-                        setHome((h) => ({ ...h, rooms: [...h.rooms, { id, name, needs: [] }] }));
-                        return id;
-                      }}
-                      onRemoveRoom={(id) => setHome((h) => ({ ...h, rooms: h.rooms.filter((r) => r.id !== id) }))}
-                      onRenameRoom={(id, name) => setHome((h) => ({ ...h, rooms: h.rooms.map((r) => (r.id === id ? { ...r, name } : r)) }))}
-                    />
-                  )}
+                  </div>
                 </div>
               )
             ))}
@@ -530,9 +526,9 @@ export default function App() {
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
-            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
-              {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
-              {planView === "list" ? t("plan.map") : t("plan.list")}
+            <button type="button" onClick={() => document.getElementById("plan-list")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="touch flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
+              <List size={16} />
+              {t("plan.list")}
             </button>
           )}
         </div>

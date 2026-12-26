@@ -81,9 +81,12 @@ interface Props {
   onPin: (productId: string) => void;
   /** The store price file, or null when the site has none. */
   snapshot: PriceSnapshot | null;
+  /** The device highlighted on the map; shared so the list row lights up too. */
+  focusSlotId?: string | null;
+  onFocusSlot?: (slotId: string | null) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin, snapshot }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin, snapshot, focusSlotId = null, onFocusSlot }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
@@ -291,6 +294,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
               {slots.map((slot) => (
                 <LineItem
                   key={slot.id}
+                  focused={focusSlotId === slot.id}
+                  onFocus={onFocusSlot ? () => onFocusSlot(focusSlotId === slot.id ? null : slot.id) : undefined}
                   ecosystem={eco}
                   slot={slot}
                   offers={result.offerings.filter((o) => o.slotId === slot.id)}
@@ -367,7 +372,11 @@ function LineItem({
   onStatus,
   test,
   ecosystem,
+  focused,
+  onFocus,
 }: {
+  focused: boolean;
+  onFocus?: () => void;
   ecosystem: string;
   slot: Slot;
   offers: Offering[];
@@ -389,11 +398,19 @@ function LineItem({
   const title = NEED_COPY[slot.needId]?.title ?? slot.needLabel;
   const [comparing, setComparing] = useState(false);
   return (
-    <li>
+    <li data-slot-id={slot.id} aria-current={focused ? "true" : undefined} className={focused ? "bg-accent-soft/60 ring-2 ring-inset ring-accent" : undefined}>
       <div className="flex items-center gap-3 p-3 sm:p-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+        <button
+          type="button"
+          onClick={onFocus}
+          disabled={!onFocus}
+          aria-pressed={focused}
+          aria-label={`Show ${title} on the plan`}
+          title="Show on the plan"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent print:hidden"
+        >
           <Icon size={20} />
-        </span>
+        </button>
         <div className="min-w-0 flex-1">
           <p className="font-medium">
             {slot.quantity > 1 && <span className="tabular-nums">{slot.quantity} × </span>}
