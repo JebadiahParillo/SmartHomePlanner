@@ -8,13 +8,15 @@ import { choosePicks } from "./lib/picks";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
-import { PLANS_KEY, duplicatePlan, parseStore, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
+import { PLANS_KEY, duplicatePlan, newPlanData, parseStore, uniquePlanName, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
 import { PlansMenu } from "./components/PlansMenu";
 import { HistoryMenu } from "./components/HistoryMenu";
 import { jumpTo, newHistory, record, redo, redoable, undo, undoable, type History, type Snapshot } from "./lib/history";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
 import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
+import { Landing } from "./components/Landing";
+import { savedPlanInfo } from "./lib/landing";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
 import { PlanStep } from "./components/wizard/PlanStep";
@@ -39,6 +41,9 @@ export default function App() {
   const [floorPlan, setFloorPlan] = useState<FloorPlan>(first.floorPlan);
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
   const top = useRef<HTMLDivElement>(null);
+  // Everyone sees the welcome page first, except someone opening a share link.
+  const [welcome, setWelcome] = useState(() => codeFromHash(location.hash) === null);
+  const saved = useMemo(() => savedPlanInfo(store), [store]);
 
   const syncedPlan = useMemo(() => syncPlan(floorPlan, home.rooms), [floorPlan, home.rooms]);
   useEffect(() => {
@@ -107,6 +112,13 @@ export default function App() {
     toast.success("Plan duplicated", { description: "You're now editing the copy." });
   };
   const rename = (name: string) => setStore((s) => renamePlan(s, s.currentId, name));
+  const addPlan = (name: string, data: PlanData) => {
+    const before = current();
+    const id = `p${Date.now().toString(36)}`;
+    const next = { currentId: id, plans: [...before.plans, { id, name: uniquePlanName(before.plans.map((p) => p.name), name), updatedAt: new Date().toISOString(), data }] };
+    setStore(next);
+    applyData(data);
+  };
   const deletePlan = () => {
     const before = current();
     const name = before.plans.find((p) => p.id === before.currentId)!.name;
@@ -202,14 +214,18 @@ export default function App() {
           </span>
           <div className="mr-auto">
             <p className="label-mono hidden text-muted sm:block">Sheet 1 · Smart home plan</p>
-            <h1 className="text-lg font-bold tracking-tight sm:text-xl">Smart Home Planner</h1>
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">
+              <button type="button" onClick={() => setWelcome(true)} className="text-left">Smart Home Planner</button>
+            </h1>
             <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
           </div>
-          <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />
-          <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />
-          <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
-            <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
-          </button>
+          {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
+          {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
+          {!welcome && (
+            <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
+              <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
+            </button>
+          )}
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
@@ -222,6 +238,24 @@ export default function App() {
         )}
 
         {/* Progress: numbered steps you can click back to. */}
+        {welcome ? (
+          <Landing
+            saved={saved}
+            onContinue={() => (setWelcome(false), go(step))}
+            onStart={() => {
+              if (saved) addPlan("New plan", newPlanData());
+              setWelcome(false);
+              go("start");
+            }}
+            onExample={() => {
+              // Beside the visitor's own plan, never over it.
+              addPlan("Example home", { ...newPlanData(), home: sampleHome, step: "plan" });
+              setWelcome(false);
+              go("plan");
+            }}
+          />
+        ) : (
+        <>
         <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
           <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
             {stepLabel(step)}
@@ -360,10 +394,12 @@ export default function App() {
             </p>
           )}
         </main>
+        </>
+        )}
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
+      {!welcome && <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -400,7 +436,7 @@ export default function App() {
             </button>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
