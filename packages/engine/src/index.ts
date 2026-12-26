@@ -10,6 +10,8 @@ export { buildGuide } from "./guide";
 export type { Guide, DeviceGuide, HubGuide, RoomGuide } from "./guide";
 export { catalogStatus, renderStatusMarkdown, renderStatusHtml } from "./freshness";
 export type { CatalogStatus, StatusRow, VerificationStatus } from "./freshness";
+export { suggestSwap } from "./swap";
+export type { Swap } from "./swap";
 export { checkLinks } from "./links";
 export type { DeadLink, LinkToCheck } from "./links";
 export { runningFacts, summarizeRunning } from "./running";
