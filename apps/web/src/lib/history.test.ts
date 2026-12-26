@@ -84,3 +84,13 @@ describe("plan history", () => {
     expect(describeChange(withRoom, renamed)).toBe("Edited rooms and devices");
   });
 });
+
+describe("second ecosystem in undo", () => {
+  it("names the change and undoes it", () => {
+    expect(describeChange(snap(), snap({ secondEcosystemId: "amazon-alexa" }))).toBe("Changed second ecosystem");
+    let h = newHistory(snap(), 0);
+    h = record(h, snap({ secondEcosystemId: "amazon-alexa" }), 10_000);
+    h = undo(h);
+    expect(h.versions[h.index]!.snap.secondEcosystemId ?? null).toBeNull();
+  });
+});

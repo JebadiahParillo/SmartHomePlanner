@@ -17,3 +17,21 @@ describe("plainNotes", () => {
     expect(e.items).toContain("Living room: video doorbell");
   });
 });
+
+describe("plainNotes with two ecosystems", () => {
+  const r = plan(sampleHome, "apple-home", undefined, { secondEcosystemId: "amazon-alexa" });
+  const notes = plainNotes(r);
+
+  it("says in plain words what is lost, and names the items", () => {
+    const n = notes.find((x) => x.code === "SECOND_ECOSYSTEM_LIMITS")!;
+    expect(n.level).toBe("fyi");
+    expect(n.detail).toMatch(/Matter/);
+    expect(n.items.length).toBeGreaterThan(0);
+  });
+
+  it("flags items that work in only one app as must-read", () => {
+    const n = notes.find((x) => x.code === "UNSUPPORTED_SECOND_ECOSYSTEM")!;
+    expect(n.level).toBe("must");
+    expect(n.items).toContain("Garage: outdoor camera");
+  });
+});

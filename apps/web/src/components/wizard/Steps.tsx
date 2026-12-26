@@ -143,11 +143,43 @@ function EcosystemHelper({ ecosystemId, setEcosystemId }: { ecosystemId: string;
   );
 }
 
+/** Optional: a second app, for homes where one person uses an iPhone and another uses Android. */
+function SecondApp({ ecosystemId, second, setSecond }: { ecosystemId: string; second: string | null; setSecond: (id: string | null) => void }) {
+  const others = Object.entries(ECOSYSTEM_COPY).filter(([id]) => id !== ecosystemId);
+  return (
+    <div className="mt-4 space-y-2 text-sm">
+      <label className="flex items-center gap-2 font-medium">
+        <input
+          type="checkbox"
+          checked={second !== null}
+          onChange={(e) => setSecond(e.target.checked ? others[0]![0] : null)}
+        />{" "}
+        Also use a second app
+      </label>
+      <p className="text-muted">
+        For a home where people use different phones. Matter lets one device work in two apps. We only suggest devices that work in both, and tell you what each one loses.
+      </p>
+      {second !== null && (
+        <label className="block space-y-1">
+          <span className="font-medium">Second app</span>
+          <select className="w-full max-w-xs rounded-lg border border-border bg-surface p-2" value={second} onChange={(e) => setSecond(e.target.value)}>
+            {others.map(([id, c]) => (
+              <option key={id} value={id}>{c.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
 /* ───────────────────────────── Step 1: Start ───────────────────────────── */
 
 export function StartStep({
   ecosystemId,
   setEcosystemId,
+  secondEcosystemId,
+  setSecondEcosystemId,
   goals,
   setGoals,
   home,
@@ -158,6 +190,8 @@ export function StartStep({
 }: {
   ecosystemId: string;
   setEcosystemId: (id: string) => void;
+  secondEcosystemId: string | null;
+  setSecondEcosystemId: (id: string | null) => void;
   goals: Goal[];
   setGoals: (g: Goal[]) => void;
   home: Home;
@@ -208,6 +242,7 @@ export function StartStep({
             />
           ))}
         </div>
+        <SecondApp ecosystemId={ecosystemId} second={secondEcosystemId} setSecond={setSecondEcosystemId} />
       </Question>
 
       <Question n={2} title="What do you want help with?" help="Pick one or more. This decides which devices we suggest for each room.">

@@ -88,3 +88,15 @@ describe("Home Assistant starter", () => {
     expect(text).toMatch(/ZHA|Zigbee|Z-Wave|Matter|Thread/);
   });
 });
+
+describe("second ecosystem in the plan file", () => {
+  it("is saved and read back, and a file without one opens as before", () => {
+    const result = plan(sampleHome, "apple-home", undefined, { secondEcosystemId: "amazon-alexa" });
+    const i = { ...input(), ecosystemId: "apple-home", secondEcosystemId: "amazon-alexa", result, summary: choosePicks(result, 1, {}, {}, {}) };
+    const back = parsePlanJson(planJson(i));
+    expect(back.ok && back.plan.secondEcosystemId).toBe("amazon-alexa");
+    const one = parsePlanJson(planJson({ ...i, secondEcosystemId: undefined }));
+    expect(one.ok && one.plan.secondEcosystemId).toBeUndefined();
+    expect(planJson({ ...i, secondEcosystemId: undefined })).not.toContain("secondEcosystemId");
+  });
+});

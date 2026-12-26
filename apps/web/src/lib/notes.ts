@@ -28,6 +28,17 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Doesn't work with your app",
     detail: "Products exist, but none in our list work with the app you picked. Try a different app on step 1.",
   },
+  UNSUPPORTED_SECOND_ECOSYSTEM: {
+    level: "must",
+    title: "Works in one app, not both",
+    detail: "Products exist for your first app, but none in our list work in both. Pick one app for these items, or turn off the second app on step 1.",
+  },
+  SECOND_ECOSYSTEM_LIMITS: {
+    level: "fyi",
+    title: "What you give up by using two apps",
+    detail:
+      "Devices shared through Matter get basic controls in both apps; extras such as special effects or firmware updates may only be in the maker's own app. Devices that are not shared through Matter connect to each app separately: you set them up twice, and an automation made in one app does not run from the other.",
+  },
   NEUTRAL_UNKNOWN: {
     level: "must",
     title: "Check for a white (neutral) wire",
@@ -56,7 +67,7 @@ export function plainNotes(result: PlanResult): Note[] {
     set.add((w.slotId && slotName.get(w.slotId)) || w.message);
     byCode.set(w.code, set);
   }
-  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK"];
+  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS"];
   // "Not sure" about the neutral: say whether the recommended picks need one.
   const unsureSlots = new Set(result.warnings.filter((w) => w.code === "NEUTRAL_UNKNOWN" && w.slotId).map((w) => w.slotId));
   const allWorkEitherWay = result.offerings.filter((o) => o.recommended && unsureSlots.has(o.slotId)).every((o) => !o.requiresNeutral);

@@ -8,6 +8,7 @@ import { money } from "./controls";
 /** The same plan under every app: total, hubs, and what no longer fits. Totals match the plan you get after switching. */
 export function EcosystemCompare({
   bans,
+  secondEcosystemId,
   home,
   ecosystemId,
   fewestHubs,
@@ -18,6 +19,7 @@ export function EcosystemCompare({
   onSwitch,
 }: {
   bans: Bans;
+  secondEcosystemId: string | null;
   home: Home;
   ecosystemId: string;
   fewestHubs: boolean;
@@ -30,8 +32,8 @@ export function EcosystemCompare({
 }) {
   const cols = useMemo(() => {
     const storePrices = Object.fromEntries(Object.entries(prices).filter(([id]) => !(id in livePrices)));
-    return compareEcosystems({ home, ecosystemId, fewestHubs, tier, overrides, livePrices, storePrices, bans });
-  }, [home, ecosystemId, fewestHubs, tier, overrides, prices, livePrices, bans]);
+    return compareEcosystems({ home, ecosystemId, secondEcosystemId, fewestHubs, tier, overrides, livePrices, storePrices, bans });
+  }, [home, ecosystemId, fewestHubs, tier, overrides, prices, livePrices, bans, secondEcosystemId]);
   const anyInferred = cols.some((c) => c.inferred);
   const cheapest = Math.min(...cols.filter((c) => c.unsupported.length === 0).map((c) => c.total));
   return (

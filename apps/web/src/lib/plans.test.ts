@@ -120,3 +120,16 @@ describe("exclusions belong to one plan", () => {
     expect(s!.plans[0]!.data.bans).toEqual({ products: [], brands: [] });
   });
 });
+
+describe("second ecosystem belongs to one plan", () => {
+  it("starts empty, and plans saved before it existed still load", async () => {
+    const { newPlanData, parseStore, startStore } = await import("./plans");
+    expect(newPlanData().secondEcosystemId).toBeNull();
+    const s = startStore(() => undefined);
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.plans[0].data.secondEcosystemId;
+    expect(parseStore(old)!.plans[0]!.data.secondEcosystemId).toBeNull();
+    old.plans[0].data.secondEcosystemId = 5;
+    expect(parseStore(old)!.plans[0]!.data.secondEcosystemId).toBeNull();
+  });
+});
