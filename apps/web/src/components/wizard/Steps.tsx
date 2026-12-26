@@ -55,6 +55,7 @@ import {
   type Goal,
   type Kit,
 } from "../../lib/wizard";
+import { importFromHa, roomsFromImport, type HaImport } from "../../lib/haImport";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
 import { Plain } from "../Plain";
 
@@ -229,6 +230,11 @@ export function StartStep({
 
 export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: (h: Home) => Home) => void; goals: Goal[] }) {
   const [custom, setCustom] = useState("");
+  const [ha, setHa] = useState<HaImport | null>(null);
+  const readHa = async (file: File | undefined) => {
+    if (!file) return;
+    setHa(importFromHa(await file.text()));
+  };
   const add = (name: string, template = ROOM_TEMPLATES.find((t) => t.name === name)) =>
     setHome((h) => {
       const taken = h.rooms.map((r) => r.id);
@@ -295,6 +301,72 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
             Add
           </button>
         </form>
+      </Question>
+
+      <Question
+        title="Start from Home Assistant"
+        help="Already use Home Assistant? Pick an export of your areas, devices and entities. It is read in this browser and goes nowhere."
+      >
+        <label className="inline-flex w-fit cursor-pointer items-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium hover:border-accent/50 focus-within:outline-2 focus-within:outline-focus">
+          Choose a Home Assistant file
+          <input
+            type="file"
+            accept=".json,application/json"
+            aria-label="Home Assistant export file"
+            className="sr-only"
+            onChange={(e) => {
+              void readHa(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {ha && !ha.ok && (
+          <p role="alert" className="text-sm text-danger">
+            {ha.message}
+          </p>
+        )}
+        {ha?.ok && (
+          <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm" data-testid="ha-preview">
+            <p className="font-medium">Found {ha.rooms.length} {ha.rooms.length === 1 ? "room" : "rooms"}.</p>
+            <ul className="space-y-1">
+              {ha.rooms.map((r, i) => (
+                <li key={i}>
+                  <span className="font-medium">{r.name}</span>
+                  <span className="text-muted">
+                    {r.found.length ? `: ${r.found.map((f) => `${f.label}${f.count > 1 ? ` ×${f.count}` : ""}`).join(", ")}` : ": no devices we recognise"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {ha.unmatched.length > 0 && (
+              <div data-testid="ha-unmatched">
+                <p className="font-medium">Not matched, so left out ({ha.unmatched.length})</p>
+                <p className="text-muted">{ha.unmatched.join(", ")}</p>
+              </div>
+            )}
+            <p className="text-muted">Only the rooms are added. The devices you already have are not added to your shopping list.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded-full bg-accent px-4 py-2 font-medium text-accent-foreground"
+                onClick={() => {
+                  const { rooms, skipped } = roomsFromImport(ha.rooms, home.rooms);
+                  const before = home;
+                  setHome((h) => ({ ...h, rooms: [...h.rooms, ...roomsFromImport(ha.rooms, h.rooms).rooms] }));
+                  toast(`Added ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}${skipped.length ? `, skipped ${skipped.length} you already have` : ""}`, {
+                    actionProps: { children: "Undo", onPress: () => setHome(() => before) },
+                  });
+                  setHa(null);
+                }}
+              >
+                Add these rooms
+              </button>
+              <button type="button" className="rounded-full border border-border px-4 py-2" onClick={() => setHa(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </Question>
 
       <Question title={`Your rooms (${home.rooms.length})`}>
