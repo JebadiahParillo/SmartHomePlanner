@@ -1,10 +1,11 @@
 import { ArrowRight, Check, Play } from "lucide-react";
+import { galleryCards } from "../lib/gallery";
 import { exampleSummary, FAQ, TRUST_POINTS, WHAT_YOU_GET, type SavedPlanInfo } from "../lib/landing";
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 /** The first screen: what the tool does, why to trust it, and one click to start or carry on. */
-export function Landing({ saved, onStart, onContinue, onExample }: { saved: SavedPlanInfo | null; onStart: () => void; onContinue: () => void; onExample: () => void }) {
+export function Landing({ saved, onStart, onContinue, onExample, onSample }: { saved: SavedPlanInfo | null; onStart: () => void; onContinue: () => void; onExample: () => void; onSample: (id: string) => void }) {
   const ex = exampleSummary();
   return (
     <div className="space-y-10 sm:space-y-14" data-testid="landing">
@@ -52,6 +53,29 @@ export function Landing({ saved, onStart, onContinue, onExample }: { saved: Save
         <button type="button" onClick={onExample} className="btn-soft touch">
           <Play size={14} /> Open the example plan
         </button>
+      </section>
+
+      <section aria-labelledby="gallery" className="space-y-4" data-testid="gallery">
+        <div className="space-y-1">
+          <h2 id="gallery" className="label-mono text-muted">Or start from a sample home</h2>
+          <p className="text-sm text-muted">Each one opens as your own copy. Change anything you like. Prices are examples.</p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {galleryCards().map((c) => (
+            <li key={c.id} className="title-block flex flex-col gap-3 p-4">
+              <div className="space-y-1">
+                <h3 className="font-semibold">{c.title}</h3>
+                <p className="text-sm text-muted">{c.blurb}</p>
+                <p className="label-mono text-muted">
+                  {c.rooms} {c.rooms === 1 ? "room" : "rooms"} · {c.devices} {c.devices === 1 ? "device" : "devices"} · about {money(c.total)} · {c.ecosystemName}
+                </p>
+              </div>
+              <button type="button" onClick={() => onSample(c.id)} className="btn-soft touch self-start" aria-label={`Open ${c.title}`}>
+                <Play size={14} /> Open this home
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="trust" className="space-y-4">
