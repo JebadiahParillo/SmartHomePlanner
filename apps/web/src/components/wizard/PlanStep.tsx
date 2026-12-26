@@ -19,6 +19,8 @@ import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
 import { OutagePanel } from "../OutagePanel";
+import { MatterPanel } from "../MatterPanel";
+import { matterLines, matterView } from "../../lib/matterCheck";
 import { SavingsRebates } from "../SavingsRebates";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
@@ -302,6 +304,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
       <OutagePanel result={result} summary={summary} />
+      <MatterPanel result={result} summary={summary} />
 
       <SavingsRebates result={result} summary={summary} />
       <StarterRoutines result={result} ecosystemName={ecoFirst} />
@@ -674,7 +677,8 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
   const mesh = [...meshLines(meshAdvice(result, home)), ...wifiLines(wifiAdvice(result))];
   const cams = cameraPlan(result, summary, "1080p");
   const sec = securityFor(result, summary);
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []), ...(sec ? ["", ...securityLines(sec)] : []));
+  const matter = matterLines(matterView(result, summary));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []), ...(matter.length ? ["", ...matter] : []), ...(sec ? ["", ...securityLines(sec)] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
