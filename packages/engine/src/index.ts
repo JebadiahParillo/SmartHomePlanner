@@ -9,3 +9,5 @@ export { catalogStatus, renderStatusMarkdown, renderStatusHtml } from "./freshne
 export type { CatalogStatus, StatusRow, VerificationStatus } from "./freshness";
 export { checkLinks } from "./links";
 export type { DeadLink, LinkToCheck } from "./links";
+export { runningFacts, summarizeRunning } from "./running";
+export type { RunningFacts, RunningSummary, Basis } from "./running";

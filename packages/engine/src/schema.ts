@@ -78,6 +78,22 @@ export const Need = z.object({
   allowsThreeWay: z.boolean(),
 });
 
+/**
+ * What a product costs or depends on after purchase, taken from the maker's own page.
+ * `source` and `checked` are required so a fact can't be added without saying where it came from.
+ */
+export const RunningInfo = z.object({
+  subscription: z.enum(["none", "optional", "required"]).optional(),
+  subscriptionNote: z.string().optional(),
+  battery: z.string().optional(),
+  /** The maker's own statement about replacement; the UI adds no time claims of its own. */
+  batteryNote: z.string().optional(),
+  cloud: z.enum(["local", "hybrid", "cloud-only"]).optional(),
+  firmware: z.string().optional(),
+  source: z.string().url(),
+  checked: isoDate,
+});
+
 export const Product = z.object({
   id: z.string(),
   name: z.string(),
@@ -100,6 +116,8 @@ export const Product = z.object({
   link: z.string().url().nullable(),
   /** Manufacturer datasheet, spec sheet or support page the entry was checked against. Null until verified. */
   datasheet: z.string().url().nullable().default(null),
+  /** Subscription, battery, cloud and firmware facts checked against a maker page. Null until someone checks. */
+  running: RunningInfo.nullable().default(null),
   /** The maker has stopped selling it. Kept as a record; the planner never recommends it. */
   discontinued: z.boolean().default(false),
   lastVerified: isoDate,
@@ -151,6 +169,7 @@ export type Ecosystem = z.infer<typeof Ecosystem>;
 export type Hub = z.infer<typeof Hub>;
 export type DeviceClass = z.infer<typeof DeviceClass>;
 export type Need = z.infer<typeof Need>;
+export type RunningInfo = z.infer<typeof RunningInfo>;
 export type Product = z.infer<typeof Product>;
 export type NeutralState = z.infer<typeof NeutralState>;
 export type HomeNeed = z.input<typeof HomeNeed>;
