@@ -28,20 +28,25 @@ export async function encodeShare(p: SharedPlan): Promise<string> {
   return VERSION + b64(await pipe(new TextEncoder().encode(json), new CompressionStream("deflate-raw")));
 }
 
+/** Checks decoded parts against the catalog and clamps what can be clamped. Shared by links and JSON files. */
+export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown }): Decoded {
+  const home = Home.safeParse(d.h);
+  if (!home.success) return { ok: false, message: BAD };
+  const needIds = new Set(defaultCatalog.needs.map((n) => n.id));
+  const known = home.data.rooms.every((r) => r.needs.every((n) => needIds.has(n.needId)));
+  if (!known || typeof d.e !== "string" || !defaultCatalog.ecosystems.some((e) => e.id === d.e)) return { ok: false, message: BAD };
+  const overrides: Record<string, string> = {};
+  if (d.o && typeof d.o === "object") for (const [k, v] of Object.entries(d.o)) if (typeof v === "string") overrides[k] = v;
+  const tier = typeof d.t === "number" && Number.isFinite(d.t) ? Math.min(2, Math.max(0, Math.round(d.t))) : 1;
+  return { ok: true, plan: { home: home.data as HomeT, ecosystemId: d.e, tier, overrides } };
+}
+
 export async function decodeShare(code: string): Promise<Decoded> {
   if (!code.startsWith(VERSION)) return { ok: false, message: BAD };
   try {
     const raw = await pipe(unb64(code.slice(VERSION.length)), new DecompressionStream("deflate-raw"));
     const d = JSON.parse(new TextDecoder().decode(raw)) as { h: unknown; e: unknown; t: unknown; o: unknown };
-    const home = Home.safeParse(d.h);
-    if (!home.success) return { ok: false, message: BAD };
-    const needIds = new Set(defaultCatalog.needs.map((n) => n.id));
-    const known = home.data.rooms.every((r) => r.needs.every((n) => needIds.has(n.needId)));
-    if (!known || typeof d.e !== "string" || !defaultCatalog.ecosystems.some((e) => e.id === d.e)) return { ok: false, message: BAD };
-    const overrides: Record<string, string> = {};
-    if (d.o && typeof d.o === "object") for (const [k, v] of Object.entries(d.o)) if (typeof v === "string") overrides[k] = v;
-    const tier = typeof d.t === "number" && Number.isFinite(d.t) ? Math.min(2, Math.max(0, Math.round(d.t))) : 1;
-    return { ok: true, plan: { home: home.data as HomeT, ecosystemId: d.e, tier, overrides } };
+    return fromParts(d);
   } catch {
     return { ok: false, message: BAD };
   }

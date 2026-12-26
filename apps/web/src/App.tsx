@@ -276,6 +276,8 @@ export default function App() {
                       ecosystemId={ecosystemId}
                       livePrices={livePrices}
                       shareLink={shareLink}
+                      tier={tierPref}
+                      overrides={overrides}
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
