@@ -22,6 +22,7 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     link: null,
     datasheet: null,
     running: null,
+    matter: null,
     discontinued: false,
     lastVerified: "2026-11-09",
     ...overrides,
