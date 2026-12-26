@@ -8,6 +8,10 @@ describe("sample catalog", () => {
     expect(() => parseCatalog(defaultCatalog)).not.toThrow();
   });
 
+  it("keeps the priceSearch flag on products so the price refresh can skip them", () => {
+    expect(defaultCatalog.products.filter((p) => p.priceSearch === false).length).toBeGreaterThan(0);
+  });
+
   it("has no broken cross-references", () => {
     expect(validateCatalogReferences(defaultCatalog)).toEqual([]);
   });

@@ -56,8 +56,6 @@ export const Hub = z.object({
   worksWith: z.array(z.string()).min(1),
   price: Price,
   link: z.string().url().nullable(),
-  /** False for entries added without checking their specs: the weekly price refresh skips them to save search quota. */
-  priceSearch: z.boolean().default(true),
   /** Regions where this hub is sold and safe to use. A region other than US needs a maker source. */
   regions: z.array(RegionId).default(["US"]),
   lastVerified: isoDate,
@@ -156,6 +154,8 @@ export const Product = z.object({
   link: z.string().url().nullable(),
   /** Manufacturer datasheet, spec sheet or support page the entry was checked against. Null until verified. */
   datasheet: z.string().url().nullable().default(null),
+  /** False for entries added without checking their specs: the weekly price refresh skips them to save search quota. */
+  priceSearch: z.boolean().default(true),
   /** Subscription, battery, cloud and firmware facts checked against a maker page. Null until someone checks. */
   running: RunningInfo.nullable().default(null),
   /** Matter status, version and firmware note checked against a maker page. Null until someone checks. */
