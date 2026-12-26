@@ -10,12 +10,15 @@ export function PlansMenu({
   onDuplicate,
   onRename,
   onDelete,
+  compact = false,
 }: {
   store: PlansStore;
   onSwitch: (id: string) => void;
   onDuplicate: () => void;
   onRename: (name: string) => void;
   onDelete: () => void;
+  /** Icons only, to save room in the header. */
+  compact?: boolean;
 }) {
   const current = store.plans.find((p) => p.id === store.currentId)!;
   const [renaming, setRenaming] = useState(false);
@@ -25,7 +28,7 @@ export function PlansMenu({
     setRenaming(false);
   };
   return (
-    <div className="flex flex-wrap items-center gap-2 print:hidden" data-testid="plans-menu">
+    <div className="flex flex-wrap items-center gap-1.5 print:hidden" data-testid="plans-menu">
       {renaming ? (
         <input
           autoFocus
@@ -46,7 +49,7 @@ export function PlansMenu({
         />
       )}
       <button type="button" className="btn-soft" onClick={onDuplicate} title="Duplicate this plan">
-        <Copy size={14} /> <span className="sr-only sm:not-sr-only">Duplicate</span>
+        <Copy size={14} /> <span className={compact ? "sr-only" : "sr-only sm:not-sr-only"}>Duplicate</span>
       </button>
       <button
         type="button"
@@ -57,10 +60,10 @@ export function PlansMenu({
         }}
         title="Rename this plan"
       >
-        <Pencil size={14} /> <span className="sr-only sm:not-sr-only">Rename</span>
+        <Pencil size={14} /> <span className={compact ? "sr-only" : "sr-only sm:not-sr-only"}>Rename</span>
       </button>
       <button type="button" className="btn-soft" onClick={onDelete} disabled={store.plans.length <= 1} title="Delete this plan">
-        <Trash2 size={14} /> <span className="sr-only sm:not-sr-only">Delete</span>
+        <Trash2 size={14} /> <span className={compact ? "sr-only" : "sr-only sm:not-sr-only"}>Delete</span>
       </button>
     </div>
   );
