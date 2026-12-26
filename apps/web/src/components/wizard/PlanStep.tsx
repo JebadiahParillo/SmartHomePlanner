@@ -19,6 +19,7 @@ import { BeyondThePrice } from "../BeyondThePrice";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
 import { hubVariants } from "../../lib/hubVariants";
+import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -208,6 +209,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
               {slots.map((slot) => (
                 <LineItem
                   key={slot.id}
+                  ecosystem={eco}
                   slot={slot}
                   offers={result.offerings.filter((o) => o.slotId === slot.id)}
                   summary={summary}
@@ -232,6 +234,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
 
       <StarterRoutines result={result} ecosystemName={eco} />
+      <FeedbackLink />
 
       <WhyThisWorks result={result} summary={summary} />
 
@@ -277,7 +280,9 @@ function LineItem({
   status,
   onStatus,
   test,
+  ecosystem,
 }: {
+  ecosystem: string;
   slot: Slot;
   offers: Offering[];
   summary: PickSummary;
@@ -418,6 +423,7 @@ function LineItem({
                         <Info size={12} /> Manufacturer datasheet
                       </a>
                     )}
+                    <ReportProblem productId={o.productId} productName={o.name} ecosystem={ecosystem} lastVerified={o.lastVerified} />
                   </div>
                 );
               })}
