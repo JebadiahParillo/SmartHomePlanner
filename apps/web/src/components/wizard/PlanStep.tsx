@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
-import { AlertTriangle, Check, ChevronDown, Copy, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
 import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
@@ -9,6 +9,7 @@ import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
 import { guideFor, guideLines } from "../../lib/guideText";
 import { AnimatedMoney, money } from "../controls";
+import { csvList, haStarter, planJson, type ExportInput } from "../../lib/exports";
 import { LivePriceDrawer } from "../PriceDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 
@@ -24,12 +25,14 @@ interface Props {
   livePrices: Record<string, number>;
   apiOnline: boolean;
   shareLink: string | null;
+  tier: number;
+  overrides: Record<string, string>;
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
@@ -64,6 +67,11 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           <button type="button" onClick={() => window.print()} className="btn-soft">
             <Printer size={16} /> Print
           </button>
+          {EXPORTS.map((x) => (
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, overrides, result, summary }))} className="btn-soft">
+              <Download size={16} /> {x.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -357,6 +365,20 @@ function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSu
       ))}
     </section>
   );
+}
+
+const EXPORTS: Array<{ label: string; file: string; type: string; make: (i: ExportInput) => string }> = [
+  { label: "CSV", file: "smart-home-list.csv", type: "text/csv", make: csvList },
+  { label: "JSON", file: "smart-home-plan.json", type: "application/json", make: planJson },
+  { label: "Home Assistant", file: "home-assistant-starter.yaml", type: "text/yaml", make: haStarter },
+];
+
+function download(file: string, type: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: file });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast.success(`Saved ${file}`);
 }
 
 function connects(o: Offering): string {
