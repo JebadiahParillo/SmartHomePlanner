@@ -199,6 +199,7 @@ export default function App() {
                       home={home}
                       result={planned.ok}
                       summary={summary}
+                      snapshot={snapshot}
                       plan={syncedPlan}
                       setPlan={(fn) => setFloorPlan((p) => fn(syncPlan(p, home.rooms)))}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}

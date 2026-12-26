@@ -26,6 +26,7 @@ import type { PickSummary } from "../lib/picks";
 import { load, save } from "../lib/storage";
 import { money } from "./controls";
 import { LAYERS, layerColor } from "./layers";
+import type { PriceSnapshot } from "../lib/snapshot";
 import { DeviceDetails, FrontDoor, HubLabel, Legend } from "./HomeViewParts";
 
 const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
@@ -47,6 +48,7 @@ interface Props {
   home: Home;
   result: PlanResult;
   summary: PickSummary;
+  snapshot?: PriceSnapshot | null;
   plan: FloorPlan;
   setPlan: (fn: (p: FloorPlan) => FloorPlan) => void;
   onPick: (slotId: string, productId: string) => void;
@@ -66,7 +68,7 @@ const HANDLES: Array<{ id: string; mode: Handles; cursor: string; at: (r: Rect) 
   { id: "w", mode: { left: true }, cursor: "ew-resize", at: (r) => [r.x, r.y + r.h / 2] },
 ];
 
-export function HomeView({ home, result, summary, plan, setPlan, onPick, onAddRoom, onRemoveRoom, onRenameRoom }: Props) {
+export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPick, onAddRoom, onRemoveRoom, onRenameRoom }: Props) {
   const layout = useMemo(() => layoutHouse(result, home.rooms, plan), [result, home.rooms, plan]);
   const [offsets, setOffsets] = useState<Offsets>(() => load("shp.deviceOffsets", {}));
   const [layers, setLayers] = useState<Set<string>>(new Set(LAYERS.map((l) => l.id)));
@@ -683,7 +685,7 @@ export function HomeView({ home, result, summary, plan, setPlan, onPick, onAddRo
             </motion.div>
           ) : selectedDevice ? (
             <motion.div key={selectedDevice.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
-              <DeviceDetails node={selectedDevice} result={result} summary={summary} onPick={onPick} onClose={() => setSelected(null)} />
+              <DeviceDetails node={selectedDevice} result={result} summary={summary} snapshot={snapshot} onPick={onPick} onClose={() => setSelected(null)} />
             </motion.div>
           ) : (
             <motion.div key="legend" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

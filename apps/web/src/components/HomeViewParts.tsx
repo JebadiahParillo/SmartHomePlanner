@@ -1,3 +1,4 @@
+import { storeCaption, type PriceSnapshot } from "../lib/snapshot";
 import { Button, Card, Chip, Tooltip } from "@heroui/react";
 import { Camera, Wifi, Zap } from "lucide-react";
 import { defaultCatalog, type PlanResult } from "@shp/engine";
@@ -82,12 +83,14 @@ export function DeviceDetails({
   node,
   result,
   summary,
+  snapshot = null,
   onPick,
   onClose,
 }: {
   node: DeviceNode;
   result: PlanResult;
   summary: PickSummary;
+  snapshot?: PriceSnapshot | null;
   onPick: (slotId: string, productId: string) => void;
   onClose: () => void;
 }) {
@@ -96,6 +99,7 @@ export function DeviceDetails({
   const offers = result.offerings.filter((o) => o.slotId === slot.id);
   const warnings = result.warnings.filter((w) => w.slotId === slot.id);
   const Icon = iconForNeed(slot.needId);
+  const caption = pick ? storeCaption(snapshot, pick.offering.productId) : null;
   return (
     <Card>
       <Card.Header className="flex-row items-start gap-3">
@@ -128,6 +132,15 @@ export function DeviceDetails({
             <p className="mt-1">
               {money(pick.unitPrice)} <span className="text-xs text-muted">{pick.priceSource === "yours" ? "your price" : pick.priceSource === "store" ? "store price" : "example"}</span>
             </p>
+            {pick.priceSource === "store" && caption && (
+              <p className="text-xs text-muted">
+                {caption.text} ·{" "}
+                <a className="underline" href={caption.url} target="_blank" rel="noreferrer noopener">
+                  see listing
+                </a>
+              </p>
+            )}
+            {pick.priceSource === "example" && <p className="text-xs text-muted">Example price, not a real quote.</p>}
           </div>
         ) : (
           <p className="text-danger">No compatible product for this ecosystem.</p>
