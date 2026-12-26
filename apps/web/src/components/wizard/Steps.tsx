@@ -29,7 +29,8 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
+import { defaultCatalog, type Home, type InstallType, type NeutralState, type Room } from "@shp/engine";
+import { ownableProducts, setOwnedProduct, toggleOwnedHub } from "../../lib/owned";
 import { NEUTRAL_GUIDE, type FigureId } from "../../lib/wiring";
 import { advise, lightChoice, setLightAnswer, setLightChoice } from "../../lib/bulbSwitch";
 import { iconForNeed } from "../../lib/icons";
@@ -55,7 +56,7 @@ import {
   type Goal,
   type Kit,
 } from "../../lib/wizard";
-import { importFromHa, roomsFromImport, type HaImport } from "../../lib/haImport";
+import { importFromHa, ownedFromImport, roomsFromImport, type HaImport } from "../../lib/haImport";
 import {
   PHONE_OPTIONS,
   SPEAKER_OPTIONS,
@@ -319,7 +320,84 @@ export function StartStep({
           ))}
         </div>
       </Question>
+
+      <OwnedPanel home={home} setHome={setHome} ecosystemId={ecosystemId} />
     </div>
+  );
+}
+
+/** Optional: tick the hubs and devices you already have so the plan reuses them and doesn't charge for them. */
+function OwnedPanel({ home, setHome, ecosystemId }: { home: Home; setHome: (fn: (h: Home) => Home) => void; ecosystemId: string }) {
+  const ownedHubs = home.owned?.hubs ?? [];
+  const ownedProducts = home.owned?.products ?? [];
+  const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  // Hubs for the chosen app, plus anything already ticked (so switching apps never hides a choice).
+  const hubs = defaultCatalog.hubs.filter((h) => h.worksWith.includes(ecosystemId) || ownedHubs.includes(h.id));
+  const products = ownableProducts();
+  const nameOf = (id: string) => defaultCatalog.products.find((p) => p.id === id)?.name ?? id;
+  return (
+    <Question
+      title="What do you already own? (optional)"
+      help="Tick what's already in your home. The plan reuses it and leaves it out of the total."
+    >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Hubs and smart speakers</legend>
+        <div className="flex flex-wrap gap-2">
+          {hubs.map((h) => {
+            const on = ownedHubs.includes(h.id);
+            return (
+              <button
+                key={h.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setHome((x) => toggleOwnedHub(x, h.id))}
+                className={`rounded-full border px-3 py-1.5 text-sm transition ${on ? "border-accent bg-accent-soft font-medium text-accent" : "border-border bg-surface hover:border-accent"}`}
+              >
+                {on ? "✓ " : ""}
+                {h.name}
+              </button>
+            );
+          })}
+        </div>
+        {ownedHubs.some((id) => !defaultCatalog.hubs.find((h) => h.id === id)?.worksWith.includes(ecosystemId)) && (
+          <p className="text-sm text-muted">Some of what you ticked doesn't work with {eco}. The plan will say which.</p>
+        )}
+      </fieldset>
+
+      <div className="space-y-2">
+        <label className="block text-sm font-medium" htmlFor="owned-add">Smart devices</label>
+        <select
+          id="owned-add"
+          value=""
+          onChange={(e) => e.target.value && setHome((x) => setOwnedProduct(x, e.target.value, 1))}
+          className="w-full rounded-xl border border-border bg-surface px-3 py-2 sm:w-auto"
+        >
+          <option value="">Add a device you have…</option>
+          {products
+            .filter((p) => !ownedProducts.some((o) => o.productId === p.id))
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.brand} · {p.name}
+              </option>
+            ))}
+        </select>
+        {ownedProducts.length > 0 && (
+          <ul className="space-y-1.5">
+            {ownedProducts.map((o) => (
+              <li key={o.productId} className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2">
+                <span className="min-w-0 flex-1 truncate text-sm">{nameOf(o.productId)}</span>
+                <CountPicker
+                  value={o.quantity ?? 1}
+                  max={20}
+                  label={`How many ${nameOf(o.productId)} you own`}
+                  onChange={(n) => setHome((x) => setOwnedProduct(x, o.productId, n))}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Question>
   );
 }
 
@@ -441,7 +519,13 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                 <p className="text-muted">{ha.unmatched.join(", ")}</p>
               </div>
             )}
-            <p className="text-muted">Only the rooms are added. The devices you already have are not added to your shopping list.</p>
+            {ha.owned.length > 0 && (
+              <div data-testid="ha-owned">
+                <p className="font-medium">Devices you already own ({ha.owned.reduce((n, o) => n + o.quantity, 0)})</p>
+                <p className="text-muted">{ha.owned.map((o) => `${o.name}${o.quantity > 1 ? ` ×${o.quantity}` : ""}`).join(", ")}</p>
+                <p className="text-muted">Matched by maker and model. They are added to your "already own" list, so the plan doesn't charge for them.</p>
+              </div>
+            )}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -449,8 +533,8 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                 onClick={() => {
                   const { rooms, skipped } = roomsFromImport(ha.rooms, home.rooms);
                   const before = home;
-                  setHome((h) => ({ ...h, rooms: [...h.rooms, ...roomsFromImport(ha.rooms, h.rooms).rooms] }));
-                  toast(`Added ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}${skipped.length ? `, skipped ${skipped.length} you already have` : ""}`, {
+                  setHome((h) => ownedFromImport({ ...h, rooms: [...h.rooms, ...roomsFromImport(ha.rooms, h.rooms).rooms] }, ha.owned));
+                  toast(`Added ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}${ha.owned.length ? ` and ${ha.owned.length} owned ${ha.owned.length === 1 ? "device" : "devices"}` : ""}${skipped.length ? `, skipped ${skipped.length} you already have` : ""}`, {
                     actionProps: { children: "Undo", onPress: () => setHome(() => before) },
                   });
                   setHa(null);

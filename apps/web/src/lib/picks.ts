@@ -12,6 +12,8 @@ export interface Pick {
   /** "store" is from the scheduled price snapshot, "yours" is a price the user applied or typed in. */
   priceSource: "example" | "store" | "yours";
   lineTotal: number;
+  /** How many of this slot's units the user already owns (free). */
+  ownedQuantity: number;
 }
 
 export interface PickedHub {
@@ -20,6 +22,8 @@ export interface PickedHub {
   price: number;
   /** Not in the engine's recommended hub list; added because of the user's picks. */
   extra: boolean;
+  /** The user already has it; `price` is 0. */
+  owned: boolean;
   /** Name of a speaker or display in the picks that is this hub. It is bought once, so the hub's price here is 0. */
   coveredBy: string | null;
 }
@@ -73,7 +77,8 @@ export function choosePicks(
       unitPrice,
       live: priceSource !== "example",
       priceSource,
-      lineTotal: round(unitPrice * slot.quantity),
+      lineTotal: round(unitPrice * (slot.quantity - chosen.ownedQuantity)),
+      ownedQuantity: chosen.ownedQuantity,
     });
   }
 
@@ -83,8 +88,9 @@ export function choosePicks(
   for (const p of picks.values()) if (p.offering.secondVia?.kind === "hub") hubIds.add(p.offering.secondVia.hubId);
   const hubs: PickedHub[] = [...hubIds].map((id) => {
     const h = hubById.get(id)!;
+    const owned = result.ownedHubs.includes(id);
     const coveredBy = [...picks.values()].find((p) => p.offering.actsAsHub === id)?.offering.name ?? null;
-    return { hubId: id, name: h.name, price: coveredBy ? 0 : h.price.amount, extra: !recommendedHubs.has(id), coveredBy };
+    return { hubId: id, name: h.name, price: owned || coveredBy ? 0 : h.price.amount, extra: !recommendedHubs.has(id), owned, coveredBy };
   });
 
   const rooms = result.totals.rooms.map((r) => ({

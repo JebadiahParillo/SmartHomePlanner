@@ -49,6 +49,16 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Lights on two switches",
     detail: "Follow the product's “3-way” instructions. Some need a second companion switch or remote.",
   },
+  OWNED_INCOMPATIBLE: {
+    level: "fyi",
+    title: "Something you own won't work here",
+    detail: "We left it out of the plan and priced what you'd need instead. You can still keep using it with its own app.",
+  },
+  OWNED_UNUSED: {
+    level: "fyi",
+    title: "Something you own isn't needed",
+    detail: "Nothing in this plan calls for it, so it isn't counted. Add a matching device to a room to put it to use.",
+  },
   FOUR_WAY: {
     level: "must",
     title: "Lights on three or more switches",
@@ -87,7 +97,7 @@ export function plainNotes(result: PlanResult): Note[] {
     set.add((w.slotId && slotName.get(w.slotId)) || w.message);
     byCode.set(w.code, set);
   }
-  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "FOUR_WAY", "BOX_DEPTH", "BOX_DEPTH_UNKNOWN", "LOAD_UNCHECKED", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS"];
+  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "FOUR_WAY", "BOX_DEPTH", "BOX_DEPTH_UNKNOWN", "LOAD_UNCHECKED", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS", "OWNED_INCOMPATIBLE", "OWNED_UNUSED"];
   // "Not sure" about the neutral: say whether the recommended picks need one.
   const unsureSlots = new Set(result.warnings.filter((w) => w.code === "NEUTRAL_UNKNOWN" && w.slotId).map((w) => w.slotId));
   const allWorkEitherWay = result.offerings.filter((o) => o.recommended && unsureSlots.has(o.slotId)).every((o) => !o.requiresNeutral);

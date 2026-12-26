@@ -1,4 +1,5 @@
-import type { Room } from "@shp/engine";
+import { defaultCatalog, type Home, type Room } from "@shp/engine";
+import { setOwnedProduct } from "./owned";
 import { uniqueId } from "./wizard";
 
 /** Everything here runs in the browser on text the person picked. Nothing is sent anywhere. */
@@ -12,7 +13,12 @@ export interface ImportedRoom {
   name: string;
   found: Found[];
 }
-export type HaImport = { ok: true; rooms: ImportedRoom[]; unmatched: string[] } | { ok: false; message: string };
+export interface OwnedFound {
+  productId: string;
+  name: string;
+  quantity: number;
+}
+export type HaImport = { ok: true; rooms: ImportedRoom[]; unmatched: string[]; owned: OwnedFound[] } | { ok: false; message: string };
 
 const LABEL: Record<string, string> = {
   "ceiling-light-onoff": "Ceiling light on/off",
@@ -79,6 +85,19 @@ function needFor(entity: Obj): string | undefined {
   return BY_DOMAIN[domain];
 }
 
+const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** A catalog product for a device's maker and model. Needs the same maker and a model of 4+ characters inside the product name. */
+function productFor(device: Obj) {
+  const maker = norm(str(device.manufacturer) ?? "");
+  const model = norm(str(device.model) ?? "");
+  if (!maker || model.length < 4) return undefined;
+  return defaultCatalog.products.find((p) => {
+    const brand = norm(p.brand);
+    return !p.discontinued && (brand.includes(maker) || maker.includes(brand)) && norm(p.name).includes(model);
+  });
+}
+
 /** Turns a Home Assistant areas/devices/entities export into rooms and what was recognised in each. */
 export function importFromHa(text: string): HaImport {
   const bad = { ok: false as const, message: "That file doesn't look like a Home Assistant export. It needs a list of areas." };
@@ -107,6 +126,16 @@ export function importFromHa(text: string): HaImport {
   }
 
   const matchedDevices = new Set<string>();
+  const ownedBy = new Map<string, OwnedFound>();
+  for (const d of devices) {
+    const product = productFor(d);
+    const id = str(d.id);
+    if (!product) continue;
+    if (id) matchedDevices.add(id);
+    const hit = ownedBy.get(product.id);
+    if (hit) hit.quantity += 1;
+    else ownedBy.set(product.id, { productId: product.id, name: product.name, quantity: 1 });
+  }
   for (const e of entities) {
     const needId = needFor(e);
     if (!needId) continue;
@@ -126,7 +155,7 @@ export function importFromHa(text: string): HaImport {
     const name = str(d.name_by_user) ?? str(d.name);
     if (name && !(id && matchedDevices.has(id)) && !unmatched.includes(name)) unmatched.push(name);
   }
-  return { ok: true, rooms: [...rooms.values()], unmatched };
+  return { ok: true, rooms: [...rooms.values()], unmatched, owned: [...ownedBy.values()] };
 }
 
 /** New rooms for the plan. A name the home already has is skipped, so importing twice doesn't double up. */
@@ -146,4 +175,12 @@ export function roomsFromImport(imported: ImportedRoom[], existing: Room[]): { r
     rooms.push({ id, name: r.name, needs: [] });
   }
   return { rooms, skipped };
+}
+
+/** Marks the matched devices as owned. Importing the same file again keeps the larger count, so nothing doubles. */
+export function ownedFromImport(home: Home, owned: OwnedFound[]): Home {
+  return owned.reduce((h, o) => {
+    const have = h.owned?.products?.find((p) => p.productId === o.productId)?.quantity ?? 0;
+    return setOwnedProduct(h, o.productId, Math.max(have, o.quantity));
+  }, home);
 }
