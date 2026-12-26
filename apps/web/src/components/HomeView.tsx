@@ -79,7 +79,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
 
-  useEffect(() => save("shp.deviceOffsets", offsets), [offsets]);
+  useEffect(() => void save("shp.deviceOffsets", offsets), [offsets]);
   useEffect(() => setSelected(null), [editing]);
 
   const roomBox = new Map(layout.rooms.map((r) => [r.roomId, r]));
