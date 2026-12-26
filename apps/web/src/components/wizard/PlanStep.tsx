@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dropdown } from "../Dropdown";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
-import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, ShoppingCart, Store, Zap } from "lucide-react";
 import { defaultCatalog, meshAdvice, wifiAdvice, type Guide, type Home, type Offering, type PlanResult, type ProtocolId, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
@@ -19,6 +19,9 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { ShoppingList } from "../ShoppingList";
+import { buyLink } from "../../lib/shopping";
+import type { PriceSnapshot } from "../../lib/snapshot";
 import { OutagePanel } from "../OutagePanel";
 import { MatterPanel } from "../MatterPanel";
 import { matterLines, matterView } from "../../lib/matterCheck";
@@ -76,9 +79,11 @@ interface Props {
   bans: Bans;
   onBan: (kind: keyof Bans, value: string) => void;
   onPin: (productId: string) => void;
+  /** The store price file, or null when the site has none. */
+  snapshot: PriceSnapshot | null;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin, snapshot }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
@@ -109,9 +114,12 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={() => copyList(home, result, summary, eco, phases, skipBought ? progress : null)} className="btn-soft">
+          <button type="button" onClick={() => copyList(home, result, summary, eco, phases, skipBought ? progress : null, snapshot)} className="btn-soft">
             <Copy size={16} /> Copy list
           </button>
+          <a href="#shopping-list" className="btn-soft">
+            <ShoppingCart size={16} /> Shopping list
+          </a>
           <label className="flex items-center gap-1.5 text-sm text-muted">
             <input type="checkbox" checked={skipBought} onChange={(e) => setSkipBought(e.target.checked)} /> Leave out items I've bought
           </label>
@@ -130,7 +138,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
             <Zap size={16} /> Installer pack
           </button>
           {EXPORTS.map((x) => (
-            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, secondEcosystemId: result.secondEcosystemId, tier, fewestHubs, overrides, bans, result, summary }))} className="btn-soft">
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, secondEcosystemId: result.secondEcosystemId, tier, fewestHubs, overrides, bans, result, summary, snapshot }))} className="btn-soft">
               <Download size={16} /> {x.label}
             </button>
           ))}
@@ -138,6 +146,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       </div>
 
       {packOpen && <HandoffPack pack={handoffPack(home.name, result, summary)} onClose={() => setPackOpen(false)} />}
+
+      <ShoppingList result={result} summary={summary} snapshot={snapshot} progress={progress} phases={phases} />
 
       <PhasePanel
         result={result}
@@ -654,11 +664,14 @@ function connects(o: Offering): string {
 }
 
 /** `progress` is given when the person wants items they already bought left out. */
-function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases, progress: Progress | null) {
+function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases, progress: Progress | null, snapshot: PriceSnapshot | null) {
   const lines = [`${home.name} — smart home plan (${eco})`, ""];
   if (summary.hubs.length) {
     lines.push("Buy once:");
-    for (const h of summary.hubs) lines.push(`  - ${h.name}: ${h.owned ? "owned" : money(h.price)}`);
+    for (const h of summary.hubs) {
+      lines.push(`  - ${h.name}: ${h.owned ? "owned" : money(h.price)}`);
+      if (!h.owned) lines.push(`      ${buyLink({ id: h.hubId, name: h.name }, snapshot).url}`);
+    }
     lines.push("");
   }
   for (const r of summary.rooms) {
@@ -668,6 +681,10 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
       const p = summary.picks.get(s.id);
       const own = p && p.ownedQuantity > 0 ? (p.ownedQuantity >= s.quantity ? " (owned)" : ` (${p.ownedQuantity} owned)`) : "";
       lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${own}${p ? `: ${money(p.lineTotal)}` : ""}${p && phaseOf(phases, s.id) === "later" ? " [Later]" : ""}`);
+      if (p) {
+        const l = buyLink({ id: p.offering.productId, name: p.offering.name, datasheet: p.offering.datasheet }, snapshot);
+        lines.push(`      ${l.kind === "listing" ? "Store listing" : l.kind === "maker" ? "Maker page (not a store)" : "Search stores"}: ${l.url}`);
+      }
     }
   }
   const t = phaseTotals(result, summary, phases);
