@@ -1,5 +1,6 @@
 import type { Home } from "@shp/engine";
 import type { FloorPlan } from "./floorplan";
+import type { Bans } from "./expert";
 import type { Goal } from "./wizard";
 
 /** What undo brings back: every edit to the plan, but not which wizard step you are on. */
@@ -11,6 +12,8 @@ export interface Snapshot {
   goals: Goal[];
   overrides: Record<string, string>;
   floorPlan: FloorPlan;
+  /** Absent means none. */
+  bans?: Bans;
 }
 export interface Version {
   label: string;
@@ -40,6 +43,7 @@ export function describeChange(a: Snapshot, b: Snapshot): string {
   if (a.ecosystemId !== b.ecosystemId) return "Changed ecosystem";
   if (a.tier !== b.tier) return "Changed budget level";
   if (JSON.stringify(a.goals) !== JSON.stringify(b.goals)) return "Changed goals";
+  if (JSON.stringify(a.bans ?? null) !== JSON.stringify(b.bans ?? null)) return "Changed excluded products";
   if (JSON.stringify(a.overrides) !== JSON.stringify(b.overrides)) return "Picked a different product";
   return "Changed the floor plan";
 }

@@ -5,7 +5,7 @@ import { defaultCatalog, plan, sampleHome, sampleHomes, type Home } from "@shp/e
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
-import { applyBans, BANS_KEY, EXPERT_KEY, pinProduct, toggleBan, type Bans } from "./lib/expert";
+import { applyBans, EXPERT_KEY, NO_BANS, pinProduct, toggleBan, type Bans } from "./lib/expert";
 import { samplePlanData } from "./lib/gallery";
 import { setStatus, type Progress } from "./lib/progress";
 import { setPhase, type Phase, type Phases } from "./lib/phases";
@@ -46,9 +46,8 @@ export default function App() {
   const [phases, setPhases] = useState<Phases>(first.phases);
   const [budget, setBudget] = useState<number | null>(first.budget);
   const [expert, setExpert] = useState<boolean>(() => load(EXPERT_KEY, false));
-  const [bans, setBans] = useState<Bans>(() => load(BANS_KEY, { products: [], brands: [] }));
+  const [bans, setBans] = useState<Bans>(first.bans);
   useEffect(() => void save(EXPERT_KEY, expert), [expert]);
-  useEffect(() => void save(BANS_KEY, bans), [bans]);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
@@ -67,12 +66,12 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress }));
-  }, [home, ecosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans }));
+  }, [home, ecosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
-  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, fewestHubs, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, fewestHubs, goals, overrides, syncedPlan]);
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, fewestHubs, goals, overrides, bans, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, fewestHubs, goals, overrides, bans, syncedPlan]);
   const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
   useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
   const goTo = (h: History) => {
@@ -85,6 +84,7 @@ export default function App() {
     setFewestHubs(s.fewestHubs);
     setGoals(s.goals);
     setOverrides(s.overrides);
+    setBans(s.bans ?? NO_BANS);
     setFloorPlan(s.floorPlan);
     setRoomId((r) => (r && s.home.rooms.some((x) => x.id === r) ? r : null));
   };
@@ -105,7 +105,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const applyData = (d: PlanData) => {
-    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, bans: d.bans, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
     setTierPref(d.tier);
@@ -113,6 +113,7 @@ export default function App() {
     setGoals(d.goals);
     setStep(d.step);
     setOverrides(d.overrides);
+    setBans(d.bans);
     setFloorPlan(d.floorPlan);
     setProgress(d.progress);
     setPhases(d.phases);
@@ -121,7 +122,7 @@ export default function App() {
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress });
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -169,18 +170,19 @@ export default function App() {
     history.replaceState(null, "", location.pathname + location.search);
     decodeShare(code).then((r) => {
       if (!r.ok) return void toast.danger("Couldn't open that link", { description: r.message });
-      const before = { home, ecosystemId, tierPref, fewestHubs, overrides, step };
+      const before = { home, ecosystemId, tierPref, fewestHubs, overrides, bans, step };
       setHomeState(r.plan.home);
       setEcosystemId(r.plan.ecosystemId);
       setTierPref(r.plan.tier);
       setFewestHubs(r.plan.fewestHubs);
       setOverrides(r.plan.overrides);
+      setBans(r.plan.bans ?? NO_BANS);
       setProgress({});
       setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
-        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setStep(before.step)) },
+        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setBans(before.bans), setStep(before.step)) },
       });
     });
     // Runs once, on load.
@@ -189,11 +191,11 @@ export default function App() {
   const [shareLink, setShareLink] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    encodeShare({ home, ecosystemId, tier: tierPref, fewestHubs, overrides }).then((c) => current && setShareLink(shareUrl(c)));
+    encodeShare({ home, ecosystemId, tier: tierPref, fewestHubs, overrides, bans }).then((c) => current && setShareLink(shareUrl(c)));
     return () => {
       current = false;
     };
-  }, [home, ecosystemId, tierPref, fewestHubs, overrides]);
+  }, [home, ecosystemId, tierPref, fewestHubs, overrides, bans]);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
 
@@ -219,16 +221,17 @@ export default function App() {
   const reachable = (i: number) => STEPS.slice(0, i).every((s) => !blockerFor(s.id, home));
 
   const startOver = () => {
-    const before = { home, step, overrides, progress };
+    const before = { home, step, overrides, bans, progress };
     setHomeState(emptyHome(home.defaults.installPreference));
     setOverrides({});
+    setBans(NO_BANS);
     setProgress({});
     setPhases({});
     setBudget(null);
     setLivePrices({});
     setFloorPlan(emptyPlan());
     go("start");
-    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setProgress(before.progress), go(before.step)) } });
+    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setBans(before.bans), setProgress(before.progress), go(before.step)) } });
   };
 
   return (
