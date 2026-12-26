@@ -18,6 +18,7 @@ import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
+import { hubVariants } from "../../lib/hubVariants";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -29,6 +30,8 @@ interface Props {
   result: PlanResult;
   summary: PickSummary;
   ecosystemId: string;
+  fewestHubs: boolean;
+  onFewestHubs: (on: boolean) => void;
   livePrices: Record<string, number>;
   apiOnline: boolean;
   shareLink: string | null;
@@ -47,7 +50,7 @@ interface Props {
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const guide = guideFor(result, summary);
@@ -173,6 +176,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </ul>
         </section>
       )}
+
+      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
 
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
@@ -646,6 +651,36 @@ function PhasePanel({
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Hub-light vs Cheapest: what each costs, how many hubs it needs, and which one the plan uses. */
+function HubChoice({ home, ecosystemId, tier, fewestHubs, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; fewestHubs: boolean; onFewestHubs: (on: boolean) => void }) {
+  const v = hubVariants(home, ecosystemId, tier);
+  if (v.hubLight.hubs === 0 && v.cheapest.hubs === 0) return null;
+  const card = (title: string, on: boolean, variant: typeof v.hubLight, pick: () => void) => (
+    <button
+      type="button"
+      onClick={pick}
+      aria-pressed={on}
+      className={`touch rounded-2xl border p-3 text-left ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+    >
+      <span className="block font-medium">{title}{on ? " · in your plan" : ""}</span>
+      <span className="block text-sm text-muted">
+        {variant.hubs === 0 ? "No hubs" : `${variant.hubs} hub${variant.hubs === 1 ? "" : "s"}: ${variant.hubNames.join(", ")}`}
+      </span>
+      <span className="block font-semibold tabular-nums">{money(variant.total)}</span>
+    </button>
+  );
+  return (
+    <section className="space-y-2 print:hidden" aria-label="Fewer hubs or lower price">
+      <h2 className="text-lg font-semibold">Fewer hubs or lowest price?</h2>
+      <p className="text-sm text-muted">{v.explanation}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {card("Hub-light", fewestHubs, v.hubLight, () => onFewestHubs(true))}
+        {card(v.cheapestLabel === "Cheapest" ? "Cheapest" : "Lowest price", !fewestHubs, v.cheapest, () => onFewestHubs(false))}
+      </div>
     </section>
   );
 }

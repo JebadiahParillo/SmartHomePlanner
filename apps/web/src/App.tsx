@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
-import { plan, sampleHome, type Home } from "@shp/engine";
+import { defaultCatalog, plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
@@ -33,6 +33,8 @@ export default function App() {
   const first = useMemo(() => store.plans.find((p) => p.id === store.currentId)!.data, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [home, setHomeState] = useState<Home>(first.home);
   const [ecosystemId, setEcosystemId] = useState(first.ecosystemId);
+  // On by default: fewer hubs to buy and set up. Only lasts for this visit.
+  const [fewestHubs, setFewestHubs] = useState(true);
   const [tierPref, setTierPref] = useState(first.tier);
   const [goals, setGoals] = useState<Goal[]>(first.goals);
   const [step, setStep] = useState<StepId>(first.step);
@@ -187,11 +189,11 @@ export default function App() {
 
   const planned = useMemo(() => {
     try {
-      return { ok: plan(home, ecosystemId) } as const;
+      return { ok: plan(home, ecosystemId, defaultCatalog, { fewestHubs }) } as const;
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) } as const;
     }
-  }, [home, ecosystemId]);
+  }, [home, ecosystemId, fewestHubs]);
   const summary = useMemo(
     () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot)) : null),
     [planned, tierPref, overrides, livePrices, snapshot],
@@ -369,6 +371,11 @@ export default function App() {
                       result={planned.ok}
                       summary={summary}
                       ecosystemId={ecosystemId}
+                      fewestHubs={fewestHubs}
+                      onFewestHubs={(v) => {
+                        setFewestHubs(v);
+                        setOverrides({});
+                      }}
                       livePrices={livePrices}
                       shareLink={shareLink}
                       tier={tierPref}
