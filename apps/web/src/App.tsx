@@ -385,7 +385,7 @@ export default function App() {
               onKit={(kit) => {
                 const replace = home.rooms.length === 0 || window.confirm("Replace your current rooms with this kit?");
                 if (!replace) return;
-                setHomeState(homeFromKit(kit));
+                setHomeState(homeFromKit(kit, home.owned));
                 setGoals(kit.goals);
                 setOverrides({});
                 setProgress({});

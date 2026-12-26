@@ -67,6 +67,28 @@ export function plan(
   const needById = new Map(catalog.needs.map((n) => [n.id, n]));
   const hubById = new Map(catalog.hubs.map((h) => [h.id, h]));
   const warnings: PlanWarning[] = [];
+
+  // Owned hubs that work with this ecosystem are free to use; the rest get a plain explanation.
+  const ownedHubs: string[] = [];
+  const ownedHubs2: string[] = [];
+  for (const id of home.owned?.hubs ?? []) {
+    const hub = hubById.get(id);
+    if (!hub) continue;
+    const first = hub.worksWith.includes(eco.id);
+    const second = Boolean(eco2) && hub.worksWith.includes(eco2!.id);
+    if (first) ownedHubs.push(id);
+    if (second) ownedHubs2.push(id);
+    if (!first && !second)
+      warnings.push({
+        code: "OWNED_INCOMPATIBLE",
+        severity: "info",
+        message: `Your ${hub.name} doesn't work with ${ecoLabel}, so the plan doesn't use it.`,
+      });
+  }
+  const ownedLeft = new Map<string, number>();
+  for (const o of home.owned?.products ?? []) ownedLeft.set(o.productId, (ownedLeft.get(o.productId) ?? 0) + o.quantity);
+  const ownedTotal = new Map(ownedLeft);
+
   const working: WorkingSlot[] = [];
 
   // 1. Needs → slots → compatible candidates (install, neutral, 3-way, protocol rules).
@@ -238,13 +260,17 @@ export function plan(
   const demands: HubDemand[] = working
     .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes.some(isNative)))
     .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes) }));
-  const chosenHubs = new Set(selectHubs(demands, hubById, { fewest: options.fewestHubs }));
+  const ownedSet = new Set(ownedHubs);
+  const ownedSet2 = new Set(ownedHubs2);
+  const unserved = demands.filter((d) => !d.routes.some((r) => r.hubOptions.some((h) => ownedSet.has(h))));
+  const chosenHubs = new Set([...ownedHubs, ...selectHubs(unserved, hubById, { fewest: options.fewestHubs })]);
   const demands2: HubDemand[] = eco2
     ? working
         .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes2.some(isNative)))
         .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes2) }))
     : [];
-  const chosenHubs2 = new Set(selectHubs(demands2, hubById, { fewest: options.fewestHubs }));
+  const unserved2 = demands2.filter((d) => !d.routes.some((r) => r.hubOptions.some((h) => ownedSet2.has(h))));
+  const chosenHubs2 = new Set([...ownedHubs2, ...selectHubs(unserved2, hubById, { fewest: options.fewestHubs })]);
 
   // 3. Offerings: best route per product, then up to one per tier (filled to MAX_OFFERINGS).
   const offerings: Offering[] = [];
@@ -267,13 +293,23 @@ export function plan(
         : isNative(route2)
           ? { kind: "native" }
           : { kind: "hub", hubId: route2.hubOptions.find((h) => chosenHubs2.has(h)) ?? route2.hubOptions[0]! };
-      return { product, route, via, route2, via2, needsExtraHub: (!native && !satisfied) || (Boolean(route2) && !native2 && !satisfied2) };
+      return { product, route, via, route2, via2, needsExtraHub: (!native && !satisfied) || (Boolean(route2) && !native2 && !satisfied2), ownedQty: 0 };
     });
+    // Hand the user's owned units to the first slots that can use them.
+    for (const r of resolved) {
+      const left = ownedLeft.get(r.product.id) ?? 0;
+      r.ownedQty = Math.min(left, slot.quantity);
+      if (r.ownedQty) ownedLeft.set(r.product.id, left - r.ownedQty);
+    }
     const byPreference = [...resolved].sort(
-      (a, b) => Number(a.needsExtraHub) - Number(b.needsExtraHub) || a.product.price.amount - b.product.price.amount,
+      (a, b) =>
+        Number(a.needsExtraHub) - Number(b.needsExtraHub) ||
+        Number(b.ownedQty > 0) - Number(a.ownedQty > 0) ||
+        a.product.price.amount - b.product.price.amount,
     );
 
     const picked: typeof resolved = [];
+    for (const r of byPreference) if (r.ownedQty > 0 && picked.length < MAX_OFFERINGS) picked.push(r);
     for (const tier of TIER_ORDER) {
       const best = byPreference.find((r) => r.product.tier === tier);
       if (best) picked.push(best);
@@ -308,7 +344,7 @@ export function plan(
         installType: r.product.installType,
         power: r.product.power,
         unitPrice: r.product.price.amount,
-        lineTotal: round(r.product.price.amount * slot.quantity),
+        lineTotal: round(r.product.price.amount * (slot.quantity - r.ownedQty)),
         priceIsExample: r.product.price.isExample,
         protocolUsed: r.route.protocol,
         via: r.via,
@@ -322,6 +358,7 @@ export function plan(
         link: r.product.link,
         datasheet: r.product.datasheet,
         lastVerified: r.product.lastVerified,
+        ownedQuantity: r.ownedQty,
       });
       if (isRec && r.via.kind === "hub") {
         const entry = hubSlots.get(r.via.hubId) ?? { slotIds: [], protocols: new Set<string>() };
@@ -360,6 +397,7 @@ export function plan(
         const use = uses.get(id)!;
         const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
         const count = `${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}`;
+        const owned = (forEco === eco ? ownedSet : ownedSet2).has(id);
         // A recommended speaker or display that is this very hub is bought once, in its own line.
         const supplier = working.find((w) => offerings.some((o) => o.slotId === w.slot.id && o.recommended && o.actsAsHub === id));
         const supplierOffer = supplier && offerings.find((o) => o.slotId === supplier.slot.id && o.recommended)!;
@@ -368,13 +406,16 @@ export function plan(
           name: hub.name,
           kind: hub.kind,
           forEcosystemId: forEco.id,
-          reason: supplier
+          reason: owned
+            ? `Uses your ${hub.name} to connect ${protos} devices to ${forEco.name} (${count}).`
+            : supplier
             ? `Connects ${protos} devices to ${forEco.name} (${count}). Your ${supplier.slot.roomName} ${supplierOffer!.name} is this hub, so it is counted once, in that room, not bought again.`
             : `Connects ${protos} devices to ${forEco.name} (${count}).`,
           forSlotIds: use.slotIds,
           includedInSlotId: supplier?.slot.id ?? null,
-          price: supplier ? 0 : hub.price.amount,
-          priceIsExample: hub.price.isExample,
+          price: supplier || owned ? 0 : hub.price.amount,
+          owned,
+          priceIsExample: supplier || owned ? false : hub.price.isExample,
         };
       });
   const requiredHubs: RequiredHub[] = buildHubs(chosenHubs, hubSlots, eco);
@@ -384,6 +425,30 @@ export function plan(
       // One box that serves both ecosystems is bought once.
       if (same) same.forSlotIds = [...new Set([...same.forSlotIds, ...h.forSlotIds])];
       else requiredHubs.push(h);
+    }
+  }
+
+  // Owned devices the plan could not use: say why.
+  for (const [id, total] of ownedTotal) {
+    const product = catalog.products.find((p) => p.id === id);
+    if (!product) continue;
+    const used = total - (ownedLeft.get(id) ?? 0);
+    if (used === total) continue;
+    if (routesFor(product, eco, catalog).length === 0) {
+      warnings.push({
+        code: "OWNED_INCOMPATIBLE",
+        severity: "info",
+        message: `Your ${product.name} doesn't work with ${eco.name}, so the plan doesn't use it.`,
+      });
+    } else {
+      warnings.push({
+        code: "OWNED_UNUSED",
+        severity: "info",
+        message:
+          used === 0
+            ? `Your ${product.name} isn't needed for anything in this plan.`
+            : `You have ${total} × ${product.name} but the plan only needs ${used}.`,
+      });
     }
   }
 
@@ -402,6 +467,8 @@ export function plan(
   const hubsTotal = round(requiredHubs.reduce((s, h) => s + h.price, 0));
   const sum = (k: "low" | "high" | "recommended") => round(rooms.reduce((s, r) => s + r[k], 0) + hubsTotal);
 
+  const slotQty = (id: string) => working.find((w) => w.slot.id === id)!.slot.quantity;
+
   return {
     ecosystemId: eco.id,
     region,
@@ -409,11 +476,12 @@ export function plan(
     slots: working.map((w) => w.slot),
     offerings,
     requiredHubs,
+    ownedHubs,
     warnings,
     totals: {
       currency: "USD",
       priceIsExample:
-        offerings.some((o) => o.priceIsExample) || requiredHubs.some((h) => h.priceIsExample),
+        offerings.some((o) => o.priceIsExample && o.ownedQuantity < slotQty(o.slotId)) || requiredHubs.some((h) => h.priceIsExample),
       rooms,
       hubs: hubsTotal,
       home: { low: sum("low"), high: sum("high"), recommended: sum("recommended") },
