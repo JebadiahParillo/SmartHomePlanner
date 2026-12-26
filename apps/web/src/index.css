@@ -170,4 +170,6 @@ html.theme-switching *::after {
   .app-glow { background: none; }
   .title-block { border-color: #000; }
   details > :not(summary) { display: block; }
+  body.print-pack > #root { display: none; }
+  body.print-pack .handoff-overlay { position: static; overflow: visible; padding: 0; }
 }

@@ -18,6 +18,8 @@ import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
+import { HandoffPack } from "../HandoffPack";
+import { handoffPack } from "../../lib/handoff";
 import { hubVariants } from "../../lib/hubVariants";
 import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
@@ -54,6 +56,7 @@ interface Props {
 export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
+  const [packOpen, setPackOpen] = useState(false);
   const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
@@ -96,6 +99,9 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
           <button type="button" onClick={() => window.print()} className="btn-soft">
             <Printer size={16} /> Print
           </button>
+          <button type="button" onClick={() => setPackOpen(true)} className="btn-soft">
+            <Zap size={16} /> Installer pack
+          </button>
           {EXPORTS.map((x) => (
             <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, fewestHubs, overrides, result, summary }))} className="btn-soft">
               <Download size={16} /> {x.label}
@@ -103,6 +109,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
           ))}
         </div>
       </div>
+
+      {packOpen && <HandoffPack pack={handoffPack(home.name, result, summary)} onClose={() => setPackOpen(false)} />}
 
       <PhasePanel
         result={result}
