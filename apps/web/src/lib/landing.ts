@@ -24,13 +24,13 @@ export function exampleSummary() {
 
 export const WHAT_YOU_GET = [
   { title: "Tell us about your home", body: "Pick your rooms and what you want to do, like lights, cameras or leak alerts." },
-  { title: "Get a shopping list that works together", body: "Every device is matched to the phone app or voice assistant you already use." },
+  { title: "Get a shopping list that works together", body: "Devices are matched by wireless standard to the app or voice assistant you pick." },
   { title: "See it in your home", body: "A floor-plan view shows where each device goes, plus a short setup guide." },
 ];
 
 export const TRUST_POINTS = [
   { title: "No account", body: "Nothing to sign up for. Your plan is saved in this browser, and a share link lets you send it to someone." },
-  { title: "Compatibility is checked", body: "Devices are matched on the wireless standards and apps they support. Some product details are still being confirmed, and we mark those." },
+  { title: "Matched on wireless standards", body: "Devices are matched by the standards they use, like Wi-Fi, Zigbee, Z-Wave and Matter. That is not a guarantee: many product details, including Alexa and SmartThings support, are not yet confirmed against the maker's datasheet, so check the maker's page before you buy." },
   { title: "Prices are labelled", body: "Prices are examples unless a line says otherwise. Check the store before you buy." },
 ];
 

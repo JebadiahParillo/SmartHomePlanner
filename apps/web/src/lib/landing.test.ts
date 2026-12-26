@@ -28,6 +28,8 @@ describe("landing copy", () => {
     expect(TRUST_POINTS).toHaveLength(3);
     const all = JSON.stringify([TRUST_POINTS, FAQ, WHAT_YOU_GET]).toLowerCase();
     expect(all).not.toMatch(/live price|real-time|guaranteed|100% compatible/);
+    expect(all).not.toMatch(/compatibility is checked|verified|every device is matched/);
+    expect(all).toContain("not yet confirmed");
     expect(all).toContain("example");
     expect(all).toContain("electrician");
   });
