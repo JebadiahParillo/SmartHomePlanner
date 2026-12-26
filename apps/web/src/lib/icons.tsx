@@ -1,7 +1,13 @@
 import {
   Activity,
   BellRing,
+  Blinds,
   Cctv,
+  Droplets,
+  Fan,
+  Flame,
+  Warehouse,
+  Zap,
   Webcam,
   DoorOpen,
   Lamp,
@@ -24,6 +30,12 @@ export const needIcon: Record<string, LucideIcon> = {
   "indoor-camera": Webcam,
   "outdoor-camera": Cctv,
   "video-doorbell": BellRing,
+  "leak-detection": Droplets,
+  "smoke-co-alarm": Flame,
+  "smart-blinds": Blinds,
+  "garage-door": Warehouse,
+  "ceiling-fan": Fan,
+  "energy-monitoring": Zap,
 };
 
 export const iconForNeed = (id: string): LucideIcon => needIcon[id] ?? Lamp;
