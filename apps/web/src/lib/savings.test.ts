@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { plan, sampleHome } from "@shp/engine";
 import { choosePicks } from "./picks";
-import { eligiblePrograms, finderUrl, isZip, netOfRebates, PROGRAMS } from "./savings";
+import { eligiblePrograms, finderUrl, isZip, netOfRebates, PROGRAMS, ZIP_NOTE } from "./savings";
+import { PRIVACY_PAGE } from "./privacy";
 
 const build = (eco = "apple-home") => {
   const result = plan(sampleHome, eco);
@@ -86,5 +87,18 @@ describe("ENERGY STAR link", () => {
     expect(finderUrl(p, "94105")).toBe("https://www.energystar.gov/rebate-finder?zip_code_filter=94105");
     expect(p.classes).toContain("thermostat");
     expect(p.checked).toBe("2026-12-26");
+  });
+});
+
+describe("ZIP privacy wording", () => {
+  it("says plainly that opening the ENERGY STAR link sends it the ZIP", () => {
+    expect(ZIP_NOTE).toMatch(/energy star/i);
+    expect(ZIP_NOTE).toMatch(/receives|gets|sees/i);
+    expect(ZIP_NOTE).toMatch(/link/i);
+  });
+  it("the privacy page makes the same point", () => {
+    const text = JSON.stringify(PRIVACY_PAGE);
+    expect(text).toMatch(/ZIP/);
+    expect(text).toMatch(/ENERGY STAR/);
   });
 });
