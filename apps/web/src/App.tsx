@@ -7,6 +7,7 @@ import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/sna
 import { choosePicks } from "./lib/picks";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
+import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
 import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
@@ -45,6 +46,36 @@ export default function App() {
     fetchSupplierStatus().then(setSuppliers);
     fetchPriceSnapshot().then(setSnapshot);
   }, []);
+
+  // Opening a share link replaces what's on this screen; Undo puts it back.
+  useEffect(() => {
+    const code = codeFromHash(location.hash);
+    if (code === null) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    decodeShare(code).then((r) => {
+      if (!r.ok) return void toast.danger("Couldn't open that link", { description: r.message });
+      const before = { home, ecosystemId, tierPref, overrides, step };
+      setHomeState(r.plan.home);
+      setEcosystemId(r.plan.ecosystemId);
+      setTierPref(r.plan.tier);
+      setOverrides(r.plan.overrides);
+      setFloorPlan(emptyPlan());
+      setStep("plan");
+      toast.success("Shared plan opened", {
+        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setOverrides(before.overrides), setStep(before.step)) },
+      });
+    });
+    // Runs once, on load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    encodeShare({ home, ecosystemId, tier: tierPref, overrides }).then((c) => current && setShareLink(shareUrl(c)));
+    return () => {
+      current = false;
+    };
+  }, [home, ecosystemId, tierPref, overrides]);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
 
@@ -187,6 +218,7 @@ export default function App() {
                       summary={summary}
                       ecosystemId={ecosystemId}
                       livePrices={livePrices}
+                      shareLink={shareLink}
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
