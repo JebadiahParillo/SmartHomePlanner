@@ -7,7 +7,8 @@ export function securityFor(result: PlanResult, summary: PickSummary): SecurityP
     const pick = summary.picks.get(s.id);
     return pick ? [{ slotId: s.id, roomName: s.roomName, productId: pick.offering.productId, quantity: s.quantity }] : [];
   });
-  return securityPlan(rows, defaultCatalog);
+  const unfilled = (["siren", "keypad"] as const).filter((k) => result.slots.some((s) => s.needId === `alarm-${k}` && !summary.picks.has(s.id)));
+  return securityPlan(rows, defaultCatalog, undefined, { unfilled });
 }
 
 const SUPPORT = { yes: "works with it", no: "does not work with it", "not checked": "not checked" } as const;

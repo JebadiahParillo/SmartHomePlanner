@@ -44,3 +44,12 @@ describe("security section", () => {
     expect(homeFromKit(k).rooms.flatMap((r) => r.needs.map((n) => n.needId))).not.toContain("alarm-siren");
   });
 });
+
+describe("security section in an app that can't use Z-Wave", () => {
+  it("says the requested keypad and siren could not be filled", () => {
+    const r = plan(home, "apple-home");
+    const s = securityFor(r, choosePicks(r, 1, {}, {}))!;
+    expect(s.gaps.join(" ")).toMatch(/asked for a siren, but nothing/);
+    expect(s.gaps.join(" ")).toMatch(/asked for a keypad, but nothing/);
+  });
+});

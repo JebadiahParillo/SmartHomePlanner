@@ -79,3 +79,12 @@ describe("securityPlan", () => {
     expect(securityPlan([row("cam")], cat, rules)!.monitoring[0]!.cameras[0]!.support).toBe("not checked");
   });
 });
+
+describe("securityPlan when the app can't use a requested part", () => {
+  it("says the part could not be filled instead of saying it is missing", () => {
+    const s = securityPlan([row("door")], cat, { monitoringPlans: [], pairings: [] }, { unfilled: ["siren", "keypad"] })!;
+    expect(s.gaps.join(" ")).not.toMatch(/^No siren|No keypad/);
+    expect(s.gaps.join(" ")).toMatch(/asked for a siren.*nothing.*works with your app/i);
+    expect(s.gaps.join(" ")).toMatch(/asked for a keypad/i);
+  });
+});
