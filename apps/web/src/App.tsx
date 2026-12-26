@@ -240,34 +240,35 @@ export default function App() {
     toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setBans(before.bans), setProgress(before.progress), go(before.step)) } });
   };
 
+  const compact = step === "plan" && !welcome; // give the map the screen
   return (
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
       <a href="#main" className="skip-link">{t("skip.main")}</a>
-      <div className={`mx-auto px-4 py-5 sm:px-6 ${step === "plan" ? "max-w-7xl" : "max-w-5xl"}`}>
-        <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
-          <span className="btn-glow flex size-10 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
+      <div className={`mx-auto px-4 sm:px-6 ${compact ? "py-3" : "py-5"} ${step === "plan" ? "max-w-7xl" : "max-w-5xl"}`}>
+        <header className={`flex flex-wrap items-center ${compact ? "mb-2 gap-1.5" : "mb-4 gap-3 sm:mb-6"}`}>
+          <span className={`btn-glow size-10 shrink-0 items-center justify-center rounded-xl ${compact ? "hidden" : "flex"}`} aria-hidden="true">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
-            <p className="label-mono hidden text-muted sm:block">{t("app.sheet")}</p>
+            <p className={`label-mono hidden text-muted ${compact ? "" : "sm:block"}`}>{t("app.sheet")}</p>
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">
               <button type="button" onClick={() => setWelcome(true)} className="text-left">{t("app.name")}</button>
             </h1>
-            <p className="hidden text-sm text-muted sm:block">{t("app.tagline")}</p>
+            <p className={`hidden text-sm text-muted ${compact ? "" : "sm:block"}`}>{t("app.tagline")}</p>
           </div>
           {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
           {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
           {!welcome && (
             <button type="button" onClick={startOver} aria-label={t("header.startOver")} className="btn-soft touch print:hidden">
-              <RotateCcw size={14} /> <span className="hidden sm:inline">{t("header.startOver")}</span>
+              <RotateCcw size={14} /> <span className={`hidden ${compact ? "" : "sm:inline"}`}>{t("header.startOver")}</span>
             </button>
           )}
           <button type="button" onClick={() => setShowGlossary((g) => !g)} aria-expanded={showGlossary} aria-label={t("header.glossary")} className="btn-soft touch print:hidden">
-            <BookOpen size={14} /> <span className="hidden sm:inline">{t("header.glossary")}</span>
+            <BookOpen size={14} /> <span className={`hidden ${compact ? "" : "sm:inline"}`}>{t("header.glossary")}</span>
           </button>
           <button type="button" onClick={() => setShowPrivacy((g) => !g)} aria-expanded={showPrivacy} aria-label={t("header.privacy")} className="btn-soft touch print:hidden">
-            <ShieldCheck size={14} /> <span className="hidden sm:inline">{t("header.privacy")}</span>
+            <ShieldCheck size={14} /> <span className={`hidden ${compact ? "" : "sm:inline"}`}>{t("header.privacy")}</span>
           </button>
           <LanguagePicker />
           <span className="print:hidden">
@@ -323,7 +324,7 @@ export default function App() {
           </main>
         ) : (
         <>
-        <nav aria-label={t("nav.steps")} className="mb-6 print:hidden sm:mb-8">
+        <nav aria-label={t("nav.steps")} className={`print:hidden ${compact ? "mb-3" : "mb-6 sm:mb-8"}`}>
           <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
             {t("step.marker", { n: idx + 1, total: STEPS.length, name: t(`step.${step}`) })}
           </p>
@@ -401,7 +402,7 @@ export default function App() {
             ) : (
               summary && (
                 <div className="space-y-4">
-                  <h2 className="text-xl font-semibold print:hidden">{t("plan.title")}</h2>
+                  <h2 className="sr-only">{t("plan.title")}</h2>
                   <div className="print:hidden" data-testid="plan-map">
                     <HomeView
                       home={home}
