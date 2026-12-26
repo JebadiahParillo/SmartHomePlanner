@@ -11,7 +11,7 @@ const MESH: MeshProtocol[] = ["zigbee", "thread", "zwave"];
  * One number a mesh estimate rests on. `spec` means a standard or maker document states it (and `source` says where);
  * `rule-of-thumb` means it is an approximation. A `source` with no `checked` date is shown as not yet checked.
  */
-const Fact = z.object({
+export const Fact = z.object({
   value: z.number().positive(),
   basis: z.enum(["spec", "rule-of-thumb"]),
   source: z.string().url().nullable(),

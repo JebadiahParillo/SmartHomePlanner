@@ -21,4 +21,6 @@ export type { Routine, RoutineDevice } from "./routines";
 export { toolsAndSupplies } from "./tools";
 export type { ToolItem, ToolsAndSupplies } from "./tools";
 export { meshAdvice, meshRules, parseMeshRules, MESH_DISCLAIMER } from "./mesh";
+export { wifiAdvice, wifiRules, parseWifiRules, WIFI_DISCLAIMER } from "./wifi";
+export type { WifiAdvice, WifiLevel, WifiRules } from "./wifi";
 export type { MeshAdvice, MeshFact, MeshOptions, MeshProtocol, MeshRules, ProtocolMesh, RepeaterItem } from "./mesh";
