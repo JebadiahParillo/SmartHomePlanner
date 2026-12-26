@@ -6,8 +6,8 @@ import type { FetchLike } from "../src/types";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const plug = { id: "tapo-p125m", brand: "TP-Link", name: "TP-Link Tapo P125M Matter Mini Plug" };
-const bulb = { id: "wiz-a19", brand: "WiZ", name: "WiZ Tunable White A19" };
+const plug = { id: "tapo-p125m", brand: "TP-Link", name: "TP-Link Tapo P125M Matter Mini Plug", datasheet: "https://example.com/p125m" };
+const bulb = { id: "wiz-a19", brand: "WiZ", name: "WiZ Tunable White A19", datasheet: "https://example.com/a19" };
 const old = { id: "old-thing", brand: "Acme", name: "Acme Old Plug", discontinued: true };
 const now = new Date("2026-12-24T12:00:00Z");
 
@@ -43,6 +43,19 @@ describe("buildPriceSnapshot", () => {
     expect(calls).toHaveLength(1);
     expect(snap.prices).toEqual({});
     expect(snap.failed).toEqual([plug.id]);
+  });
+
+  it("does not spend a search on products whose specs are not checked yet", async () => {
+    const calls: string[] = [];
+    const fetchImpl: FetchLike = async (url) => {
+      calls.push(url);
+      return json({ shopping_results: [] });
+    };
+    const checked = { ...plug, datasheet: "https://example.com/spec" };
+    const unchecked = { ...bulb, datasheet: null };
+    await buildPriceSnapshot([checked, unchecked], { SERPAPI_KEY: "k" }, fetchImpl, now);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("Tapo");
   });
 
   it("refuses to run without a SerpApi key", async () => {
