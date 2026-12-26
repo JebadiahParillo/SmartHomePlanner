@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Dropdown } from "./Dropdown";
 import type { CameraQuality, PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { QUALITIES, cameraAlternatives, cameraPlan, recordingLabel } from "../lib/cameraText";
@@ -27,11 +28,7 @@ export function CameraStorage({ result, summary, onPick }: { result: PlanResult;
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-2">
           Video quality
-          <select value={quality} onChange={(e) => setQuality(e.target.value as CameraQuality)} className="rounded-[var(--radius)] border border-border bg-background px-2 py-1">
-            {QUALITIES.map((q) => (
-              <option key={q.id} value={q.id}>{q.label}</option>
-            ))}
-          </select>
+          <Dropdown value={quality} onChange={(v) => setQuality(v as CameraQuality)} options={QUALITIES.map((q) => ({ value: q.id, label: q.label }))} className="!w-auto" />
         </label>
         <label className="flex items-center gap-2">
           Your upload speed (Mbps, optional)
