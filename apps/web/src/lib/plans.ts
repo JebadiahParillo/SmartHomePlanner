@@ -1,5 +1,6 @@
 import type { Home } from "@shp/engine";
 import { emptyPlan, type FloorPlan } from "./floorplan";
+import type { Progress } from "./progress";
 import type { Phases } from "./phases";
 import { emptyHome, type Goal, type StepId } from "./wizard";
 
@@ -12,6 +13,8 @@ export interface PlanData {
   step: StepId;
   overrides: Record<string, string>;
   floorPlan: FloorPlan;
+  /** Bought / installed / paired, per item. Not part of undo: it tracks the real world. */
+  progress: Progress;
   /** Slots marked "Later"; the rest are Start now. */
   phases: Phases;
   /** Optional cap for Start now, in dollars. */
@@ -38,6 +41,7 @@ export const newPlanData = (): PlanData => ({
   step: "start",
   overrides: {},
   floorPlan: emptyPlan(),
+  progress: {},
   phases: {},
   budget: null,
 });
@@ -76,6 +80,7 @@ export function startStore(read: (key: string) => unknown): PlansStore {
     step: pick("shp.step", d.step),
     overrides: {},
     floorPlan: pick("shp.floorplan", d.floorPlan),
+    progress: {},
     phases: {},
     budget: null,
   };

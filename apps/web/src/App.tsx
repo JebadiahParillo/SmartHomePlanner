@@ -5,6 +5,7 @@ import { plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { setStatus, type Progress } from "./lib/progress";
 import { setPhase, type Phase, type Phases } from "./lib/phases";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
@@ -36,6 +37,7 @@ export default function App() {
   const [step, setStep] = useState<StepId>(first.step);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string>>(first.overrides);
+  const [progress, setProgress] = useState<Progress>(first.progress);
   const [phases, setPhases] = useState<Phases>(first.phases);
   const [budget, setBudget] = useState<number | null>(first.budget);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
@@ -54,8 +56,8 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget }));
-  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress }));
+  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget, progress]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
@@ -99,13 +101,14 @@ export default function App() {
     setStep(d.step);
     setOverrides(d.overrides);
     setFloorPlan(d.floorPlan);
+    setProgress(d.progress);
     setPhases(d.phases);
     setBudget(d.budget);
     setLivePrices({});
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget });
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -158,6 +161,7 @@ export default function App() {
       setEcosystemId(r.plan.ecosystemId);
       setTierPref(r.plan.tier);
       setOverrides(r.plan.overrides);
+      setProgress({});
       setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
@@ -201,15 +205,16 @@ export default function App() {
   const reachable = (i: number) => STEPS.slice(0, i).every((s) => !blockerFor(s.id, home));
 
   const startOver = () => {
-    const before = { home, step, overrides };
+    const before = { home, step, overrides, progress };
     setHomeState(emptyHome(home.defaults.installPreference));
     setOverrides({});
+    setProgress({});
     setPhases({});
     setBudget(null);
     setLivePrices({});
     setFloorPlan(emptyPlan());
     go("start");
-    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), go(before.step)) } });
+    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setProgress(before.progress), go(before.step)) } });
   };
 
   return (
@@ -321,6 +326,7 @@ export default function App() {
                 setHomeState(homeFromKit(kit));
                 setGoals(kit.goals);
                 setOverrides({});
+                setProgress({});
                 go("plan");
                 toast.success(`${kit.title} loaded`, { description: "Change anything with the Edit links or the steps above." });
               }}
@@ -356,6 +362,8 @@ export default function App() {
                       shareLink={shareLink}
                       tier={tierPref}
                       overrides={overrides}
+                      progress={progress}
+                      onProgress={(slotId, st) => setProgress((p) => setStatus(p, slotId, st))}
                       phases={phases}
                       budget={budget}
                       prices={{ ...storePriceMap(snapshot), ...livePrices }}
@@ -399,6 +407,7 @@ export default function App() {
                 onClick={() => {
                   setHomeState(sampleHome);
                   setOverrides({});
+                  setProgress({});
                   go("plan");
                 }}
               >

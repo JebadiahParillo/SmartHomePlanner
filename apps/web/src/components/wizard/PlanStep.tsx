@@ -8,6 +8,7 @@ import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
 import { guideFor, guideLines } from "../../lib/guideText";
+import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
 import { csvList, haStarter, planJson, type ExportInput } from "../../lib/exports";
 import { LivePriceDrawer } from "../PriceDrawer";
@@ -31,6 +32,8 @@ interface Props {
   shareLink: string | null;
   tier: number;
   overrides: Record<string, string>;
+  progress: Progress;
+  onProgress: (slotId: string, status: Status) => void;
   phases: Phases;
   budget: number | null;
   /** productId → unit price in use (store or typed in), for budget suggestions. */
@@ -42,8 +45,10 @@ interface Props {
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
+  const [skipBought, setSkipBought] = useState(false);
+  const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
@@ -66,9 +71,12 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={() => copyList(home, result, summary, eco, phases)} className="btn-soft">
+          <button type="button" onClick={() => copyList(home, result, summary, eco, phases, skipBought ? progress : null)} className="btn-soft">
             <Copy size={16} /> Copy list
           </button>
+          <label className="flex items-center gap-1.5 text-sm text-muted">
+            <input type="checkbox" checked={skipBought} onChange={(e) => setSkipBought(e.target.checked)} /> Leave out items I've bought
+          </label>
           <button
             type="button"
             disabled={!shareLink}
@@ -171,6 +179,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
               <button type="button" onClick={() => onEdit("devices", room.roomId)} className="flex items-center gap-1 text-sm text-accent hover:underline print:hidden">
                 <Pencil size={12} /> Edit
               </button>
+              {slots.length > 0 && <RoomProgress slots={slots} progress={progress} />}
               {slots.some((s) => summary.picks.has(s.id)) && (
                 <button
                   type="button"
@@ -201,6 +210,9 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                   onPhase={(p) => onPhase([slot.id], p)}
                   onPrices={setPriceFor}
                   apiOnline={apiOnline}
+                  status={statusOf(progress, slot.id)}
+                  onStatus={(st) => onProgress(slot.id, st)}
+                  test={testLine(guide, slot.id)}
                 />
               ))}
             </ul>
@@ -251,6 +263,9 @@ function LineItem({
   onPhase,
   onPrices,
   apiOnline,
+  status,
+  onStatus,
+  test,
 }: {
   slot: Slot;
   offers: Offering[];
@@ -263,6 +278,9 @@ function LineItem({
   onPhase: (p: Phase) => void;
   onPrices: (o: Offering) => void;
   apiOnline: boolean;
+  status: Status;
+  onStatus: (s: Status) => void;
+  test: string | null;
 }) {
   const Icon = iconForNeed(slot.needId);
   const pick = summary.picks.get(slot.id);
@@ -316,6 +334,24 @@ function LineItem({
           )}
         </div>
       </div>
+
+      {pick && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-3 sm:px-4 print:hidden">
+          <select
+            aria-label={`Progress for ${title}`}
+            value={status}
+            onChange={(e) => onStatus(e.target.value as Status)}
+            className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
+          >
+            {STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          {status !== "to-buy" && test && <span className="text-xs text-muted">Test it: {test}</span>}
+        </div>
+      )}
 
       <AnimatePresence initial={false}>
         {open && (
@@ -397,6 +433,15 @@ function LineItem({
   );
 }
 
+function RoomProgress({ slots, progress }: { slots: Slot[]; progress: Progress }) {
+  const r = roomProgress(slots, progress);
+  return (
+    <span className="text-xs text-muted print:hidden" aria-label="Room progress">
+      {r.bought} of {r.total} bought · {r.installed} installed · {r.paired} paired
+    </span>
+  );
+}
+
 function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
   const guide = guideFor(result, summary);
   if (!guide.devices.length) return null;
@@ -461,7 +506,8 @@ function connects(o: Offering): string {
   return o.via.kind === "hub" ? `works through ${shortHub(o.via.hubId)}` : "connects directly, no hub";
 }
 
-function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases) {
+/** `progress` is given when the person wants items they already bought left out. */
+function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases, progress: Progress | null) {
   const lines = [`${home.name} — smart home plan (${eco})`, ""];
   if (summary.hubs.length) {
     lines.push("Buy once:");
@@ -470,14 +516,18 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
   }
   for (const r of summary.rooms) {
     lines.push(`${r.roomName}:`);
-    for (const s of result.slots.filter((x) => x.roomId === r.roomId)) {
+    const mine = result.slots.filter((x) => x.roomId === r.roomId);
+    for (const s of progress ? stillToBuy(mine, progress) : mine) {
       const p = summary.picks.get(s.id);
       lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${p ? `: ${money(p.lineTotal)}` : ""}${p && phaseOf(phases, s.id) === "later" ? " [Later]" : ""}`);
     }
   }
   const t = phaseTotals(result, summary, phases);
-  if (t.later > 0) lines.push("", `Start now: ${money(t.now)} (hubs included). Later: ${money(t.later)}.`);
-  lines.push("", `Total: ${money(summary.total)} (example prices; permanent electrical work may require a licensed electrician)`);
+  if (t.later > 0 && !progress) lines.push("", `Start now: ${money(t.now)} (hubs included). Later: ${money(t.later)}.`);
+  const total = progress
+    ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
+    : summary.total;
+  lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
   lines.push("", ...guideLines(guideFor(result, summary)));
   const text = lines.join("\n");
   navigator.clipboard
