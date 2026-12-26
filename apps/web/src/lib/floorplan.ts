@@ -32,8 +32,22 @@ export interface Opening {
   len: number;
 }
 
+/** An uploaded floor-plan picture drawn under the rooms (kept as a small data URL so it saves with the plan). */
+export interface Background {
+  href: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  opacity: number;
+}
+
 export interface FloorPlan {
   rooms: Record<string, Rect>;
+  /** Optional picture to trace over. */
+  background?: Background;
+  /** Where the user dragged each hub; hubs without an entry get an automatic spot. */
+  hubPos?: Record<string, { x: number; y: number }>;
   openings: Opening[];
   /** Rooms that already got their default door/window, so deleting them doesn't bring them back. */
   seeded: string[];
@@ -212,6 +226,7 @@ export function syncPlan(plan: FloorPlan, rooms: Array<{ id: string; name: strin
   }
 
   return {
+    ...plan,
     rooms: nextRooms,
     openings,
     seeded: [...new Set([...plan.seeded.filter((id) => ids.has(id)), ...rooms.map((r) => r.id)])],
@@ -249,4 +264,19 @@ export function bounds(rects: Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
   const y = Math.min(...rects.map((r) => r.y));
   return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
+}
+
+/** Size an uploaded picture to the house width (or a default), keeping its shape. */
+export function fitBackground(img: { w: number; h: number }, house: Rect): Omit<Background, "href"> {
+  const w = house.w > 0 ? house.w : ROOM_W * 2;
+  return { x: house.x, y: house.y, w, h: Math.round((w * img.h) / img.w), opacity: 0.5 };
+}
+
+/** Rough indoor radio range per protocol, in feet. Real range depends on walls, materials and interference. */
+const RANGE_FT: Record<string, number> = { zigbee: 30, thread: 30, zwave: 50 };
+export const RANGE_NOTE = "Approximate open-room range. Walls, floors and metal shorten it; mains-powered devices extend a Thread or Zigbee mesh.";
+
+export function hubRange(protocol: string): { feet: number } | null {
+  const feet = RANGE_FT[protocol];
+  return feet ? { feet } : null;
 }

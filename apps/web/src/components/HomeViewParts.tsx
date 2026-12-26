@@ -72,7 +72,7 @@ export function Legend({ devices, hubs }: { devices: DeviceNode[]; hubs: number 
         </div>
         <p className="pt-2 text-xs text-muted">
           <Camera size={12} className="mr-1 inline" />
-          Shaded wedges show camera views and motion zones. Dashed lines show which hub each device uses.
+          Shaded wedges show camera views and motion zones. Dashed lines show which hub each device uses. The faint circle around a Thread, Zigbee or Z-Wave hub is its approximate range (drag the hub to try other spots); walls and floors shorten it.
         </p>
       </Card.Content>
     </Card>
