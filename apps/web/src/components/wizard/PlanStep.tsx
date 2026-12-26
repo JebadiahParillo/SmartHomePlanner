@@ -8,6 +8,7 @@ import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
 import { PAIRING_NOTE, pairingChecklist, pairingLines, protocolLabel } from "../../lib/pairing";
+import { discontinuedPicks } from "../../lib/swaps";
 import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
@@ -23,6 +24,8 @@ import { HandoffPack } from "../HandoffPack";
 import { handoffPack } from "../../lib/handoff";
 import { hubVariants } from "../../lib/hubVariants";
 import { EcosystemCompare } from "../EcosystemCompare";
+import { ExpertPanel } from "../ExpertPanel";
+import type { Bans } from "../../lib/expert";
 import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
@@ -54,15 +57,21 @@ interface Props {
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
+  expert: boolean;
+  onExpert: (on: boolean) => void;
+  bans: Bans;
+  onBan: (kind: keyof Bans, value: string) => void;
+  onPin: (productId: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
   const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
+  const discontinued = discontinuedPicks(overrides, ecosystemId);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
   const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
@@ -135,6 +144,25 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
         </label>
       )}
 
+      {discontinued.length > 0 && (
+        <section aria-label="Discontinued picks" className="space-y-2">
+          {discontinued.map((d) => (
+            <div key={d.slotId} className="margin-note p-4">
+              <span className="label-mono block text-danger">Note</span>
+              <p className="font-medium">{d.oldName} is discontinued, so the planner no longer offers it.</p>
+              <p className="text-sm text-muted">
+                {d.swapName ? `Closest swap: ${d.swapName}. ${d.why}` : d.why} This list has no stock information, so check the store before you buy.
+              </p>
+              {d.swapId && (
+                <button type="button" className="btn-soft mt-2" onClick={() => onPick(d.slotId, d.swapId!)}>
+                  Use {d.swapName} instead
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
       {notes.length > 0 && (
         <section aria-label="Before you buy" className="space-y-2">
           {notes.map((n) => (
@@ -190,6 +218,11 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       )}
 
       <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
+
+      <label className="flex items-center gap-2 text-sm text-muted print:hidden">
+        <input type="checkbox" checked={expert} onChange={(e) => onExpert(e.target.checked)} /> Expert mode: table view, radios, hubs, pin and exclude
+      </label>
+      {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
 
       <EcosystemCompare home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
