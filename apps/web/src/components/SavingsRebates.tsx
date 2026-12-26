@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { PiggyBank } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { load, save } from "../lib/storage";
@@ -11,7 +12,6 @@ const ENTERED_KEY = "shp.rebates-entered";
 
 /** Where rebates might be, and a net-of-rebate line that only counts amounts the person typed in from the program's own page. */
 export function SavingsRebates({ result, summary }: { result: PlanResult; summary: PickSummary }) {
-  const [open, setOpen] = useState(false);
   const [zip, setZip] = useState(() => load<string>(ZIP_KEY, ""));
   const [entered, setEntered] = useState<EnteredRebates>(() => load<EnteredRebates>(ENTERED_KEY, {}));
   useEffect(() => void save(ZIP_KEY, zip), [zip]);
@@ -26,16 +26,11 @@ export function SavingsRebates({ result, summary }: { result: PlanResult; summar
       return raw.trim() && Number.isFinite(n) && n > 0 ? { ...rest, [id]: { perDevice: n, on: new Date().toISOString().slice(0, 10) } } : rest;
     });
   return (
-    <section aria-label="Energy savings and rebates" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <PiggyBank size={16} /> {open ? "Hide rebates" : "Look for rebates"}
-        </button>
-        {!open && <span className="text-sm text-muted">Optional. Utility and ENERGY STAR rebate pages for the devices in this plan.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Energy savings and rebates</h2>
+    <Collapsible
+      title="Energy savings and rebates"
+      hint="Optional. Utility and ENERGY STAR rebate pages for the devices in this plan."
+      icon={<PiggyBank size={18} />}
+    >
           <p className="text-sm text-muted">
             We don&apos;t list rebate amounts: they change and depend on your utility, so any we showed could be out of date. Open a page below, and if it offers a rebate you
             can type the amount in to see a total after rebates. That line is separate from the one-time total above, and the total above never changes.
@@ -94,8 +89,6 @@ export function SavingsRebates({ result, summary }: { result: PlanResult; summar
           ) : (
             <p className="text-sm text-muted">No rebate entered, so there is no after-rebate total.</p>
           )}
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }

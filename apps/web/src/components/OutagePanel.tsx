@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { PowerOff } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { outageView, type OutageRow } from "../lib/outage";
@@ -25,21 +25,15 @@ function List({ title, rows, note }: { title: string; rows: OutageRow[]; note?: 
 
 /** "If the internet or power goes out": collapsed by default. Every line says whether it is from the maker, inferred, or not checked. */
 export function OutagePanel({ result, summary }: { result: PlanResult; summary: PickSummary }) {
-  const [open, setOpen] = useState(false);
   const v = outageView(result, summary);
   if (!v.rows.length) return null;
   const basis = (r: OutageRow) => BASIS[r.internetBasis];
   return (
-    <section aria-label="If the internet or power goes out" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <PowerOff size={16} /> {open ? "Hide outage check" : "If the internet or power goes out"}
-        </button>
-        {!open && <span className="text-sm text-muted">{v.internet.keeps.length} of {v.rows.length} picks likely keep working offline; {v.power.keeps.length} run on batteries.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">If the internet or power goes out</h2>
+    <Collapsible
+      title="If the internet or power goes out"
+      hint={`${v.internet.keeps.length} of ${v.rows.length} picks likely keep working offline; ${v.power.keeps.length} run on batteries.`}
+      icon={<PowerOff size={18} />}
+    >
           <p className="text-sm text-muted">
             Nothing here is in the one-time total. Power facts come from each product&apos;s power source in our catalog. Internet facts are inferred from the wireless standard unless a line says
             &ldquo;maker&apos;s page&rdquo;; treat &ldquo;inferred&rdquo; as a guess and check the maker before relying on it for a lock, alarm or leak sensor.
@@ -75,8 +69,6 @@ export function OutagePanel({ result, summary }: { result: PlanResult; summary: 
               )}
             </>
           )}
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }

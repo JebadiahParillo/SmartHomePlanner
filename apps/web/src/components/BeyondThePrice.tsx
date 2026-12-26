@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Cloud, HardDrive } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { Plain } from "./Plain";
@@ -10,21 +10,15 @@ const BASIS = { maker: "maker's page", inferred: "inferred, not checked", unchec
 
 /** "Beyond the price": what each pick depends on or costs after purchase. Kept apart from the one-time total. */
 export function BeyondThePrice({ result, summary, onPick }: { result: PlanResult; summary: PickSummary; onPick: (slotId: string, productId: string) => void }) {
-  const [open, setOpen] = useState(false);
   const { rows, summary: s } = beyondThePrice(result, summary);
   const swaps = localSwaps(result, summary);
   if (!rows.length) return null;
   return (
-    <section aria-label="Beyond the price" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <Cloud size={16} /> {open ? "Hide beyond the price" : "Beyond the price"}
-        </button>
-        {!open && <span className="text-sm text-muted">Subscriptions, batteries and what keeps working without the internet.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Beyond the price</h2>
+    <Collapsible
+      title="Beyond the price"
+      hint="Subscriptions, batteries and what keeps working without the internet."
+      icon={<Cloud size={18} />}
+    >
           <p className="text-sm text-muted">
             These are not in the one-time total above, and we don&apos;t put a dollar figure on them. Anything marked &ldquo;not checked&rdquo; hasn&apos;t been
             confirmed against the maker&apos;s page, so look it up before you buy.
@@ -86,8 +80,6 @@ export function BeyondThePrice({ result, summary, onPick }: { result: PlanResult
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }

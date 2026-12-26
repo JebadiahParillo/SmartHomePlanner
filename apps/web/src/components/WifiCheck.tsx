@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { Wifi } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { wifiAdvice, type PlanResult } from "@shp/engine";
 import { sourceLabel } from "../lib/meshText";
 import { wifiSummary } from "../lib/wifiText";
@@ -9,10 +11,12 @@ export function WifiCheck({ result }: { result: PlanResult }) {
   if (!a) return null;
   const note = wifiSummary(a);
   return (
-    <details className="space-y-2 print:hidden" data-testid="wifi-check">
-      <summary className="cursor-pointer text-lg font-semibold">
-        Wi-Fi check{note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
-      </summary>
+    <Collapsible
+      title="Wi-Fi check"
+      hint={note || undefined}
+      icon={<Wifi size={18} />}
+      testId="wifi-check"
+    >
       <p className="text-sm">
         {a.wifiDevices} device{a.wifiDevices === 1 ? "" : "s"} in this plan join your Wi-Fi, {a.cameras} of them cameras or video doorbells.
       </p>
@@ -29,6 +33,6 @@ export function WifiCheck({ result }: { result: PlanResult }) {
         Limits: {a.thresholds.watch.value} Wi-Fi devices to check ({sourceLabel(a.thresholds.watch)}), {a.thresholds.high.value} to consider a better router ({sourceLabel(a.thresholds.high)}), {a.thresholds.cameras.value} cameras ({sourceLabel(a.thresholds.cameras)}).
       </p>
       <p className="text-xs text-muted">{a.disclaimer}</p>
-    </details>
+    </Collapsible>
   );
 }

@@ -1,26 +1,20 @@
-import { useState } from "react";
 import { Cpu } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { FIRMWARE_RULE, matterDetail, matterView } from "../lib/matterCheck";
 
 /** "Matter and firmware": collapsed by default. Statuses come only from a maker's page with a date; everything else is labelled unverified. */
 export function MatterPanel({ result, summary }: { result: PlanResult; summary: PickSummary }) {
-  const [open, setOpen] = useState(false);
   const v = matterView(result, summary);
   if (!v.rows.length) return null;
   const unverified = v.rows.filter((r) => r.status === "claimed").length;
   return (
-    <section aria-label="Matter and firmware" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <Cpu size={16} /> {open ? "Hide Matter and firmware" : "Matter and firmware"}
-        </button>
-        {!open && unverified > 0 && <span className="text-sm text-muted">{unverified} pick{unverified === 1 ? "" : "s"} claim Matter; none are checked with the maker yet.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Matter and firmware</h2>
+    <Collapsible
+      title="Matter and firmware"
+      hint={unverified > 0 ? `${unverified} pick${unverified === 1 ? "" : "s"} claim Matter; none are checked with the maker yet.` : undefined}
+      icon={<Cpu size={18} />}
+    >
           <p className="text-sm text-muted">
             Nothing here is in the one-time total. A status counts as checked only when it says &ldquo;checked&rdquo; with a date from the maker&apos;s page. We list no Matter version unless the maker states one.
           </p>
@@ -38,8 +32,6 @@ export function MatterPanel({ result, summary }: { result: PlanResult; summary: 
               </ul>
             </div>
           ))}
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }
