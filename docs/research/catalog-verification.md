@@ -70,3 +70,14 @@ The other 5 starter-kit products (bulbs, plugs, sensors, cameras, doorbells, loc
 ## Method notes
 
 Search returns links only, so each product needs its manufacturer page opened and read. PDFs and some support pages don't give text in the browser pane until they finish loading; wait a few seconds, then read again.
+
+## Hubs for Amazon Alexa and SmartThings (2026-12-26)
+
+| Hub | Source | Result |
+| --- | --- | --- |
+| Amazon Echo Hub | [Amazon news page](https://aboutamazon.com/news/devices/amazon-echo-hub-best-features) | "Built-in smart home hub with support for Zigbee, Sidewalk, Thread, Bluetooth, and Matter." Matches the catalog. |
+| Aeotec Smart Home Hub (SmartThings) | [Aeotec specs](https://aeotec.freshdesk.com/support/solutions/articles/6000240466-smart-home-hub-technical-specifications) | Z-Wave Plus, Zigbee, Wi-Fi, Thread, Matter. Matches the catalog. Aeotec has since announced a Hub 2 (not added). |
+| Amazon Echo (4th gen) | [Alexa Matter page](https://developer.amazon.com/en-US/alexa/matter) | Named as a Matter device and a Thread border router. Zigbee is **not** on that page, and Amazon's Zigbee hub list didn't load, so the Zigbee flag is unconfirmed. Date left at 2026-11-09. |
+| SmartThings Station | SmartThings community thread only | Zigbee, Thread and Matter controller, no Z-Wave, according to a forum user. Not on a Samsung page I could read. Unconfirmed; date left at 2026-11-09. |
+
+Not yet checked: whether each of the 38 products works with Alexa and SmartThings. The plan infers support from a product's protocols (Wi-Fi cloud products are assumed to have an Alexa skill and a SmartThings integration). Hue and Lutron bridges are listed as working with both without a manufacturer check.

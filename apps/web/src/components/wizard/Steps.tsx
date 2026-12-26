@@ -15,6 +15,8 @@ import {
   House,
   KeyRound,
   Lightbulb,
+  Mic,
+  Network,
   Plus,
   ShieldCheck,
   Sofa,
@@ -62,6 +64,8 @@ const roomIcon: Record<string, LucideIcon> = {
 export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
   "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as the hub.", icon: Apple },
   "google-home": { title: "Google Home", blurb: "Best for Android phones and Nest speakers or displays.", icon: Globe },
+  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can act as the hub.", icon: Mic },
+  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands, including Z-Wave. Uses a SmartThings or Aeotec hub.", icon: Network },
   "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
 };
 
@@ -114,7 +118,7 @@ export function StartStep({
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
-        <div role="radiogroup" aria-label="App" className="grid gap-3 md:grid-cols-3">
+        <div role="radiogroup" aria-label="App" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(ECOSYSTEM_COPY).map(([id, c]) => (
             <ChoiceCard
               key={id}

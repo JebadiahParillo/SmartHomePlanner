@@ -62,6 +62,6 @@ describe("protocol rule", () => {
   });
 
   it("throws on an unknown ecosystem", () => {
-    expect(() => plan(oneRoom([]), "smartthings")).toThrow(/Unknown ecosystem/);
+    expect(() => plan(oneRoom([]), "nope")).toThrow(/Unknown ecosystem/);
   });
 });
