@@ -81,7 +81,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
   const notes = plainNotes(result);
   const discontinued = discontinuedPicks(overrides, ecosystemId);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
-  const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  const ecoFirst = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
+  const eco = result.secondEcosystemId ? `${ecoFirst} and ${ECOSYSTEM_COPY[result.secondEcosystemId]?.title ?? result.secondEcosystemId}` : ecoFirst;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
   const totals = phaseTotals(result, summary, phases);
   const advice = budgetAdvice(result, summary, phases, budget, prices);
@@ -123,7 +124,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
             <Zap size={16} /> Installer pack
           </button>
           {EXPORTS.map((x) => (
-            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, fewestHubs, overrides, bans, result, summary }))} className="btn-soft">
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, secondEcosystemId: result.secondEcosystemId, tier, fewestHubs, overrides, bans, result, summary }))} className="btn-soft">
               <Download size={16} /> {x.label}
             </button>
           ))}
@@ -226,14 +227,14 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
         </section>
       )}
 
-      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} bans={bans} onFewestHubs={onFewestHubs} />
+      <HubChoice home={home} ecosystemId={ecosystemId} secondEcosystemId={result.secondEcosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} bans={bans} onFewestHubs={onFewestHubs} />
 
       <label className="flex items-center gap-2 text-sm text-muted print:hidden">
         <input type="checkbox" checked={expert} onChange={(e) => onExpert(e.target.checked)} /> Expert mode: table view, radios, hubs, pin and exclude
       </label>
       {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
 
-      <EcosystemCompare bans={bans} home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
+      <EcosystemCompare bans={bans} home={home} ecosystemId={ecosystemId} secondEcosystemId={result.secondEcosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
       <MeshCoverage home={home} result={result} />
 
@@ -296,7 +297,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       <OutagePanel result={result} summary={summary} />
 
       <SavingsRebates result={result} summary={summary} />
-      <StarterRoutines result={result} ecosystemName={eco} />
+      <StarterRoutines result={result} ecosystemName={ecoFirst} />
       <FeedbackLink />
 
       <WhyThisWorks result={result} summary={summary} />
@@ -780,8 +781,8 @@ function PhasePanel({
 }
 
 /** Hub-light vs Cheapest: what each costs, how many hubs it needs, and which one the plan uses. */
-function HubChoice({ home, ecosystemId, tier, prices, fewestHubs, bans, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; prices: Record<string, number>; fewestHubs: boolean; bans: Bans; onFewestHubs: (on: boolean) => void }) {
-  const v = hubVariants(home, ecosystemId, tier, prices, {}, bans);
+function HubChoice({ home, ecosystemId, secondEcosystemId, tier, prices, fewestHubs, bans, onFewestHubs }: { home: Home; ecosystemId: string; secondEcosystemId: string | null; tier: number; prices: Record<string, number>; fewestHubs: boolean; bans: Bans; onFewestHubs: (on: boolean) => void }) {
+  const v = hubVariants(home, ecosystemId, tier, prices, {}, bans, secondEcosystemId);
   if (v.hubLight.hubs === 0 && v.cheapest.hubs === 0) return null;
   const card = (title: string, on: boolean, variant: typeof v.hubLight, pick: () => void) => (
     <button

@@ -99,3 +99,15 @@ describe("exclusions", () => {
     expect(banned.map((c) => c.total)).not.toEqual(plain.map((c) => c.total));
   });
 });
+
+describe("comparison with a second ecosystem", () => {
+  it("prices every column for both apps, and leaves the second out of its own column", () => {
+    const base = { home: sampleHome, ecosystemId: "apple-home", fewestHubs: true, tier: 1, overrides: {}, livePrices: {}, storePrices: {} };
+    const one = compareEcosystems(base);
+    const two = compareEcosystems({ ...base, secondEcosystemId: "amazon-alexa" });
+    const col = (cols: typeof one, id: string) => cols.find((c) => c.ecosystemId === id)!;
+    expect(col(two, "google-home").total).not.toBe(col(one, "google-home").total);
+    // In its own column the second ecosystem is the plan's only app, so it prices as before.
+    expect(col(two, "amazon-alexa").total).toBe(col(one, "amazon-alexa").total);
+  });
+});

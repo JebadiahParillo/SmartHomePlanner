@@ -36,6 +36,7 @@ export default function App() {
   const first = useMemo(() => store.plans.find((p) => p.id === store.currentId)!.data, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [home, setHomeState] = useState<Home>(first.home);
   const [ecosystemId, setEcosystemId] = useState(first.ecosystemId);
+  const [secondEcosystemId, setSecondEcosystemId] = useState<string | null>(first.secondEcosystemId);
   const [fewestHubs, setFewestHubs] = useState(first.fewestHubs);
   const [tierPref, setTierPref] = useState(first.tier);
   const [goals, setGoals] = useState<Goal[]>(first.goals);
@@ -66,12 +67,12 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans }));
-  }, [home, ecosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans }));
+  }, [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
-  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, fewestHubs, goals, overrides, bans, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, fewestHubs, goals, overrides, bans, syncedPlan]);
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, overrides, bans, floorPlan: syncedPlan }), [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, goals, overrides, bans, syncedPlan]);
   const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
   useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
   const goTo = (h: History) => {
@@ -80,6 +81,7 @@ export default function App() {
     setHist(h);
     setHomeState(s.home);
     setEcosystemId(s.ecosystemId);
+    setSecondEcosystemId(s.secondEcosystemId ?? null);
     setTierPref(s.tier);
     setFewestHubs(s.fewestHubs);
     setGoals(s.goals);
@@ -105,9 +107,10 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const applyData = (d: PlanData) => {
-    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, bans: d.bans, floorPlan: d.floorPlan }, Date.now()));
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, secondEcosystemId: d.secondEcosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, bans: d.bans, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
+    setSecondEcosystemId(d.secondEcosystemId);
     setTierPref(d.tier);
     setFewestHubs(d.fewestHubs);
     setGoals(d.goals);
@@ -122,7 +125,7 @@ export default function App() {
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans });
+  const current = () => updateCurrent(store, { home, ecosystemId, secondEcosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress, bans });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -170,9 +173,10 @@ export default function App() {
     history.replaceState(null, "", location.pathname + location.search);
     decodeShare(code).then((r) => {
       if (!r.ok) return void toast.danger("Couldn't open that link", { description: r.message });
-      const before = { home, ecosystemId, tierPref, fewestHubs, overrides, bans, step };
+      const before = { home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, overrides, bans, step };
       setHomeState(r.plan.home);
       setEcosystemId(r.plan.ecosystemId);
+      setSecondEcosystemId(r.plan.secondEcosystemId ?? null);
       setTierPref(r.plan.tier);
       setFewestHubs(r.plan.fewestHubs);
       setOverrides(r.plan.overrides);
@@ -182,7 +186,7 @@ export default function App() {
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
-        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setBans(before.bans), setStep(before.step)) },
+        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setSecondEcosystemId(before.secondEcosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setBans(before.bans), setStep(before.step)) },
       });
     });
     // Runs once, on load.
@@ -191,21 +195,21 @@ export default function App() {
   const [shareLink, setShareLink] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    encodeShare({ home, ecosystemId, tier: tierPref, fewestHubs, overrides, bans }).then((c) => current && setShareLink(shareUrl(c)));
+    encodeShare({ home, ecosystemId, ...(secondEcosystemId ? { secondEcosystemId } : {}), tier: tierPref, fewestHubs, overrides, bans }).then((c) => current && setShareLink(shareUrl(c)));
     return () => {
       current = false;
     };
-  }, [home, ecosystemId, tierPref, fewestHubs, overrides, bans]);
+  }, [home, ecosystemId, secondEcosystemId, tierPref, fewestHubs, overrides, bans]);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
 
   const planned = useMemo(() => {
     try {
-      return { ok: plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs }) } as const;
+      return { ok: plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs, ...(secondEcosystemId ? { secondEcosystemId } : {}) }) } as const;
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) } as const;
     }
-  }, [home, ecosystemId, fewestHubs, bans]);
+  }, [home, ecosystemId, secondEcosystemId, fewestHubs, bans]);
   const summary = useMemo(
     () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot), !fewestHubs) : null),
     [planned, tierPref, fewestHubs, overrides, livePrices, snapshot],
@@ -355,6 +359,12 @@ export default function App() {
               ecosystemId={ecosystemId}
               setEcosystemId={(id) => {
                 setEcosystemId(id);
+                if (id === secondEcosystemId) setSecondEcosystemId(null);
+                setOverrides({});
+              }}
+              secondEcosystemId={secondEcosystemId}
+              setSecondEcosystemId={(id) => {
+                setSecondEcosystemId(id);
                 setOverrides({});
               }}
               goals={goals}
@@ -411,6 +421,7 @@ export default function App() {
                       }}
                       onEcosystem={(id) => {
                         setEcosystemId(id);
+                        if (id === secondEcosystemId) setSecondEcosystemId(null);
                         setOverrides({});
                       }}
                       livePrices={livePrices}

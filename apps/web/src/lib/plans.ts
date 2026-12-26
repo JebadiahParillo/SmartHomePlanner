@@ -9,6 +9,8 @@ import { emptyHome, type Goal, type StepId } from "./wizard";
 export interface PlanData {
   home: Home;
   ecosystemId: string;
+  /** A second ecosystem used alongside the first (Matter multi-admin), or null. */
+  secondEcosystemId: string | null;
   tier: number;
   /** Plan with the fewest hubs (true) or take the lowest price per device (false). */
   fewestHubs: boolean;
@@ -41,6 +43,7 @@ export const PLANS_KEY = "shp.plans";
 export const newPlanData = (): PlanData => ({
   home: emptyHome(),
   ecosystemId: "apple-home",
+  secondEcosystemId: null,
   tier: 1,
   fewestHubs: true,
   goals: ["lights", "security"],
@@ -71,7 +74,7 @@ export function parseStore(raw: unknown): PlansStore | null {
   if (!s.plans.some((p) => p.id === s.currentId)) return null;
   return {
     currentId: s.currentId,
-    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data, fewestHubs: p.data.fewestHubs ?? false, bans: cleanBans(p.data.bans) } })),
+    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data, fewestHubs: p.data.fewestHubs ?? false, bans: cleanBans(p.data.bans), secondEcosystemId: typeof p.data.secondEcosystemId === "string" ? p.data.secondEcosystemId : null } })),
   };
 }
 
@@ -82,6 +85,7 @@ export function startStore(read: (key: string) => unknown): PlansStore {
   const data: PlanData = {
     home: pick("shp.home", d.home),
     ecosystemId: pick("shp.ecosystem", d.ecosystemId),
+    secondEcosystemId: null,
     tier: pick("shp.tier", d.tier),
     fewestHubs: d.fewestHubs,
     goals: pick("shp.goals", d.goals),

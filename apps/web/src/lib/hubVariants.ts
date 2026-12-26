@@ -34,8 +34,9 @@ export function picksFor(
   livePrices: Record<string, number>,
   storePrices: Record<string, number>,
   bans: Bans = NO_BANS,
+  secondEcosystemId?: string | null,
 ): PickSummary {
-  const result = plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs });
+  const result = plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs, ...(secondEcosystemId ? { secondEcosystemId } : {}) });
   return choosePicks(result, tierPref, overrides, livePrices, storePrices, !fewestHubs);
 }
 
@@ -49,9 +50,10 @@ export function hubVariants(
   livePrices: Record<string, number>,
   storePrices: Record<string, number>,
   bans: Bans = NO_BANS,
+  secondEcosystemId?: string | null,
 ): HubVariants {
-  const hubLight = variant(picksFor(home, ecosystemId, true, tierPref, {}, livePrices, storePrices, bans));
-  const cheapest = variant(picksFor(home, ecosystemId, false, tierPref, {}, livePrices, storePrices, bans));
+  const hubLight = variant(picksFor(home, ecosystemId, true, tierPref, {}, livePrices, storePrices, bans, secondEcosystemId));
+  const cheapest = variant(picksFor(home, ecosystemId, false, tierPref, {}, livePrices, storePrices, bans, secondEcosystemId));
   const cheaper = cheapest.total < hubLight.total;
   const explanation = cheaper
     ? `Hub-light buys ${plural(hubLight.hubs)} and keeps setup simple. Cheapest saves about $${round(hubLight.total - cheapest.total)} by taking the lowest-priced device everywhere, but needs ${plural(cheapest.hubs)}.`

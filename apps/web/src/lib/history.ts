@@ -7,6 +7,8 @@ import type { Goal } from "./wizard";
 export interface Snapshot {
   home: Home;
   ecosystemId: string;
+  /** Absent means none. */
+  secondEcosystemId?: string | null;
   tier: number;
   fewestHubs: boolean;
   goals: Goal[];
@@ -41,6 +43,7 @@ export function describeChange(a: Snapshot, b: Snapshot): string {
   if (rb.length < ra.length) return `Removed room ${ra.find((r) => !rb.some((x) => x.id === r.id))?.name ?? ""}`.trim();
   if (JSON.stringify(a.home) !== JSON.stringify(b.home)) return "Edited rooms and devices";
   if (a.ecosystemId !== b.ecosystemId) return "Changed ecosystem";
+  if ((a.secondEcosystemId ?? null) !== (b.secondEcosystemId ?? null)) return "Changed second ecosystem";
   if (a.tier !== b.tier) return "Changed budget level";
   if (JSON.stringify(a.goals) !== JSON.stringify(b.goals)) return "Changed goals";
   if (JSON.stringify(a.bans ?? null) !== JSON.stringify(b.bans ?? null)) return "Changed excluded products";

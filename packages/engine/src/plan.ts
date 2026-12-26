@@ -21,6 +21,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 interface Candidate {
   product: Product;
   routes: Route[];
+  /** Routes into the second ecosystem; empty when the plan has only one. */
+  routes2: Route[];
 }
 
 interface WorkingSlot {
@@ -31,6 +33,8 @@ interface WorkingSlot {
 export interface PlanOptions {
   /** Search for the smallest possible set of hubs (never more hubs than the default plan). */
   fewestHubs?: boolean;
+  /** A second ecosystem (Matter multi-admin): only products that work in both are offered. */
+  secondEcosystemId?: string;
 }
 
 /**
@@ -46,6 +50,10 @@ export function plan(
   const home = HomeSchema.parse(homeInput);
   const eco = catalog.ecosystems.find((e) => e.id === ecosystemId);
   if (!eco) throw new Error(`Unknown ecosystem: ${ecosystemId}`);
+  const eco2 = options.secondEcosystemId ? catalog.ecosystems.find((e) => e.id === options.secondEcosystemId) : undefined;
+  if (options.secondEcosystemId && !eco2) throw new Error(`Unknown ecosystem: ${options.secondEcosystemId}`);
+  if (eco2 && eco2.id === eco.id) throw new Error("The second ecosystem must be different from the first.");
+  const ecoLabel = eco2 ? `${eco.name} and ${eco2.name}` : eco.name;
 
   const classById = new Map(catalog.deviceClasses.map((d) => [d.id, d]));
   const needById = new Map(catalog.needs.map((n) => [n.id, n]));
@@ -65,13 +73,17 @@ export function plan(
       const attempt = (installType: InstallType) => {
         const clsId = installType === "temporary" ? need.temporaryClass : need.permanentClass;
         const cls = clsId ? classById.get(clsId) : undefined;
-        if (!cls) return { installType, cls: undefined, physical: [] as Product[], compatible: [] as Candidate[], threeWay: false };
+        if (!cls) return { installType, cls: undefined, physical: [] as Product[], compatible: [] as Candidate[], threeWay: false, firstOnly: false };
         const threeWay = Boolean(hn.threeWay) && need.allowsThreeWay && cls.isWallSwitch;
         const physical = physicalCandidates(catalog.products, { deviceClass: cls, installType, hasNeutral, threeWay });
-        const compatible = physical
-          .map((product) => ({ product, routes: routesFor(product, eco, catalog) }))
-          .filter((c) => c.routes.length > 0);
-        return { installType, cls, physical, compatible, threeWay };
+        const routed = physical.map((product) => ({
+          product,
+          routes: routesFor(product, eco, catalog),
+          routes2: eco2 ? routesFor(product, eco2, catalog) : [],
+        }));
+        const compatible = routed.filter((c) => c.routes.length > 0 && (!eco2 || c.routes2.length > 0));
+        const firstOnly = routed.some((c) => c.routes.length > 0);
+        return { installType, cls, physical, compatible, threeWay, firstOnly };
       };
 
       const first = attempt(requested);
@@ -84,7 +96,7 @@ export function plan(
             ? `"${need.label}" has no ${requested} option`
             : first.physical.length === 0
               ? `no ${requested} ${first.cls.name.toLowerCase()} fits this room's wiring`
-              : `no ${requested} ${first.cls.name.toLowerCase()} works with ${eco.name}`;
+              : `no ${requested} ${first.cls.name.toLowerCase()} works with ${ecoLabel}`;
           warnings.push({
             code: "INSTALL_FALLBACK",
             severity: "warn",
@@ -94,13 +106,16 @@ export function plan(
           });
         } else {
           const anyPhysical = first.physical.length > 0 || fallback.physical.length > 0;
+          const onlyOne = Boolean(eco2) && (first.firstOnly || fallback.firstOnly);
           warnings.push({
-            code: anyPhysical ? "UNSUPPORTED_PROTOCOL" : "NO_MATCH",
+            code: onlyOne ? "UNSUPPORTED_SECOND_ECOSYSTEM" : anyPhysical ? "UNSUPPORTED_PROTOCOL" : "NO_MATCH",
             severity: "warn",
             slotId,
             roomId: room.id,
-            message: anyPhysical
-              ? `${room.name} – ${need.label}: matching products exist, but none work with ${eco.name} in this catalog.`
+            message: onlyOne
+              ? `${room.name} – ${need.label}: products exist that work with ${eco.name}, but none work with both ${eco.name} and ${eco2!.name} in this catalog. Pick one ecosystem for this item, or add a hub or bridge both support.`
+              : anyPhysical
+              ? `${room.name} – ${need.label}: matching products exist, but none work with ${ecoLabel} in this catalog.`
               : `${room.name} – ${need.label}: no product in the catalog fits these constraints.`,
           });
         }
@@ -158,20 +173,35 @@ export function plan(
     .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes.some(isNative)))
     .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes) }));
   const chosenHubs = new Set(selectHubs(demands, hubById, { fewest: options.fewestHubs }));
+  const demands2: HubDemand[] = eco2
+    ? working
+        .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes2.some(isNative)))
+        .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes2) }))
+    : [];
+  const chosenHubs2 = new Set(selectHubs(demands2, hubById, { fewest: options.fewestHubs }));
 
   // 3. Offerings: best route per product, then up to one per tier (filled to MAX_OFFERINGS).
   const offerings: Offering[] = [];
   const hubSlots = new Map<string, { slotIds: string[]; protocols: Set<string> }>();
+  const hubSlots2 = new Map<string, { slotIds: string[]; protocols: Set<string> }>();
 
   for (const { slot, candidates } of working) {
-    const resolved = candidates.map(({ product, routes }) => {
+    const resolved = candidates.map(({ product, routes, routes2 }) => {
       const native = routes.find(isNative);
       const satisfied = routes.find((r) => r.hubOptions.some((h) => chosenHubs.has(h)));
       const route = native ?? satisfied ?? routes[0]!;
       const via: Via = isNative(route)
         ? { kind: "native" }
         : { kind: "hub", hubId: route.hubOptions.find((h) => chosenHubs.has(h)) ?? route.hubOptions[0]! };
-      return { product, route, via, needsExtraHub: !native && !satisfied };
+      const native2 = routes2.find(isNative);
+      const satisfied2 = routes2.find((r) => r.hubOptions.some((h) => chosenHubs2.has(h)));
+      const route2 = native2 ?? satisfied2 ?? routes2[0];
+      const via2: Via | null = !route2
+        ? null
+        : isNative(route2)
+          ? { kind: "native" }
+          : { kind: "hub", hubId: route2.hubOptions.find((h) => chosenHubs2.has(h)) ?? route2.hubOptions[0]! };
+      return { product, route, via, route2, via2, needsExtraHub: (!native && !satisfied) || (Boolean(route2) && !native2 && !satisfied2) };
     });
     const byPreference = [...resolved].sort(
       (a, b) => Number(a.needsExtraHub) - Number(b.needsExtraHub) || a.product.price.amount - b.product.price.amount,
@@ -216,6 +246,8 @@ export function plan(
         priceIsExample: r.product.price.isExample,
         protocolUsed: r.route.protocol,
         via: r.via,
+        secondProtocolUsed: r.route2?.protocol ?? null,
+        secondVia: r.via2,
         needsExtraHub: r.needsExtraHub,
         requiresNeutral: r.product.requiresNeutral,
         supportsThreeWay: r.product.supportsThreeWay,
@@ -231,34 +263,63 @@ export function plan(
         entry.protocols.add(r.route.protocol);
         hubSlots.set(r.via.hubId, entry);
       }
+      if (isRec && r.via2?.kind === "hub") {
+        const entry = hubSlots2.get(r.via2.hubId) ?? { slotIds: [], protocols: new Set<string>() };
+        entry.slotIds.push(slot.id);
+        entry.protocols.add(r.route2!.protocol);
+        hubSlots2.set(r.via2.hubId, entry);
+      }
+      if (isRec && eco2 && r.route2) {
+        const sharedByMatter = [r.route.protocol, r.route2.protocol].every((p) => p === "matter-wifi" || p === "thread");
+        warnings.push({
+          code: "SECOND_ECOSYSTEM_LIMITS",
+          severity: "info",
+          slotId: slot.id,
+          roomId: slot.roomId,
+          message: sharedByMatter
+            ? `${slot.roomName} – ${slot.needLabel}: ${r.product.name} is shared through Matter, so ${eco.name} and ${eco2.name} can both control it. Basic controls work in both; extras such as special effects or firmware updates may only be in the maker's own app.`
+            : `${slot.roomName} – ${slot.needLabel}: ${r.product.name} connects to ${eco.name} and ${eco2.name} separately, not through Matter. You set it up in each app, and an automation made in one app does not run from the other. Features each app does not support are lost there.`,
+        });
+      }
     }
   }
 
   // 4. Required hubs: only those a recommended offering actually uses (each listed once).
   const protocolName = new Map(catalog.protocols.map((p) => [p.id, p.name]));
-  const requiredHubs: RequiredHub[] = [...chosenHubs]
-    .filter((id) => hubSlots.has(id))
-    .map((id) => {
-      const hub = hubById.get(id)!;
-      const use = hubSlots.get(id)!;
-      const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
-      const count = `${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}`;
-      // A recommended speaker or display that is this very hub is bought once, in its own line.
-      const supplier = working.find((w) => offerings.some((o) => o.slotId === w.slot.id && o.recommended && o.actsAsHub === id));
-      const supplierOffer = supplier && offerings.find((o) => o.slotId === supplier.slot.id && o.recommended)!;
-      return {
-        hubId: id,
-        name: hub.name,
-        kind: hub.kind,
-        reason: supplier
-          ? `Connects ${protos} devices to ${eco.name} (${count}). Your ${supplier.slot.roomName} ${supplierOffer!.name} is this hub, so it is counted once, in that room, not bought again.`
-          : `Connects ${protos} devices to ${eco.name} (${count}).`,
-        forSlotIds: use.slotIds,
-        includedInSlotId: supplier?.slot.id ?? null,
-        price: supplier ? 0 : hub.price.amount,
-        priceIsExample: hub.price.isExample,
-      };
-    });
+  const buildHubs = (chosen: Set<string>, uses: Map<string, { slotIds: string[]; protocols: Set<string> }>, forEco: typeof eco): RequiredHub[] =>
+    [...chosen]
+      .filter((id) => uses.has(id))
+      .map((id) => {
+        const hub = hubById.get(id)!;
+        const use = uses.get(id)!;
+        const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
+        const count = `${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}`;
+        // A recommended speaker or display that is this very hub is bought once, in its own line.
+        const supplier = working.find((w) => offerings.some((o) => o.slotId === w.slot.id && o.recommended && o.actsAsHub === id));
+        const supplierOffer = supplier && offerings.find((o) => o.slotId === supplier.slot.id && o.recommended)!;
+        return {
+          hubId: id,
+          name: hub.name,
+          kind: hub.kind,
+          forEcosystemId: forEco.id,
+          reason: supplier
+            ? `Connects ${protos} devices to ${forEco.name} (${count}). Your ${supplier.slot.roomName} ${supplierOffer!.name} is this hub, so it is counted once, in that room, not bought again.`
+            : `Connects ${protos} devices to ${forEco.name} (${count}).`,
+          forSlotIds: use.slotIds,
+          includedInSlotId: supplier?.slot.id ?? null,
+          price: supplier ? 0 : hub.price.amount,
+          priceIsExample: hub.price.isExample,
+        };
+      });
+  const requiredHubs: RequiredHub[] = buildHubs(chosenHubs, hubSlots, eco);
+  if (eco2) {
+    for (const h of buildHubs(chosenHubs2, hubSlots2, eco2)) {
+      const same = requiredHubs.find((x) => x.hubId === h.hubId);
+      // One box that serves both ecosystems is bought once.
+      if (same) same.forSlotIds = [...new Set([...same.forSlotIds, ...h.forSlotIds])];
+      else requiredHubs.push(h);
+    }
+  }
 
   // 5. Totals.
   const rooms = home.rooms.map((room) => {
@@ -277,6 +338,7 @@ export function plan(
 
   return {
     ecosystemId: eco.id,
+    secondEcosystemId: eco2?.id ?? null,
     slots: working.map((w) => w.slot),
     offerings,
     requiredHubs,

@@ -31,6 +31,8 @@ export interface EcosystemColumn {
 export interface CompareInput {
   home: Home;
   ecosystemId: string;
+  /** Used alongside every column's ecosystem; a column for that ecosystem itself prices it alone. */
+  secondEcosystemId?: string | null;
   fewestHubs: boolean;
   tier: number;
   overrides: Record<string, string>;
@@ -50,7 +52,8 @@ export function compareEcosystems(i: CompareInput): EcosystemColumn[] {
   const catalog = applyBans(i.catalog ?? defaultCatalog, i.bans ?? NO_BANS);
   return catalog.ecosystems.map((eco) => {
     const current = eco.id === i.ecosystemId;
-    const result = plan(i.home, eco.id, catalog, { fewestHubs: i.fewestHubs });
+    const second = i.secondEcosystemId && i.secondEcosystemId !== eco.id ? i.secondEcosystemId : undefined;
+    const result = plan(i.home, eco.id, catalog, { fewestHubs: i.fewestHubs, ...(second ? { secondEcosystemId: second } : {}) });
     const picks = choosePicks(result, i.tier, current ? i.overrides : {}, i.livePrices, i.storePrices, !i.fewestHubs);
     const label = (slotId: string) => {
       const s = result.slots.find((x) => x.id === slotId)!;
@@ -59,11 +62,16 @@ export function compareEcosystems(i: CompareInput): EcosystemColumn[] {
     const unsupported = result.slots
       .filter((s) => !picks.picks.has(s.id))
       .map((s) => {
-        const w = result.warnings.find((x) => x.slotId === s.id && (x.code === "UNSUPPORTED_PROTOCOL" || x.code === "NO_MATCH"));
+        const w = result.warnings.find((x) => x.slotId === s.id && (x.code === "UNSUPPORTED_PROTOCOL" || x.code === "UNSUPPORTED_SECOND_ECOSYSTEM" || x.code === "NO_MATCH"));
         return {
           slotId: s.id,
           label: label(s.id),
-          reason: w?.code === "UNSUPPORTED_PROTOCOL" ? `Nothing in the catalog works with ${eco.name}` : "No product in the catalog fits",
+          reason:
+            w?.code === "UNSUPPORTED_SECOND_ECOSYSTEM"
+              ? `Nothing in the catalog works with both ${eco.name} and the second app`
+              : w?.code === "UNSUPPORTED_PROTOCOL"
+                ? `Nothing in the catalog works with ${eco.name}`
+                : "No product in the catalog fits",
         };
       });
     return {

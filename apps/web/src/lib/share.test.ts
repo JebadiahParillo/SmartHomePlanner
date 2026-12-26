@@ -87,3 +87,27 @@ describe("share links", () => {
     });
   });
 });
+
+describe("second ecosystem travels with the plan", () => {
+  const two: SharedPlan = { ...shared, overrides: {}, ecosystemId: "apple-home", secondEcosystemId: "amazon-alexa" };
+
+  it("round-trips, so the link opens to the same total", async () => {
+    const back = await decodeShare(await encodeShare(two));
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(back.plan.secondEcosystemId).toBe("amazon-alexa");
+    const t = (s: SharedPlan) => picksFor(s.home, s.ecosystemId, s.fewestHubs, s.tier, s.overrides, {}, {}, undefined, s.secondEcosystemId).total;
+    expect(t(back.plan)).toBe(t(two));
+  });
+
+  it("opens an older link with one ecosystem, and drops a bad or repeated second", async () => {
+    const { fromParts } = await import("./share");
+    const base = { h: shared.home, e: "apple-home", t: 1, o: {} };
+    const old = fromParts(base);
+    expect(old.ok && old.plan.secondEcosystemId).toBeUndefined();
+    const same = fromParts({ ...base, s: "apple-home" });
+    expect(same.ok && same.plan.secondEcosystemId).toBeUndefined();
+    const junk = fromParts({ ...base, s: "nope" });
+    expect(junk.ok && junk.plan.secondEcosystemId).toBeUndefined();
+  });
+});

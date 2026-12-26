@@ -80,6 +80,7 @@ export function choosePicks(
   const recommendedHubs = new Set(result.requiredHubs.map((h) => h.hubId));
   const hubIds = new Set<string>();
   for (const p of picks.values()) if (p.offering.via.kind === "hub") hubIds.add(p.offering.via.hubId);
+  for (const p of picks.values()) if (p.offering.secondVia?.kind === "hub") hubIds.add(p.offering.secondVia.hubId);
   const hubs: PickedHub[] = [...hubIds].map((id) => {
     const h = hubById.get(id)!;
     const coveredBy = [...picks.values()].find((p) => p.offering.actsAsHub === id)?.offering.name ?? null;
