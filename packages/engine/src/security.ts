@@ -56,7 +56,7 @@ export interface SecurityPlan {
 const KINDS = new Set(["contact-sensor", "keypad", "siren", "indoor-camera", "outdoor-camera", "video-doorbell"]);
 
 /** What the picked products add up to as a home-security setup, or null when the plan has none of them. */
-export function securityPlan(rows: SecurityRowInput[], catalog: Catalog, r: SecurityRules = securityRules): SecurityPlan | null {
+export function securityPlan(rows: SecurityRowInput[], catalog: Catalog, r: SecurityRules = securityRules, opts: { unfilled?: Array<"siren" | "keypad"> } = {}): SecurityPlan | null {
   const byId = new Map(catalog.products.map((p) => [p.id, p]));
   const counts = { entrySensors: 0, keypads: 0, sirens: 0, cameras: 0 };
   const cameras = new Map<string, string>();
@@ -75,8 +75,10 @@ export function securityPlan(rows: SecurityRowInput[], catalog: Catalog, r: Secu
 
   const gaps: string[] = [];
   if (counts.entrySensors === 0) gaps.push("No door or window sensors, so nothing tells you when an entrance opens.");
-  if (counts.sirens === 0) gaps.push("No siren, so nothing sounds in the home when a sensor trips.");
-  if (counts.keypads === 0) gaps.push("No keypad, so arming and disarming is from your phone or hub only.");
+  const unfilled = (k: "siren" | "keypad") => opts.unfilled?.includes(k) ?? false;
+  const cant = (k: string) => `You asked for a ${k}, but nothing in the catalog works with your app. Z-Wave parts need a hub that supports Z-Wave.`;
+  if (counts.sirens === 0) gaps.push(unfilled("siren") ? cant("siren") : "No siren, so nothing sounds in the home when a sensor trips.");
+  if (counts.keypads === 0) gaps.push(unfilled("keypad") ? cant("keypad") : "No keypad, so arming and disarming is from your phone or hub only.");
 
   const monitoring = r.monitoringPlans.map((plan) => ({
     planId: plan.id,
