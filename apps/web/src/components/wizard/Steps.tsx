@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
-import { NEUTRAL_GUIDE } from "../../lib/wiring";
+import { NEUTRAL_GUIDE, type FigureId } from "../../lib/wiring";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -539,6 +539,16 @@ function NeutralGuide() {
           {g.steps.map((st) => (
             <li key={st.title}>
               <span className="font-medium">{st.title}.</span> <span className="text-muted">{st.detail}</span>
+              {st.figure === "box-neutral" ? (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <WiringFigure id="box-neutral" />
+                  <WiringFigure id="box-no-neutral" />
+                </div>
+              ) : st.figure ? (
+                <div className="mt-2 max-w-xs">
+                  <WiringFigure id={st.figure} />
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -564,5 +574,56 @@ function NeutralGuide() {
         </p>
       </div>
     </details>
+  );
+}
+
+const CABLE = "#9aa7b5";
+const W = "#1b2733";
+
+/** Simple line drawings for the how-to-check guide. */
+function WiringFigure({ id }: { id: FigureId }) {
+  const alt = NEUTRAL_GUIDE.figures.find((f) => f.id === id)!.alt;
+  const label = id === "tester" ? "Tester stays silent" : id === "box-neutral" ? "Neutral: white wires joined" : "No neutral: white wire on the switch";
+  return (
+    <figure className="m-0">
+      <svg viewBox="0 0 220 140" role="img" aria-label={alt} className="w-full rounded-lg border border-border bg-surface-secondary">
+        <rect x="70" y="20" width="80" height="100" rx="4" fill="none" stroke={W} strokeWidth="2" />
+        {id === "tester" ? (
+          <>
+            <rect x="88" y="45" width="44" height="50" rx="4" fill="#fff" stroke={W} strokeWidth="2" />
+            <rect x="100" y="55" width="20" height="30" rx="2" fill="none" stroke={W} />
+            <rect x="150" y="8" width="56" height="16" rx="8" fill="#fff" stroke={W} strokeWidth="2" transform="rotate(35 150 16)" />
+            <circle cx="148" cy="40" r="4" fill="none" stroke={W} />
+            <text x="12" y="134" fontSize="9" fill={W}>No beep or light = no power</text>
+          </>
+        ) : (
+          <>
+            <path d="M0 50 H70" stroke={CABLE} strokeWidth="10" />
+            <text x="4" y="40" fontSize="8" fill={W}>cable</text>
+            <rect x="92" y="45" width="36" height="50" rx="4" fill="#fff" stroke={W} strokeWidth="2" />
+            <text x="96" y="74" fontSize="8" fill={W}>switch</text>
+            <path d="M70 46 H92" stroke={W} strokeWidth="3" />
+            <text x="72" y="42" fontSize="7" fill={W}>black</text>
+            {id === "box-neutral" ? (
+              <>
+                <path d="M0 100 H70" stroke={CABLE} strokeWidth="10" />
+                <text x="4" y="124" fontSize="8" fill={W}>2nd cable</text>
+                <path d="M70 62 H80 M70 94 H80 M80 62 V94" stroke="#6b7785" strokeWidth="3" fill="none" />
+                <circle cx="80" cy="78" r="6" fill="#fff" stroke={W} strokeWidth="2" />
+                <text x="84" y="108" fontSize="7" fill={W}>whites joined</text>
+                <path d="M70 94 H70" stroke={W} />
+                <path d="M70 100 H92" stroke={W} strokeWidth="3" />
+              </>
+            ) : (
+              <>
+                <path d="M0 62 H92" stroke="#6b7785" strokeWidth="3" />
+                <text x="4" y="78" fontSize="8" fill={W}>white wire goes to switch</text>
+              </>
+            )}
+          </>
+        )}
+      </svg>
+      <figcaption className="mt-1 text-xs text-muted">{label}</figcaption>
+    </figure>
   );
 }
