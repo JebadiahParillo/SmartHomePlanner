@@ -18,15 +18,91 @@ body {
   @apply bg-background text-foreground antialiased;
 }
 
-/* Soft glow behind the page in dark mode. */
-.app-glow {
-  background:
-    radial-gradient(60rem 30rem at 10% -10%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
-    radial-gradient(50rem 25rem at 110% 10%, color-mix(in oklab, var(--success) 10%, transparent), transparent 70%);
+/* Blueprint theme. Values mirror src/lib/blueprint.ts (a test keeps them in step).
+   Light is drafting vellum with blue ink; dark is the cyanotype sheet. */
+:root {
+  --grid: 24px;
+  --font-label: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 0.375rem;
 }
-html:not(.dark) .app-glow {
-  background:
-    radial-gradient(60rem 30rem at 10% -10%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 70%);
+:root,
+[data-theme="light"] {
+  /* tokens:light */
+  --background: #f3f6fa;
+  --foreground: #0f2742;
+  --surface: #ffffff;
+  --muted: #4a6382;
+  --border: #a9bdd4;
+  --accent: #155fa0;
+  --accent-foreground: #ffffff;
+  --danger: #b3261e;
+  --warning: #8a5200;
+  --success: #1f6b45;
+  /* end tokens */
+  --overlay: #ffffff;
+  --field-background: #ffffff;
+  --default: #e3ebf4;
+  --separator: #c9d6e5;
+  --grid-line: rgb(21 95 160 / 0.09);
+}
+.dark,
+[data-theme="dark"] {
+  /* tokens:dark */
+  --background: #0b2545;
+  --foreground: #e8f1fb;
+  --surface: #10325c;
+  --muted: #a9c1dc;
+  --border: #3a6598;
+  --accent: #7fc4ff;
+  --accent-foreground: #0b2545;
+  --danger: #ff9a92;
+  --warning: #ffd166;
+  --success: #7fe0a8;
+  /* end tokens */
+  --overlay: #10325c;
+  --field-background: #0d2b50;
+  --default: #17406f;
+  --separator: #2a4f80;
+  --grid-line: rgb(232 241 251 / 0.07);
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* The sheet: faint drafting grid behind everything. */
+.app-glow {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid) var(--grid);
+}
+
+/* Drafting lettering for labels, dimensions and the title block. */
+.label-mono {
+  font-family: var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+/* Title block: the ruled box in the sheet's corner, holding the total. */
+.title-block {
+  border: 2px solid var(--foreground);
+  background: var(--surface);
+}
+
+/* Margin note: a must-know item, flagged in red pencil beside the work, not a pop-up. */
+.margin-note {
+  border-left: 4px solid var(--danger);
+  background: color-mix(in oklab, var(--danger) 8%, var(--surface));
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.margin-note--fyi {
+  border-left-color: var(--border);
+  background: var(--surface);
 }
 
 html.theme-switching *,
@@ -37,10 +113,11 @@ html.theme-switching *::after {
 
 /* Quiet secondary button used across the wizard. */
 .btn-soft {
-  @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent;
+  @apply inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent;
 }
 
 @media print {
   .app-glow { background: none; }
+  .title-block { border-color: #000; }
   details > :not(summary) { display: block; }
 }

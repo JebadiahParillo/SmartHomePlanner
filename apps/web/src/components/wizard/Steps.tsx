@@ -430,7 +430,7 @@ export function DevicesStep({
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden"
             >
-              <div className="space-y-2 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+              <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
                   With the power off at the breaker, take the cover off the light switch. Is there a bundle of white wires tucked in the
