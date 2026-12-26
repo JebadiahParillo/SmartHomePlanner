@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
-import { AlertTriangle, Check, ChevronDown, Copy, Info, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
 import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
@@ -23,12 +23,13 @@ interface Props {
   ecosystemId: string;
   livePrices: Record<string, number>;
   apiOnline: boolean;
+  shareLink: string | null;
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
@@ -52,11 +53,26 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           <button type="button" onClick={() => copyList(home, result, summary, eco)} className="btn-soft">
             <Copy size={16} /> Copy list
           </button>
+          <button
+            type="button"
+            disabled={!shareLink}
+            onClick={() => shareLink && navigator.clipboard.writeText(shareLink).then(() => toast.success("Link copied"), () => toast.danger("Couldn't copy. Select the link below instead."))}
+            className="btn-soft"
+          >
+            <Link2 size={16} /> Copy link
+          </button>
           <button type="button" onClick={() => window.print()} className="btn-soft">
             <Printer size={16} /> Print
           </button>
         </div>
       </div>
+
+      {shareLink && (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-muted print:hidden">
+          <span>Share this plan</span>
+          <input readOnly value={shareLink} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-foreground" />
+        </label>
+      )}
 
       {notes.length > 0 && (
         <section aria-label="Before you buy" className="space-y-2">
