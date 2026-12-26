@@ -120,8 +120,17 @@ export const Room = z.object({
   needs: z.array(HomeNeed),
 });
 
+/** What the user already has: hub ids, and product ids with how many they own. */
+export const Owned = z.object({
+  hubs: z.array(z.string()).default([]),
+  products: z
+    .array(z.object({ productId: z.string(), quantity: z.number().int().positive().default(1) }))
+    .default([]),
+});
+
 export const Home = z.object({
   name: z.string(),
+  owned: Owned.optional(),
   defaults: z.object({
     installPreference: InstallType,
     hasNeutral: NeutralState,
@@ -149,6 +158,7 @@ export type Hub = z.infer<typeof Hub>;
 export type DeviceClass = z.infer<typeof DeviceClass>;
 export type Need = z.infer<typeof Need>;
 export type Product = z.infer<typeof Product>;
+export type Owned = z.input<typeof Owned>;
 export type NeutralState = z.infer<typeof NeutralState>;
 export type HomeNeed = z.input<typeof HomeNeed>;
 export type Room = z.input<typeof Room>;

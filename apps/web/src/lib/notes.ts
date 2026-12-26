@@ -37,6 +37,16 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Lights on two switches",
     detail: "Follow the product's “3-way” instructions. Some need a second companion switch or remote.",
   },
+  OWNED_INCOMPATIBLE: {
+    level: "fyi",
+    title: "Something you own won't work here",
+    detail: "We left it out of the plan and priced what you'd need instead. You can still keep using it with its own app.",
+  },
+  OWNED_UNUSED: {
+    level: "fyi",
+    title: "Something you own isn't needed",
+    detail: "Nothing in this plan calls for it, so it isn't counted. Add a matching device to a room to put it to use.",
+  },
   INSTALL_FALLBACK: {
     level: "fyi",
     title: "Swapped install type",
@@ -55,7 +65,7 @@ export function plainNotes(result: PlanResult): Note[] {
     set.add((w.slotId && slotName.get(w.slotId)) || w.message);
     byCode.set(w.code, set);
   }
-  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK"];
+  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK", "OWNED_INCOMPATIBLE", "OWNED_UNUSED"];
   return order
     .filter((c) => byCode.has(c))
     .map((c) => ({ code: c, ...COPY[c], items: [...byCode.get(c)!] }));

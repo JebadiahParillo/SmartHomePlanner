@@ -133,8 +133,9 @@ export const KITS: Kit[] = [
   { id: "whole", title: "Whole home", blurb: "Lights, security and a thermostat across the house. Some wiring.", install: "permanent", goals: ["lights", "security", "comfort"], rooms: ["living", "kitchen", "bedroom", "bedroom", "entry", "garage"] },
 ];
 
-export function homeFromKit(kit: Kit): Home {
+export function homeFromKit(kit: Kit, owned?: Home["owned"]): Home {
   const home = emptyHome(kit.install);
+  if (owned) home.owned = owned;
   for (const tid of kit.rooms) {
     const t = ROOM_TEMPLATES.find((x) => x.id === tid);
     if (!t) continue;

@@ -45,6 +45,8 @@ export interface Offering {
   /** Manufacturer datasheet or spec page, when the entry has been verified against one. */
   datasheet: string | null;
   lastVerified: string;
+  /** How many of the slot's units the user already owns (they cost nothing). */
+  ownedQuantity: number;
 }
 
 export interface RequiredHub {
@@ -55,6 +57,8 @@ export interface RequiredHub {
   forSlotIds: string[];
   price: number;
   priceIsExample: boolean;
+  /** The user already has this hub; `price` is 0 then. */
+  owned: boolean;
 }
 
 export type WarningCode =
@@ -63,7 +67,9 @@ export type WarningCode =
   | "NO_MATCH"
   | "INSTALL_FALLBACK"
   | "THREE_WAY_WIRING"
-  | "UNSUPPORTED_PROTOCOL";
+  | "UNSUPPORTED_PROTOCOL"
+  | "OWNED_INCOMPATIBLE"
+  | "OWNED_UNUSED";
 
 export interface PlanWarning {
   code: WarningCode;
@@ -94,6 +100,8 @@ export interface PlanResult {
   slots: Slot[];
   offerings: Offering[];
   requiredHubs: RequiredHub[];
+  /** Hubs the user owns that work with this ecosystem (whether or not the plan uses them). */
+  ownedHubs: string[];
   warnings: PlanWarning[];
   totals: Totals;
 }

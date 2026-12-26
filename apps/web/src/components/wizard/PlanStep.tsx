@@ -121,7 +121,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                     {h.extra && " · added by a product you chose"}
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums">{money(h.price)}</span>
+                <span className="font-semibold tabular-nums">{h.owned ? "You own it" : money(h.price)}</span>
               </li>
             ))}
           </ul>
@@ -230,13 +230,18 @@ function LineItem({
           {pick ? (
             <p className="truncate text-sm text-muted">
               {pick.offering.name} · {connects(pick.offering)}
+              {pick.ownedQuantity > 0 && (
+                <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+                  {pick.ownedQuantity >= slot.quantity ? "you own it" : `you own ${pick.ownedQuantity}`}
+                </span>
+              )}
             </p>
           ) : (
             <p className="text-sm text-danger">Nothing found for this — see the note above</p>
           )}
         </div>
         <div className="text-right">
-          {pick && <p className="font-semibold tabular-nums">{money(pick.lineTotal)}</p>}
+          {pick && <p className="font-semibold tabular-nums">{pick.lineTotal === 0 && pick.ownedQuantity > 0 ? "Owned" : money(pick.lineTotal)}</p>}
           {offers.length > 0 && (
             <button
               type="button"
@@ -367,14 +372,15 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
   const lines = [`${home.name} — smart home plan (${eco})`, ""];
   if (summary.hubs.length) {
     lines.push("Buy once:");
-    for (const h of summary.hubs) lines.push(`  - ${h.name}: ${money(h.price)}`);
+    for (const h of summary.hubs) lines.push(`  - ${h.name}: ${h.owned ? "owned" : money(h.price)}`);
     lines.push("");
   }
   for (const r of summary.rooms) {
     lines.push(`${r.roomName}:`);
     for (const s of result.slots.filter((x) => x.roomId === r.roomId)) {
       const p = summary.picks.get(s.id);
-      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${p ? `: ${money(p.lineTotal)}` : ""}`);
+      const own = p && p.ownedQuantity > 0 ? (p.ownedQuantity >= s.quantity ? " (owned)" : ` (${p.ownedQuantity} owned)`) : "";
+      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${own}${p ? `: ${money(p.lineTotal)}` : ""}`);
     }
   }
   lines.push("", `Total: ${money(summary.total)} (example prices; permanent electrical work may require a licensed electrician)`);

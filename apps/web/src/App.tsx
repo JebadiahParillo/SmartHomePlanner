@@ -180,10 +180,12 @@ export default function App() {
                 setTierPref(t);
                 setOverrides({});
               }}
+              home={home}
+              setHome={setHome}
               onKit={(kit) => {
                 const replace = home.rooms.length === 0 || window.confirm("Replace your current rooms with this kit?");
                 if (!replace) return;
-                setHomeState(homeFromKit(kit));
+                setHomeState(homeFromKit(kit, home.owned));
                 setGoals(kit.goals);
                 setOverrides({});
                 go("plan");
