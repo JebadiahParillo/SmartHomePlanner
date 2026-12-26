@@ -1,0 +1,23 @@
+{
+  "protocols": {
+    "zigbee": {
+      "label": "Zigbee",
+      "rangeFeet": { "value": 30, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Open-room range. Walls, floors and metal shorten it." },
+      "roomsPerRepeater": { "value": 3, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Rooms one mains-powered device or the hub is assumed to reach. Real homes vary." },
+      "repeaterDevices": "Mains-powered Zigbee devices (plugs, in-wall switches, some bulbs) pass messages along. Battery sensors do not."
+    },
+    "thread": {
+      "label": "Thread",
+      "rangeFeet": { "value": 30, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Open-room range. Walls, floors and metal shorten it." },
+      "roomsPerRepeater": { "value": 3, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Rooms one mains-powered device or the border router is assumed to reach. Real homes vary." },
+      "roomsPerBorderRouter": { "value": 6, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Rooms one Thread border router is assumed to serve before a second adds a safety margin." },
+      "repeaterDevices": "Mains-powered Thread devices (plugs, plugged-in speakers) act as routers. Battery sensors do not."
+    },
+    "zwave": {
+      "label": "Z-Wave",
+      "rangeFeet": { "value": 50, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Open-room range. Walls, floors and metal shorten it." },
+      "roomsPerRepeater": { "value": 4, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Rooms one mains-powered device or the controller is assumed to reach. Real homes vary." },
+      "repeaterDevices": "Mains-powered Z-Wave devices (plugs, in-wall switches) repeat messages. Battery sensors do not."
+    }
+  }
+}
