@@ -130,6 +130,9 @@ export const HomeNeed = z.object({
   quantity: z.number().int().positive().default(1),
   threeWay: z.boolean().optional(),
   installPreference: InstallType.optional(),
+  /** Bulb-or-switch helper answers for a light. Advice only; the plan uses installPreference. */
+  use: z.enum(["onoff", "colour"]).optional(),
+  switchUsed: z.boolean().optional(),
 });
 
 export const Room = z.object({

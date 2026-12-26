@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
 import { NEUTRAL_GUIDE, type FigureId } from "../../lib/wiring";
+import { advise, lightChoice, setLightAnswer, setLightChoice } from "../../lib/bulbSwitch";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -52,6 +53,7 @@ import {
   type Kit,
 } from "../../lib/wizard";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
+import { Plain } from "../Plain";
 
 const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
 const roomIcon: Record<string, LucideIcon> = {
@@ -68,10 +70,10 @@ const roomIcon: Record<string, LucideIcon> = {
 };
 
 export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
-  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as the hub.", icon: Apple },
+  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as its home base.", icon: Apple },
   "google-home": { title: "Google Home", blurb: "Best for Android phones and Nest speakers or displays.", icon: Globe },
-  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can act as the hub.", icon: Mic },
-  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands, including Z-Wave. Uses a SmartThings or Aeotec hub.", icon: Network },
+  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can be its home base.", icon: Mic },
+  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands. Uses a SmartThings or Aeotec box to connect them.", icon: Network },
   "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
 };
 
@@ -463,6 +465,9 @@ export function DevicesStep({
                     </label>
                   </div>
                 )}
+                {count > 0 && LIGHT_NEEDS.includes(needId) && (
+                  <BulbOrSwitch home={home} setHome={setHome} roomId={room.id} needId={needId} />
+                )}
               </li>
             );
           })}
@@ -484,8 +489,9 @@ export function DevicesStep({
               <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
-                  Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a
-                  fine answer: we will pick switches that work either way where we can.
+                  <Plain>
+                    Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a fine answer: we will pick switches that work either way where we can.
+                  </Plain>
                 </p>
                 <NeutralGuide />
                 <Segmented<string>
@@ -570,6 +576,63 @@ function NeutralGuide() {
             </span>
           ))}
         </p>
+      </div>
+    </details>
+  );
+}
+
+/** Per-light helper: a plain-words recommendation, both options visible, one tap to switch. */
+function BulbOrSwitch({ home, setHome, roomId, needId }: { home: Home; setHome: (fn: (h: Home) => Home) => void; roomId: string; needId: string }) {
+  const entry = home.rooms.find((r) => r.id === roomId)?.needs.find((n) => n.needId === needId);
+  const use = entry?.use ?? "onoff";
+  const choice = lightChoice(home, roomId, needId);
+  const a = advise({ housing: home.defaults.housing, use, switchUsed: entry?.switchUsed });
+  const label = (c: "bulb" | "switch") => (c === "bulb" ? "Smart bulbs" : "Smart switch");
+  return (
+    <details className="mt-2 pl-[3.25rem] text-sm">
+      <summary className="cursor-pointer font-medium text-accent">
+        Bulb or switch? Now: {label(choice).toLowerCase()}
+      </summary>
+      <div className="mt-2 space-y-3 rounded-xl bg-surface-secondary p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">Will people still use the wall switch?</span>
+          <Segmented<string>
+            label="Wall switch still used"
+            value={entry?.switchUsed === undefined ? "" : String(entry.switchUsed)}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { switchUsed: v === "true" }))}
+            options={[
+              { id: "true", label: "Yes" },
+              { id: "false", label: "No" },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">How is it used?</span>
+          <Segmented<string>
+            label="How the light is used"
+            value={use}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { use: v as "onoff" | "colour" }))}
+            options={[
+              { id: "onoff", label: "On, off, dim" },
+              { id: "colour", label: "Colour or warmth" },
+            ]}
+          />
+        </div>
+        <p>
+          <span className="font-medium">We suggest {label(a.pick).toLowerCase()}.</span> {a.why}
+        </p>
+        <p className="text-muted">
+          <span className="font-medium">{label(a.other)} instead:</span> {a.otherWhy}
+        </p>
+        <Segmented<string>
+          label="Choose for this light"
+          value={choice}
+          onChange={(v) => setHome((h) => setLightChoice(h, roomId, needId, v as "bulb" | "switch"))}
+          options={[
+            { id: "bulb", label: "Smart bulbs" },
+            { id: "switch", label: "Smart switch" },
+          ]}
+        />
       </div>
     </details>
   );
