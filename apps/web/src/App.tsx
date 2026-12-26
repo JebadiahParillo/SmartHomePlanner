@@ -401,6 +401,10 @@ export default function App() {
                         setFewestHubs(v);
                         setOverrides({});
                       }}
+                      onEcosystem={(id) => {
+                        setEcosystemId(id);
+                        setOverrides({});
+                      }}
                       livePrices={livePrices}
                       shareLink={shareLink}
                       tier={tierPref}

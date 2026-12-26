@@ -19,6 +19,7 @@ import { BeyondThePrice } from "../BeyondThePrice";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
 import { hubVariants } from "../../lib/hubVariants";
+import { EcosystemCompare } from "../EcosystemCompare";
 import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
@@ -33,6 +34,7 @@ interface Props {
   ecosystemId: string;
   fewestHubs: boolean;
   onFewestHubs: (on: boolean) => void;
+  onEcosystem: (id: string) => void;
   livePrices: Record<string, number>;
   apiOnline: boolean;
   shareLink: string | null;
@@ -51,7 +53,7 @@ interface Props {
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const guide = guideFor(result, summary);
@@ -179,6 +181,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       )}
 
       <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
+
+      <EcosystemCompare home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
