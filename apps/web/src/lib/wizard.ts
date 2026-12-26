@@ -164,3 +164,27 @@ export function nextRoomName(t: RoomTemplate, rooms: Array<{ name: string }>): s
   if (!names.has(t.name)) return t.name;
   for (let i = 2; ; i++) if (!names.has(`${t.name} ${i}`)) return `${t.name} ${i}`;
 }
+
+export type Housing = "rent" | "own";
+
+export const LEASE_REMINDER =
+  "Check your lease before you drill, replace a switch or change a doorbell. Plug-in and stick-on devices are the safe default.";
+
+/** Pick rent or own. Renters start with no wiring, owners with wiring. Rooms are left as they are. */
+export function setHousing(home: Home, housing: Housing): Home {
+  return { ...home, defaults: { ...home.defaults, housing, installPreference: housing === "rent" ? "temporary" : "permanent" } };
+}
+
+/** An owner's answer to "comfortable with wiring?". */
+export function setWiringOk(home: Home, ok: boolean): Home {
+  return { ...home, defaults: { ...home.defaults, installPreference: ok ? "permanent" : "temporary" } };
+}
+
+export function leaseReminderFor(home: Home): string | null {
+  return home.defaults.housing === "rent" ? LEASE_REMINDER : null;
+}
+
+/** "Swap back to wired" for one room. */
+export function swapToWired(home: Home, roomId: string): Home {
+  return { ...home, rooms: home.rooms.map((r) => (r.id === roomId ? { ...r, installPreference: "permanent" as InstallType } : r)) };
+}

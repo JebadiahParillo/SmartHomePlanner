@@ -145,6 +145,8 @@ export const Home = z.object({
   defaults: z.object({
     installPreference: InstallType,
     hasNeutral: NeutralState,
+    /** Rent or own. Only preselects defaults and shows reminders; never hides anything. */
+    housing: z.enum(["rent", "own"]).optional(),
   }),
   rooms: z.array(Room),
 });
