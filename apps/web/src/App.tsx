@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ShieldCheck, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
 import { plan, sampleHome, sampleHomes, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
@@ -20,6 +20,7 @@ import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniq
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
 import { Landing } from "./components/Landing";
 import { GlossaryPage } from "./components/Plain";
+import { PrivacyPage } from "./components/PrivacyPage";
 import { savedPlanInfo } from "./lib/landing";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
@@ -50,6 +51,7 @@ export default function App() {
   const top = useRef<HTMLDivElement>(null);
   // Everyone sees the welcome page first, except someone opening a share link.
   const [showGlossary, setShowGlossary] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [welcome, setWelcome] = useState(() => codeFromHash(location.hash) === null);
   const saved = useMemo(() => savedPlanInfo(store), [store]);
 
@@ -245,6 +247,9 @@ export default function App() {
           <button type="button" onClick={() => setShowGlossary((g) => !g)} aria-expanded={showGlossary} aria-label="Glossary" className="btn-soft touch print:hidden">
             <BookOpen size={14} /> <span className="hidden sm:inline">Glossary</span>
           </button>
+          <button type="button" onClick={() => setShowPrivacy((g) => !g)} aria-expanded={showPrivacy} aria-label="Privacy" className="btn-soft touch print:hidden">
+            <ShieldCheck size={14} /> <span className="hidden sm:inline">Privacy</span>
+          </button>
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
@@ -254,6 +259,12 @@ export default function App() {
           <p role="alert" className="mb-4 rounded-2xl border border-danger p-3 text-sm text-danger print:hidden">
             Your browser wouldn't let us save on this device (private mode or storage is full), so changes will be lost when you close this tab. Use the share link to keep your plan.
           </p>
+        )}
+
+        {showPrivacy && (
+          <div className="mb-6">
+            <PrivacyPage onClose={() => setShowPrivacy(false)} />
+          </div>
         )}
 
         {showGlossary && (
