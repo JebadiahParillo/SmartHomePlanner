@@ -40,9 +40,13 @@ import {
   ROOM_TEMPLATES,
   countOf,
   hasWiredSwitch,
+  leaseReminderFor,
   nextRoomName,
   roomFromTemplate,
   setCount,
+  setHousing,
+  setWiringOk,
+  swapToWired,
   uniqueId,
   type Goal,
   type Kit,
@@ -78,8 +82,8 @@ export function StartStep({
   setEcosystemId,
   goals,
   setGoals,
-  install,
-  setInstall,
+  home,
+  setHome,
   tier,
   setTier,
   onKit,
@@ -88,12 +92,15 @@ export function StartStep({
   setEcosystemId: (id: string) => void;
   goals: Goal[];
   setGoals: (g: Goal[]) => void;
-  install: InstallType;
-  setInstall: (v: InstallType) => void;
+  home: Home;
+  setHome: (fn: (h: Home) => Home) => void;
   tier: number;
   setTier: (t: number) => void;
   onKit: (kit: Kit) => void;
 }) {
+  const install = home.defaults.installPreference;
+  const housing = home.defaults.housing;
+  const lease = leaseReminderFor(home);
   return (
     <div className="space-y-10">
       <Question title="Quick start: pick a kit" help="A ready-made plan you can change afterwards. Uses your answer to question 1 below.">
@@ -116,7 +123,7 @@ export function StartStep({
       </Question>
 
       <div className="flex items-center gap-3 text-sm text-muted">
-        <span className="h-px flex-1 bg-border" /> or build your own in 4 questions <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" /> or build your own in 5 questions <span className="h-px flex-1 bg-border" />
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
@@ -154,26 +161,50 @@ export function StartStep({
         </div>
       </Question>
 
-      <Question n={3} title="Are you OK with some wiring?">
-        <div role="radiogroup" aria-label="Wiring" className="grid gap-3 md:grid-cols-2">
+      <Question n={3} title="Do you rent or own?" help="Renters start with plug-in and stick-on devices; owners start with wiring. Nothing is hidden: you can change any room later.">
+        <div role="radiogroup" aria-label="Rent or own" className="grid gap-3 md:grid-cols-2">
           <ChoiceCard
-            selected={install === "temporary"}
-            onSelect={() => setInstall("temporary")}
+            selected={housing === "rent"}
+            onSelect={() => setHome((h) => setHousing(h, "rent"))}
             icon={<KeyRound size={22} />}
-            title="No wiring (I rent, or keep it simple)"
+            title="I rent"
             blurb="Smart bulbs, plugs and stick-on sensors. Nothing to undo when you move."
           />
           <ChoiceCard
+            selected={housing === "own"}
+            onSelect={() => setHome((h) => setHousing(h, "own"))}
+            icon={<House size={22} />}
+            title="I own"
+            blurb="In-wall switches and a wired doorbell are on the table."
+          />
+        </div>
+        {lease && (
+          <p className="margin-note mt-3 p-3 text-sm" role="note">
+            {lease}
+          </p>
+        )}
+      </Question>
+
+      <Question n={4} title="Are you comfortable with some wiring?" help="Some jobs may require a licensed electrician.">
+        <div role="radiogroup" aria-label="Wiring" className="grid gap-3 md:grid-cols-2">
+          <ChoiceCard
+            selected={install === "temporary"}
+            onSelect={() => setHome((h) => setWiringOk(h, false))}
+            icon={<KeyRound size={22} />}
+            title="No wiring"
+            blurb="Smart bulbs, plugs and stick-on sensors."
+          />
+          <ChoiceCard
             selected={install === "permanent"}
-            onSelect={() => setInstall("permanent")}
+            onSelect={() => setHome((h) => setWiringOk(h, true))}
             icon={<Wrench size={22} />}
-            title="Some wiring is fine (I own)"
-            blurb="Smart wall switches and a wired doorbell where it makes sense. Some jobs may require a licensed electrician."
+            title="Some wiring is fine"
+            blurb="Smart wall switches and a wired doorbell where it makes sense."
           />
         </div>
       </Question>
 
-      <Question n={4} title="What matters more?" help="We pick a product for each spot to match. You can swap any of them on the last step.">
+      <Question n={5} title="What matters more?" help="We pick a product for each spot to match. You can swap any of them on the last step.">
         <div role="radiogroup" aria-label="Budget" className="grid gap-3 md:grid-cols-3">
           {[
             { t: 0, title: "Save money", blurb: "Lowest-cost options that still work well" },
@@ -383,6 +414,20 @@ export function DevicesStep({
             />
           </div>
         </div>
+
+        {leaseReminderFor(home) && (
+          <p className="margin-note p-3 text-sm" role="note">
+            {leaseReminderFor(home)}
+            {install === "temporary" && (
+              <>
+                {" "}
+                <button type="button" onClick={() => setHome((h) => swapToWired(h, room.id))} className="font-medium text-accent hover:underline">
+                  Swap the {room.name.toLowerCase()} back to wired
+                </button>
+              </>
+            )}
+          </p>
+        )}
 
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
           {NEEDS_IN_ORDER.filter(visible).map((needId) => {
