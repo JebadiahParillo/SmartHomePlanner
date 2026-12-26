@@ -28,3 +28,5 @@ export { cameraStorage, cameraRules, parseCameraRules } from "./cameraStorage";
 export type { CameraStorage, CameraRow, CameraRowInput, CameraFact, CameraQuality, CameraRules, RecordingOption } from "./cameraStorage";
 export { securityPlan, securityRules, parseSecurityRules, SECURITY_DISCLAIMER } from "./security";
 export type { SecurityPlan, SecurityRules, SecurityRowInput } from "./security";
+export { fitChecks, fitRules, parseFitRules } from "./fit";
+export type { FitCheck, FitRules, FitStatus } from "./fit";

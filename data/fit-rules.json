@@ -1,0 +1,74 @@
+{
+  "checks": [
+    {
+      "id": "thermostat-voltage",
+      "needId": "thermostat",
+      "question": "What voltage is your current thermostat?",
+      "howToCheck": [
+        "Read the label on the front of the thermostat or the model number, then search the maker's page or manual for it. Don't open the wall plate to look.",
+        "Thermostats for a furnace or air conditioner are normally low voltage (24 V). Thermostats that run electric baseboard heaters, or say 120 V or 240 V, are mains voltage.",
+        "If you can't tell, ask a heating professional or licensed electrician."
+      ],
+      "options": [
+        { "id": "low", "label": "Low voltage (24 V)", "status": "ok", "message": "The thermostats in this catalog are for low-voltage heating and cooling systems, so this fits. Still check the maker's compatibility page for your system." },
+        { "id": "line", "label": "Mains voltage (120 V or 240 V)", "status": "stop", "message": "Don't fit a low-voltage smart thermostat to a mains-voltage system. Ask a licensed electrician or heating professional which line-voltage model suits your heaters; this plan does not cover it." },
+        { "id": "unsure", "label": "Not sure", "status": "stop", "message": "Treat it as possibly mains voltage until it is checked. Ask a licensed electrician or heating professional before buying or touching any thermostat wiring." }
+      ],
+      "basis": "general-knowledge",
+      "source": null,
+      "checked": null
+    },
+    {
+      "id": "thermostat-cwire",
+      "needId": "thermostat",
+      "question": "Does your thermostat have a C-wire (a constant power wire)?",
+      "howToCheck": [
+        "Look up your current thermostat's model in its manual or the maker's support page; it usually lists the wire terminals it uses.",
+        "A maker's compatibility checker for your system is the safest answer. If it can't tell you, ask a heating professional."
+      ],
+      "options": [
+        { "id": "yes", "label": "Yes", "status": "ok", "message": "A C-wire gives a smart thermostat steady power, which most of them want." },
+        { "id": "no", "label": "No", "status": "warn", "message": "Many smart thermostats need a C-wire or a power adapter the maker supplies. Check the maker's compatibility page before buying; if it says an adapter or new wire is needed, have a heating professional fit it." },
+        { "id": "unsure", "label": "Not sure", "status": "warn", "message": "Check the maker's compatibility page for your system before buying, and keep the receipt in case it doesn't fit." }
+      ],
+      "basis": "general-knowledge",
+      "source": null,
+      "checked": null
+    },
+    {
+      "id": "lock-deadbolt",
+      "needId": "door-lock",
+      "question": "Does the door already have a deadbolt?",
+      "howToCheck": [
+        "Open the door and look at its edge: a separate bolt above the handle latch is a deadbolt.",
+        "Check the door's thickness and the hole's backset against the lock's listed range on the maker's page."
+      ],
+      "options": [
+        { "id": "yes", "label": "Yes", "status": "ok", "message": "A lock that replaces the inside of your deadbolt, or a retrofit lock that fits over it, needs no new holes. Check the door thickness and backset on the maker's page." },
+        { "id": "no", "label": "No", "status": "warn", "message": "A new deadbolt needs holes drilled in the door. If the door isn't already drilled, a locksmith or carpenter should do it, or pick a lock made for your latch instead." },
+        { "id": "unsure", "label": "Not sure", "status": "warn", "message": "Look at the door edge first. Until you know, don't buy: a smart lock that doesn't fit your door can't be installed without drilling." }
+      ],
+      "basis": "general-knowledge",
+      "source": null,
+      "checked": null
+    },
+    {
+      "id": "doorbell-wired",
+      "needId": "video-doorbell",
+      "question": "Do you have a working wired doorbell, with a chime inside?",
+      "howToCheck": [
+        "Press the current doorbell button. If a chime sounds inside the house, it is wired.",
+        "A wireless plug-in doorbell is not wired, and a hardwired video doorbell needs the existing wiring and transformer.",
+        "Makers list which chimes and transformer ratings work with their doorbell; check theirs before buying."
+      ],
+      "options": [
+        { "id": "yes", "label": "Yes, it is wired", "status": "ok", "message": "A hardwired video doorbell can reuse that wiring. Check the maker's chime and transformer compatibility list before buying." },
+        { "id": "no", "label": "No wiring", "status": "warn", "message": "A hardwired video doorbell needs doorbell wiring, so pick a battery model instead. Battery models can ring a plug-in chime." },
+        { "id": "unsure", "label": "Not sure", "status": "warn", "message": "Until you know, a battery model is the safe choice because it needs no wiring." }
+      ],
+      "basis": "general-knowledge",
+      "source": null,
+      "checked": null
+    }
+  ]
+}
