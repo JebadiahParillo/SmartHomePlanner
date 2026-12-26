@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Dropdown } from "./Dropdown";
 import { Languages } from "lucide-react";
 import { LOCALES, countWord, parseLocale, readLocale, translate, writeLocale, type Key, type Locale, type Vars } from "../lib/i18n";
 
@@ -35,18 +36,13 @@ export function LanguagePicker() {
     <label className="btn-soft touch print:hidden">
       <Languages size={14} aria-hidden="true" />
       <span className="sr-only">{locale === "en" ? t("lang.label") : `${t("lang.label")} / Language`}</span>
-      <select
+      <Dropdown
+        variant="bare"
         value={locale}
-        onChange={(e) => setLocale(parseLocale(e.target.value))}
-        className="cursor-pointer bg-transparent text-sm outline-none"
+        onChange={(v) => setLocale(parseLocale(v))}
+        options={LOCALES.map((l) => ({ value: l.id, label: l.name, lang: l.id }))}
         data-testid="language-picker"
-      >
-        {LOCALES.map((l) => (
-          <option key={l.id} value={l.id} lang={l.id}>
-            {l.name}
-          </option>
-        ))}
-      </select>
+      />
     </label>
   );
 }
