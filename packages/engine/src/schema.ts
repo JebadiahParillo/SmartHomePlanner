@@ -101,6 +101,17 @@ export const RunningInfo = z.object({
   checked: isoDate,
 });
 
+/** Wall-box and load facts, only ever filled from a maker page (source + date required). */
+export const FitInfo = z.object({
+  /** The maker says it needs a deep wall box. */
+  deepBox: z.boolean().optional(),
+  /** Smallest and largest total bulb load, in watts, the maker states. */
+  minLoadW: z.number().positive().optional(),
+  maxLoadW: z.number().positive().optional(),
+  source: z.string().url(),
+  checked: isoDate,
+});
+
 /** Matter support from the maker's own page. `source` and `checked` are required; the version is left out unless the maker states it. */
 export const MatterInfo = z.object({
   status: z.enum(["native", "via-update", "via-bridge", "none"]),
@@ -120,6 +131,10 @@ export const Product = z.object({
   power: Power,
   requiresNeutral: z.boolean(),
   supportsThreeWay: z.boolean(),
+  /** The maker says it works where three or more switches control one light. Nothing is assumed. */
+  supportsFourWay: z.boolean().default(false),
+  /** Wall-box depth and bulb-load facts checked against a maker page. Null until someone checks. */
+  fit: FitInfo.nullable().default(null),
   /** Vendor bridge this product cannot work without (e.g. Lutron Caséta → Smart Bridge). */
   requiresBridge: z.string().nullable(),
   /**
@@ -156,6 +171,12 @@ export const HomeNeed = z.object({
   needId: z.string(),
   quantity: z.number().int().positive().default(1),
   threeWay: z.boolean().optional(),
+  /** Three or more switches control this light (needs 4-way wiring). Implies threeWay. */
+  fourWay: z.boolean().optional(),
+  /** Depth of the wall box, only if the person already knows it. Missing means unknown. */
+  boxDepth: z.enum(["shallow", "deep"]).optional(),
+  /** Total watts of the bulbs on this switch, if known. Missing means unknown. */
+  bulbWatts: z.number().positive().optional(),
   installPreference: InstallType.optional(),
   /** Bulb-or-switch helper answers for a light. Advice only; the plan uses installPreference. */
   use: z.enum(["onoff", "colour"]).optional(),
@@ -203,6 +224,7 @@ export type Hub = z.infer<typeof Hub>;
 export type DeviceClass = z.infer<typeof DeviceClass>;
 export type Need = z.infer<typeof Need>;
 export type RunningInfo = z.infer<typeof RunningInfo>;
+export type FitInfo = z.infer<typeof FitInfo>;
 export type Product = z.infer<typeof Product>;
 export type NeutralState = z.infer<typeof NeutralState>;
 export type HomeNeed = z.input<typeof HomeNeed>;

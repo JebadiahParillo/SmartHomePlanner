@@ -11,6 +11,8 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     power: "battery",
     requiresNeutral: false,
     supportsThreeWay: false,
+    supportsFourWay: false,
+    fit: null,
     requiresBridge: null,
     bridges: [],
     ecosystems: [],

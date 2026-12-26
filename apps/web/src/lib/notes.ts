@@ -49,6 +49,26 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
     title: "Lights on two switches",
     detail: "Follow the product's “3-way” instructions. Some need a second companion switch or remote.",
   },
+  FOUR_WAY: {
+    level: "must",
+    title: "Lights on three or more switches",
+    detail: "Few smart switches handle this, and none in our list are checked for it. Ask a licensed electrician before buying; smart bulbs with the wall switches left on are the no-wiring option.",
+  },
+  BOX_DEPTH: {
+    level: "must",
+    title: "Shallow wall box",
+    detail: "Smart switches are bulkier than ordinary ones. Check the maker's stated box depth before buying; if it doesn't fit, a licensed electrician can fit a deeper box.",
+  },
+  BOX_DEPTH_UNKNOWN: {
+    level: "fyi",
+    title: "Wall box depth unknown",
+    detail: "Smart switches are bulkier than ordinary ones and may not fit a shallow box. You don't have to find out yourself: a licensed electrician can check, or you can check the maker's stated depth.",
+  },
+  LOAD_UNCHECKED: {
+    level: "fyi",
+    title: "Check the bulb load on dimmers",
+    detail: "A dimmer works with a smallest and a largest total bulb power, and low-power LED bulbs can flicker or buzz on one. Compare your bulbs with the maker's stated minimum and maximum.",
+  },
   INSTALL_FALLBACK: {
     level: "fyi",
     title: "Swapped install type",
@@ -67,7 +87,7 @@ export function plainNotes(result: PlanResult): Note[] {
     set.add((w.slotId && slotName.get(w.slotId)) || w.message);
     byCode.set(w.code, set);
   }
-  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS"];
+  const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "UNSUPPORTED_SECOND_ECOSYSTEM", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "FOUR_WAY", "BOX_DEPTH", "BOX_DEPTH_UNKNOWN", "LOAD_UNCHECKED", "INSTALL_FALLBACK", "SECOND_ECOSYSTEM_LIMITS"];
   // "Not sure" about the neutral: say whether the recommended picks need one.
   const unsureSlots = new Set(result.warnings.filter((w) => w.code === "NEUTRAL_UNKNOWN" && w.slotId).map((w) => w.slotId));
   const allWorkEitherWay = result.offerings.filter((o) => o.recommended && unsureSlots.has(o.slotId)).every((o) => !o.requiresNeutral);

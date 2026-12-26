@@ -660,6 +660,67 @@ export function DevicesStep({
                       />
                       This light has two wall switches (e.g. top and bottom of stairs)
                     </label>
+                    {entry?.threeWay && (
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm hover:bg-surface-secondary">
+                        <input
+                          type="checkbox"
+                          checked={!!entry?.fourWay}
+                          onChange={(e) =>
+                            update((r) => ({ ...r, needs: r.needs.map((n) => (n.needId === needId ? { ...n, fourWay: e.target.checked } : n)) }))
+                          }
+                          className="size-5 accent-[var(--accent)]"
+                        />
+                        It has three or more wall switches
+                      </label>
+                    )}
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm">
+                      <label className="flex items-center gap-2">
+                        Wall box depth
+                        <select
+                          value={entry?.boxDepth ?? ""}
+                          onChange={(e) =>
+                            update((r) => ({
+                              ...r,
+                              needs: r.needs.map((n) => {
+                                if (n.needId !== needId) return n;
+                                const { boxDepth: _drop, ...rest } = n;
+                                return e.target.value ? { ...rest, boxDepth: e.target.value as "shallow" | "deep" } : rest;
+                              }),
+                            }))
+                          }
+                          className="rounded-lg border border-border bg-surface px-2 py-1"
+                        >
+                          <option value="">Not sure (fine)</option>
+                          <option value="shallow">Shallow</option>
+                          <option value="deep">Deep</option>
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        Total bulb watts
+                        <input
+                          type="number"
+                          min={1}
+                          inputMode="numeric"
+                          placeholder="Not sure"
+                          value={entry?.bulbWatts ?? ""}
+                          onChange={(e) =>
+                            update((r) => ({
+                              ...r,
+                              needs: r.needs.map((n) => {
+                                if (n.needId !== needId) return n;
+                                const { bulbWatts: _drop, ...rest } = n;
+                                const w = Number(e.target.value);
+                                return w > 0 ? { ...rest, bulbWatts: w } : rest;
+                              }),
+                            }))
+                          }
+                          className="w-24 rounded-lg border border-border bg-surface px-2 py-1"
+                        />
+                      </label>
+                    </div>
+                    <p className="px-1 pt-1 text-xs text-muted">
+                      Only answer these if you already know them. Don't take a switch apart to find out; "Not sure" is safe, and we flag it for an electrician to check.
+                    </p>
                   </div>
                 )}
                 {count > 0 && LIGHT_NEEDS.includes(needId) && (
