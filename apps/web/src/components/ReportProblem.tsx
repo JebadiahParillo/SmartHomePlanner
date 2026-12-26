@@ -29,11 +29,11 @@ export function ReportProblem({ productId, productName, ecosystem, lastVerified 
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={800} rows={3} className="rounded-lg border border-border bg-surface px-2 py-1" />
           </label>
           <div>
-            <p className="font-medium">This is all that will be shared, publicly on GitHub:</p>
+            <p className="font-medium">This is all that will go to GitHub when you open the link, and it becomes public if you post it:</p>
             <pre className="whitespace-pre-wrap rounded bg-surface-secondary p-2" aria-label="What will be shared">{reportPreview(report)}</pre>
           </div>
           <a href={reportUrl(report)} target="_blank" rel="noreferrer noopener" className="self-start font-medium text-accent hover:underline">
-            Open the report on GitHub (you press Submit there)
+            Open the report on GitHub (GitHub gets this text when it opens; you press Submit to post)
           </a>
         </div>
       )}
@@ -53,9 +53,9 @@ export function FeedbackLink() {
       {open && (
         <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
           <textarea aria-label="Your feedback" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={800} rows={3} className="rounded-lg border border-border bg-surface px-2 py-1" />
-          <p className="text-xs">This is all that will be shared, publicly on GitHub: <q>{message.trim() || "(nothing yet)"}</q></p>
+          <p className="text-xs">This is all that will go to GitHub when you open the link, and it becomes public if you post it: <q>{message.trim() || "(nothing yet)"}</q></p>
           <a href={feedbackUrl(message)} target="_blank" rel="noreferrer noopener" className="self-start font-medium text-accent hover:underline">
-            Open on GitHub (you press Submit there)
+            Open on GitHub (GitHub gets this text when it opens; you press Submit to post)
           </a>
         </div>
       )}
