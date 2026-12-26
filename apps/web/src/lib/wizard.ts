@@ -30,6 +30,8 @@ export const NEED_COPY: Record<string, { goal: Goal; title: string; blurb: strin
   "ceiling-fan": { goal: "comfort", title: "Ceiling fan", blurb: "Change fan speed from your phone (replaces the wall control)" },
   "voice-speaker": { goal: "voice", title: "Smart speaker", blurb: "Ask for lights, locks and timers out loud. Plugs into the wall" },
   "voice-display": { goal: "voice", title: "Smart display", blurb: "A speaker with a screen for cameras, the doorbell and controls. Plugs into the wall" },
+  "alarm-keypad": { goal: "security", title: "Alarm keypad", blurb: "Arm and disarm with a code. Z-Wave, so it needs a hub that supports Z-Wave" },
+  "alarm-siren": { goal: "security", title: "Siren", blurb: "Sounds in the home when a sensor trips. Z-Wave, so it needs a hub that supports Z-Wave" },
   "energy-monitoring": { goal: "comfort", title: "Energy monitor", blurb: "See what an appliance, or the whole house, costs to run" },
 };
 
@@ -53,6 +55,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   { id: "hallway", name: "Hallway", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "smoke-co-alarm", quantity: 1 }] },
   { id: "entry", name: "Front door", needs: [{ needId: "video-doorbell", quantity: 1 }, { needId: "door-lock", quantity: 1 }, { needId: "door-window-open", quantity: 1 }] },
   { id: "garage", name: "Garage", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "door-window-open", quantity: 1 }, { needId: "outdoor-camera", quantity: 1 }, { needId: "garage-door", quantity: 1 }] },
+  { id: "security-station", name: "Security station", needs: [{ needId: "alarm-keypad", quantity: 1 }, { needId: "alarm-siren", quantity: 1 }, { needId: "door-window-open", quantity: 2 }] },
   { id: "yard", name: "Yard / outside", needs: [{ needId: "outdoor-camera", quantity: 2 }] },
 ];
 

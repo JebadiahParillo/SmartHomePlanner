@@ -29,6 +29,8 @@ import { EcosystemCompare } from "../EcosystemCompare";
 import { MeshCoverage } from "../MeshCoverage";
 import { WifiCheck } from "../WifiCheck";
 import { CameraStorage } from "../CameraStorage";
+import { SecurityPanel } from "../SecurityPanel";
+import { securityFor, securityLines } from "../../lib/securityText";
 import { cameraLines, cameraPlan } from "../../lib/cameraText";
 import { meshLines } from "../../lib/meshText";
 import { wifiLines } from "../../lib/wifiText";
@@ -239,6 +241,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       <MeshCoverage home={home} result={result} />
 
       <WifiCheck result={result} />
+
+      <SecurityPanel result={result} summary={summary} />
 
       <CameraStorage result={result} summary={summary} onPick={onPick} />
 
@@ -666,7 +670,8 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
   const mesh = [...meshLines(meshAdvice(result, home)), ...wifiLines(wifiAdvice(result))];
   const cams = cameraPlan(result, summary, "1080p");
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []));
+  const sec = securityFor(result, summary);
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []), ...(cams ? ["", ...cameraLines(cams)] : []), ...(sec ? ["", ...securityLines(sec)] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)

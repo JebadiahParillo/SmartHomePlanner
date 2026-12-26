@@ -462,5 +462,22 @@
     "category": "voice",
     "isWallSwitch": false,
     "tools": []
+  },
+  {
+    "id": "keypad",
+    "name": "Alarm keypad",
+    "category": "security",
+    "isWallSwitch": false,
+    "tools": [
+      { "item": "Small screwdriver for the battery door", "optional": true },
+      { "item": "Adhesive strips or screws for mounting", "optional": true }
+    ]
+  },
+  {
+    "id": "siren",
+    "name": "Siren",
+    "category": "security",
+    "isWallSwitch": false,
+    "tools": []
   }
 ]
