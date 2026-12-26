@@ -1,0 +1,8 @@
+{
+  "qualities": {
+    "1080p": { "label": "1080p (full HD)", "mbps": { "value": 2, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Typical H.264 stream. Makers' real bitrates differ by camera and setting." } },
+    "2k": { "label": "2K", "mbps": { "value": 4, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Typical H.264 or H.265 stream. Makers' real bitrates differ by camera and setting." } },
+    "4k": { "label": "4K", "mbps": { "value": 8, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Typical H.265 stream. Makers' real bitrates differ by camera and setting." } }
+  },
+  "uploadHeadroom": { "value": 0.8, "basis": "rule-of-thumb", "source": null, "checked": null, "note": "Share of your upload speed to plan on using, so other things on the connection still work." }
+}
