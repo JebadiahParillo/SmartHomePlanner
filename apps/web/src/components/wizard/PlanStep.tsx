@@ -18,6 +18,7 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { SavingsRebates } from "../SavingsRebates";
 import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
 import { HandoffPack } from "../HandoffPack";
@@ -288,6 +289,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
 
+      <SavingsRebates result={result} summary={summary} />
       <StarterRoutines result={result} ecosystemName={eco} />
       <FeedbackLink />
 
