@@ -1,6 +1,8 @@
 export { plan } from "./plan";
 export { defaultCatalog, parseCatalog, validateCatalogReferences } from "./catalog";
 export { sampleHome } from "./sample-home";
+export { sampleHomes } from "./sample-homes";
+export type { SampleHome } from "./sample-homes";
 export * from "./schema";
 export * from "./types";
 export { buildGuide } from "./guide";
