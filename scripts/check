@@ -12,6 +12,7 @@ QUICK=(
 FULL=(
   "${QUICK[@]}"
   "npm run build --silent"
+  "npm test --silent --workspace @shp/web -- privacy"
 )
 steps=("${FULL[@]}")
 [[ "${1:-}" == "--quick" ]] && steps=("${QUICK[@]}")
