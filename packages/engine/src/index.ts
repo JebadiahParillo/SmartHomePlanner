@@ -28,3 +28,5 @@ export { cameraStorage, cameraRules, parseCameraRules } from "./cameraStorage";
 export type { CameraStorage, CameraRow, CameraRowInput, CameraFact, CameraQuality, CameraRules, RecordingOption } from "./cameraStorage";
 export { matterReadiness } from "./matter";
 export type { MatterReadiness, MatterStatus } from "./matter";
+export { fitChecks, fitRules, parseFitRules } from "./fit";
+export type { FitCheck, FitRules, FitStatus } from "./fit";

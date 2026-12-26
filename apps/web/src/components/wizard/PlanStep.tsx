@@ -30,6 +30,7 @@ import { hubVariants } from "../../lib/hubVariants";
 import { EcosystemCompare } from "../EcosystemCompare";
 import { MeshCoverage } from "../MeshCoverage";
 import { WifiCheck } from "../WifiCheck";
+import { FitCheck } from "../FitCheck";
 import { CameraStorage } from "../CameraStorage";
 import { cameraLines, cameraPlan } from "../../lib/cameraText";
 import { meshLines } from "../../lib/meshText";
@@ -239,6 +240,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       <EcosystemCompare bans={bans} home={home} ecosystemId={ecosystemId} secondEcosystemId={result.secondEcosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
       <MeshCoverage home={home} result={result} />
+
+      <FitCheck result={result} />
 
       <WifiCheck result={result} />
 
