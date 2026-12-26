@@ -55,6 +55,8 @@ export const Hub = z.object({
   worksWith: z.array(z.string()).min(1),
   price: Price,
   link: z.string().url().nullable(),
+  /** False for entries added without checking their specs: the weekly price refresh skips them to save search quota. */
+  priceSearch: z.boolean().default(true),
   lastVerified: isoDate,
 });
 
