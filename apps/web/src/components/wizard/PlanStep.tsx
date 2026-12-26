@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Dropdown } from "../Dropdown";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
@@ -433,18 +434,13 @@ function LineItem({
 
       {pick && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-3 sm:px-4 print:hidden">
-          <select
+          <Dropdown
             aria-label={`Progress for ${title}`}
             value={status}
-            onChange={(e) => onStatus(e.target.value as Status)}
-            className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
-          >
-            {STATUSES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onStatus(v as Status)}
+            options={STATUSES.map((s) => ({ value: s.id, label: s.label }))}
+            className="!w-auto"
+          />
           {status !== "to-buy" && test && <span className="text-xs text-muted">Test it: {test}</span>}
         </div>
       )}

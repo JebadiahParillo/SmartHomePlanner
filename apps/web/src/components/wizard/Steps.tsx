@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Dropdown } from "../Dropdown";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import {
@@ -109,26 +110,22 @@ function EcosystemHelper({ ecosystemId, setEcosystemId }: { ecosystemId: string;
       <div className="grid gap-3 md:grid-cols-3">
         <label className="space-y-1 text-sm">
           <span className="font-medium">What phone do you use?</span>
-          <select className="w-full rounded-lg border border-border bg-surface p-2" value={phone} onChange={(e) => setPhone(e.target.value as Phone)}>
-            {PHONE_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>{o.label}</option>
-            ))}
-          </select>
+          <Dropdown value={phone} onChange={(v) => setPhone(v as Phone)} options={PHONE_OPTIONS.map((o) => ({ value: o.id, label: o.label }))} />
         </label>
         <label className="space-y-1 text-sm">
           <span className="font-medium">Do you own a voice speaker?</span>
-          <select className="w-full rounded-lg border border-border bg-surface p-2" value={speaker} onChange={(e) => setSpeaker(e.target.value as Speaker)}>
-            {SPEAKER_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>{o.label}</option>
-            ))}
-          </select>
+          <Dropdown value={speaker} onChange={(v) => setSpeaker(v as Speaker)} options={SPEAKER_OPTIONS.map((o) => ({ value: o.id, label: o.label }))} />
         </label>
         <label className="space-y-1 text-sm">
           <span className="font-medium">Do you like to tinker?</span>
-          <select className="w-full rounded-lg border border-border bg-surface p-2" value={tinker ? "yes" : "no"} onChange={(e) => setTinker(e.target.value === "yes")}>
-            <option value="no">No, keep it simple</option>
-            <option value="yes">Yes, I enjoy setup</option>
-          </select>
+          <Dropdown
+            value={tinker ? "yes" : "no"}
+            onChange={(v) => setTinker(v === "yes")}
+            options={[
+              { value: "no", label: "No, keep it simple" },
+              { value: "yes", label: "Yes, I enjoy setup" },
+            ]}
+          />
         </label>
       </div>
       <p className="text-sm" aria-live="polite">
@@ -163,11 +160,7 @@ function SecondApp({ ecosystemId, second, setSecond }: { ecosystemId: string; se
       {second !== null && (
         <label className="block space-y-1">
           <span className="font-medium">Second app</span>
-          <select className="w-full max-w-xs rounded-lg border border-border bg-surface p-2" value={second} onChange={(e) => setSecond(e.target.value)}>
-            {others.map(([id, c]) => (
-              <option key={id} value={id}>{c.title}</option>
-            ))}
-          </select>
+          <Dropdown className="max-w-xs" value={second} onChange={setSecond} options={others.map(([id, c]) => ({ value: id, label: c.title }))} />
         </label>
       )}
     </div>
@@ -366,21 +359,18 @@ function OwnedPanel({ home, setHome, ecosystemId }: { home: Home; setHome: (fn: 
 
       <div className="space-y-2">
         <label className="block text-sm font-medium" htmlFor="owned-add">Smart devices</label>
-        <select
+        <Dropdown
           id="owned-add"
           value=""
-          onChange={(e) => e.target.value && setHome((x) => setOwnedProduct(x, e.target.value, 1))}
-          className="w-full rounded-xl border border-border bg-surface px-3 py-2 sm:w-auto"
-        >
-          <option value="">Add a device you have…</option>
-          {products
-            .filter((p) => !ownedProducts.some((o) => o.productId === p.id))
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.brand} · {p.name}
-              </option>
-            ))}
-        </select>
+          onChange={(v) => v && setHome((x) => setOwnedProduct(x, v, 1))}
+          className="sm:!w-auto"
+          options={[
+            { value: "", label: "Add a device you have…" },
+            ...products
+              .filter((p) => !ownedProducts.some((o) => o.productId === p.id))
+              .map((p) => ({ value: p.id, label: `${p.brand} · ${p.name}` })),
+          ]}
+        />
         {ownedProducts.length > 0 && (
           <ul className="space-y-1.5">
             {ownedProducts.map((o) => (
@@ -760,24 +750,25 @@ export function DevicesStep({
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm">
                       <label className="flex items-center gap-2">
                         Wall box depth
-                        <select
+                        <Dropdown
                           value={entry?.boxDepth ?? ""}
-                          onChange={(e) =>
+                          onChange={(v) =>
                             update((r) => ({
                               ...r,
                               needs: r.needs.map((n) => {
                                 if (n.needId !== needId) return n;
                                 const { boxDepth: _drop, ...rest } = n;
-                                return e.target.value ? { ...rest, boxDepth: e.target.value as "shallow" | "deep" } : rest;
+                                return v ? { ...rest, boxDepth: v as "shallow" | "deep" } : rest;
                               }),
                             }))
                           }
-                          className="rounded-lg border border-border bg-surface px-2 py-1"
-                        >
-                          <option value="">Not sure (fine)</option>
-                          <option value="shallow">Shallow</option>
-                          <option value="deep">Deep</option>
-                        </select>
+                          className="!w-auto"
+                          options={[
+                            { value: "", label: "Not sure (fine)" },
+                            { value: "shallow", label: "Shallow" },
+                            { value: "deep", label: "Deep" },
+                          ]}
+                        />
                       </label>
                       <label className="flex items-center gap-2">
                         Total bulb watts
