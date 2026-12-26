@@ -22,6 +22,7 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     price: { amount: 10, currency: "USD", isExample: true },
     link: null,
     datasheet: null,
+    priceSearch: true,
     running: null,
     matter: null,
     discontinued: false,
