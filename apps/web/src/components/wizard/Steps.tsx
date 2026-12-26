@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
 import { NEUTRAL_GUIDE } from "../../lib/wiring";
+import { advise, lightChoice, setLightAnswer, setLightChoice } from "../../lib/bulbSwitch";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -463,6 +464,9 @@ export function DevicesStep({
                     </label>
                   </div>
                 )}
+                {count > 0 && LIGHT_NEEDS.includes(needId) && (
+                  <BulbOrSwitch home={home} setHome={setHome} roomId={room.id} needId={needId} />
+                )}
               </li>
             );
           })}
@@ -560,6 +564,63 @@ function NeutralGuide() {
             </span>
           ))}
         </p>
+      </div>
+    </details>
+  );
+}
+
+/** Per-light helper: a plain-words recommendation, both options visible, one tap to switch. */
+function BulbOrSwitch({ home, setHome, roomId, needId }: { home: Home; setHome: (fn: (h: Home) => Home) => void; roomId: string; needId: string }) {
+  const entry = home.rooms.find((r) => r.id === roomId)?.needs.find((n) => n.needId === needId);
+  const use = entry?.use ?? "onoff";
+  const choice = lightChoice(home, roomId, needId);
+  const a = advise({ housing: home.defaults.housing, use, switchUsed: entry?.switchUsed });
+  const label = (c: "bulb" | "switch") => (c === "bulb" ? "Smart bulbs" : "Smart switch");
+  return (
+    <details className="mt-2 pl-[3.25rem] text-sm">
+      <summary className="cursor-pointer font-medium text-accent">
+        Bulb or switch? Now: {label(choice).toLowerCase()}
+      </summary>
+      <div className="mt-2 space-y-3 rounded-xl bg-surface-secondary p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">Will people still use the wall switch?</span>
+          <Segmented<string>
+            label="Wall switch still used"
+            value={entry?.switchUsed === undefined ? "" : String(entry.switchUsed)}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { switchUsed: v === "true" }))}
+            options={[
+              { id: "true", label: "Yes" },
+              { id: "false", label: "No" },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">How is it used?</span>
+          <Segmented<string>
+            label="How the light is used"
+            value={use}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { use: v as "onoff" | "colour" }))}
+            options={[
+              { id: "onoff", label: "On, off, dim" },
+              { id: "colour", label: "Colour or warmth" },
+            ]}
+          />
+        </div>
+        <p>
+          <span className="font-medium">We suggest {label(a.pick).toLowerCase()}.</span> {a.why}
+        </p>
+        <p className="text-muted">
+          <span className="font-medium">{label(a.other)} instead:</span> {a.otherWhy}
+        </p>
+        <Segmented<string>
+          label="Choose for this light"
+          value={choice}
+          onChange={(v) => setHome((h) => setLightChoice(h, roomId, needId, v as "bulb" | "switch"))}
+          options={[
+            { id: "bulb", label: "Smart bulbs" },
+            { id: "switch", label: "Smart switch" },
+          ]}
+        />
       </div>
     </details>
   );
