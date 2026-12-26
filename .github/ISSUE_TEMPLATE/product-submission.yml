@@ -63,6 +63,9 @@ body:
   - type: input
     id: actsAsHub
     attributes: { label: Also acts as this hub (optional), description: "For a speaker or display that is itself a hub or Thread border router, the hub's id from data/hubs.json. Leave blank if none." }
+  - type: input
+    id: regions
+    attributes: { label: Regions sold in (optional), description: "Where the maker sells it and says it is safe to use: US, UK, EU, CA. Leave blank for US. Any other region needs the datasheet link below." }
   - type: dropdown
     id: tier
     attributes: { label: Price tier, options: [budget, mid, premium] }

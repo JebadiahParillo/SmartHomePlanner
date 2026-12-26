@@ -75,7 +75,12 @@ export function validateCatalogReferences(c: Catalog): string[] {
     }
     if (p.actsAsHub && !hubById.has(p.actsAsHub)) problems.push(`product ${p.id}: unknown hub ${p.actsAsHub}`);
     for (const eid of p.ecosystems) if (!ecoIds.has(eid)) problems.push(`product ${p.id}: unknown ecosystem ${eid}`);
+    if (p.regions.length === 0) problems.push(`product ${p.id}: lists no region`);
+    for (const r of p.regions) if (r !== "US" && !p.datasheet) problems.push(`product ${p.id}: listed for ${r} needs a datasheet`);
     if (!p.price.isExample) problems.push(`product ${p.id}: sample prices must be marked isExample`);
+  }
+  for (const h of c.hubs) {
+    if (h.regions.length === 0) problems.push(`hub ${h.id}: lists no region`);
   }
   for (const h of c.hubs) if (!h.price.isExample) problems.push(`hub ${h.id}: sample prices must be marked isExample`);
   return problems;

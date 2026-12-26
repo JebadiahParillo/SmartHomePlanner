@@ -26,6 +26,8 @@ export type { WifiAdvice, WifiLevel, WifiRules } from "./wifi";
 export type { MeshAdvice, MeshFact, MeshOptions, MeshProtocol, MeshRules, ProtocolMesh, RepeaterItem } from "./mesh";
 export { cameraStorage, cameraRules, parseCameraRules } from "./cameraStorage";
 export type { CameraStorage, CameraRow, CameraRowInput, CameraFact, CameraQuality, CameraRules, RecordingOption } from "./cameraStorage";
+export { REGIONS, regionName, regionCoverage } from "./regions";
+export type { RegionInfo, RegionCoverage } from "./regions";
 export { matterReadiness } from "./matter";
 export type { MatterReadiness, MatterStatus } from "./matter";
 export { fitChecks, fitRules, parseFitRules } from "./fit";

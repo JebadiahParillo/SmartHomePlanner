@@ -1,4 +1,6 @@
 import { ArrowRight, Check, Play } from "lucide-react";
+import { defaultCatalog } from "@shp/engine";
+import { regionScope } from "../lib/regionScope";
 import { galleryCards } from "../lib/gallery";
 import { exampleSummary, FAQ, TRUST_POINTS, WHAT_YOU_GET, type SavedPlanInfo } from "../lib/landing";
 
@@ -7,6 +9,7 @@ const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 /** The first screen: what the tool does, why to trust it, and one click to start or carry on. */
 export function Landing({ saved, onStart, onContinue, onExample, onSample }: { saved: SavedPlanInfo | null; onStart: () => void; onContinue: () => void; onExample: () => void; onSample: (id: string) => void }) {
   const ex = exampleSummary();
+  const scope = regionScope(defaultCatalog);
   return (
     <div className="space-y-10 sm:space-y-14" data-testid="landing">
       <section className="space-y-4 pt-2 sm:pt-6">
@@ -90,6 +93,13 @@ export function Landing({ saved, onStart, onContinue, onExample, onSample }: { s
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="regions" className="space-y-2" data-testid="region-scope">
+        <h2 id="regions" className="label-mono text-muted">Where it works</h2>
+        <p className="font-medium">{scope.headline}</p>
+        <p className="text-sm text-muted">{scope.why}</p>
+        <p className="text-sm text-muted">Not covered yet: {scope.notYet.map((r) => r.name).join(", ")}.</p>
       </section>
 
       <section aria-labelledby="faq" className="space-y-3">

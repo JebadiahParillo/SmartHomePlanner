@@ -1,4 +1,4 @@
-import type { InstallType, NeutralState, Power, ProtocolId, Tier, Hub } from "./schema";
+import type { RegionId, InstallType, NeutralState, Power, ProtocolId, Tier, Hub } from "./schema";
 
 export interface Slot {
   id: string;
@@ -105,6 +105,8 @@ export interface Totals {
 
 export interface PlanResult {
   ecosystemId: string;
+  /** The region the plan was made for. */
+  region: RegionId;
   /** The second ecosystem when the plan serves two at once (Matter multi-admin); null otherwise. */
   secondEcosystemId: string | null;
   slots: Slot[];
