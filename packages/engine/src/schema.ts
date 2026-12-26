@@ -141,6 +141,7 @@ export const Catalog = z.object({
 export type ProtocolId = z.infer<typeof ProtocolId>;
 export type InstallType = z.infer<typeof InstallType>;
 export type Tier = z.infer<typeof Tier>;
+export type Power = z.infer<typeof Power>;
 export type Price = z.infer<typeof Price>;
 export type Protocol = z.infer<typeof Protocol>;
 export type ProtocolSupport = z.infer<typeof ProtocolSupport>;

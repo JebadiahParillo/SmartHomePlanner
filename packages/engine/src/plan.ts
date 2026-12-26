@@ -192,6 +192,7 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
         brand: r.product.brand,
         tier: r.product.tier,
         installType: r.product.installType,
+        power: r.product.power,
         unitPrice: r.product.price.amount,
         lineTotal: round(r.product.price.amount * slot.quantity),
         priceIsExample: r.product.price.isExample,

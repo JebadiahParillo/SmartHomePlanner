@@ -65,3 +65,12 @@ describe("more things to automate (#13)", () => {
     expect(g.devices[0]!.steps.join(" ")).toMatch(/building code|local code/i);
   });
 });
+
+describe("offerings say how they are powered", () => {
+  it("battery replacement shades are not mains; fan controls are", () => {
+    const shades = plan(oneRoom([{ needId: "smart-blinds", installPreference: "permanent" }]), "home-assistant");
+    expect(shades.offerings.every((o) => o.power === "battery")).toBe(true);
+    const fan = plan(oneRoom([{ needId: "ceiling-fan", installPreference: "permanent" }]), "home-assistant");
+    expect(fan.offerings.every((o) => o.power === "mains")).toBe(true);
+  });
+});
