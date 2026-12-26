@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
 import { ArrowLeft, ArrowRight, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
-import { plan, sampleHome, type Home, type InstallType } from "@shp/engine";
+import { plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { setStatus, type Progress } from "./lib/progress";
+import { setPhase, type Phase, type Phases } from "./lib/phases";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
-import { PLANS_KEY, duplicatePlan, parseStore, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
+import { PLANS_KEY, duplicatePlan, newPlanData, parseStore, uniquePlanName, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
 import { PlansMenu } from "./components/PlansMenu";
+import { HistoryMenu } from "./components/HistoryMenu";
+import { jumpTo, newHistory, record, redo, redoable, undo, undoable, type History, type Snapshot } from "./lib/history";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
-import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, uniqueId, type Goal, type StepId } from "./lib/wizard";
+import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
+import { Landing } from "./components/Landing";
+import { savedPlanInfo } from "./lib/landing";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
 import { PlanStep } from "./components/wizard/PlanStep";
@@ -31,12 +37,18 @@ export default function App() {
   const [step, setStep] = useState<StepId>(first.step);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string>>(first.overrides);
+  const [progress, setProgress] = useState<Progress>(first.progress);
+  const [phases, setPhases] = useState<Phases>(first.phases);
+  const [budget, setBudget] = useState<number | null>(first.budget);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
   const [floorPlan, setFloorPlan] = useState<FloorPlan>(first.floorPlan);
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
   const top = useRef<HTMLDivElement>(null);
+  // Everyone sees the welcome page first, except someone opening a share link.
+  const [welcome, setWelcome] = useState(() => codeFromHash(location.hash) === null);
+  const saved = useMemo(() => savedPlanInfo(store), [store]);
 
   const syncedPlan = useMemo(() => syncPlan(floorPlan, home.rooms), [floorPlan, home.rooms]);
   useEffect(() => {
@@ -44,11 +56,44 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan }));
-  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress }));
+  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget, progress]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
+  // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, goals, overrides, syncedPlan]);
+  const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
+  useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
+  const goTo = (h: History) => {
+    if (h === hist) return;
+    const s = h.versions[h.index]!.snap;
+    setHist(h);
+    setHomeState(s.home);
+    setEcosystemId(s.ecosystemId);
+    setTierPref(s.tier);
+    setGoals(s.goals);
+    setOverrides(s.overrides);
+    setFloorPlan(s.floorPlan);
+    setRoomId((r) => (r && s.home.rooms.some((x) => x.id === r) ? r : null));
+  };
+  const doUndo = () => undoable(hist) && goTo(undo(hist));
+  const doRedo = () => redoable(hist) && goTo(redo(hist));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; // leave text editing to the browser
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) doUndo();
+      else if ((k === "z" && e.shiftKey) || k === "y") doRedo();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const applyData = (d: PlanData) => {
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
     setTierPref(d.tier);
@@ -56,11 +101,14 @@ export default function App() {
     setStep(d.step);
     setOverrides(d.overrides);
     setFloorPlan(d.floorPlan);
+    setProgress(d.progress);
+    setPhases(d.phases);
+    setBudget(d.budget);
     setLivePrices({});
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan });
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -72,6 +120,13 @@ export default function App() {
     toast.success("Plan duplicated", { description: "You're now editing the copy." });
   };
   const rename = (name: string) => setStore((s) => renamePlan(s, s.currentId, name));
+  const addPlan = (name: string, data: PlanData) => {
+    const before = current();
+    const id = `p${Date.now().toString(36)}`;
+    const next = { currentId: id, plans: [...before.plans, { id, name: uniquePlanName(before.plans.map((p) => p.name), name), updatedAt: new Date().toISOString(), data }] };
+    setStore(next);
+    applyData(data);
+  };
   const deletePlan = () => {
     const before = current();
     const name = before.plans.find((p) => p.id === before.currentId)!.name;
@@ -106,6 +161,8 @@ export default function App() {
       setEcosystemId(r.plan.ecosystemId);
       setTierPref(r.plan.tier);
       setOverrides(r.plan.overrides);
+      setProgress({});
+      setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
@@ -148,32 +205,40 @@ export default function App() {
   const reachable = (i: number) => STEPS.slice(0, i).every((s) => !blockerFor(s.id, home));
 
   const startOver = () => {
-    const before = { home, step, overrides };
+    const before = { home, step, overrides, progress };
     setHomeState(emptyHome(home.defaults.installPreference));
     setOverrides({});
+    setProgress({});
+    setPhases({});
+    setBudget(null);
     setLivePrices({});
     setFloorPlan(emptyPlan());
     go("start");
-    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), go(before.step)) } });
+    toast("Started over", { actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setOverrides(before.overrides), setProgress(before.progress), go(before.step)) } });
   };
 
   return (
-    <div ref={top} className="app-glow min-h-screen pb-28">
+    <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-        <header className="mb-6 flex flex-wrap items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
+        <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
-            <p className="label-mono text-muted">Sheet 1 · Smart home plan</p>
-            <h1 className="text-xl font-bold tracking-tight">Smart Home Planner</h1>
-            <p className="text-sm text-muted">Find devices that work together. Your progress saves on this device.</p>
+            <p className="label-mono hidden text-muted sm:block">Sheet 1 · Smart home plan</p>
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">
+              <button type="button" onClick={() => setWelcome(true)} className="text-left">Smart Home Planner</button>
+            </h1>
+            <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
           </div>
-          <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />
-          <button type="button" onClick={startOver} className="btn-soft print:hidden">
-            <RotateCcw size={14} /> Start over
-          </button>
+          {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
+          {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
+          {!welcome && (
+            <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
+              <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
+            </button>
+          )}
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
@@ -186,7 +251,28 @@ export default function App() {
         )}
 
         {/* Progress: numbered steps you can click back to. */}
-        <nav aria-label="Steps" className="mb-8 print:hidden">
+        {welcome ? (
+          <Landing
+            saved={saved}
+            onContinue={() => (setWelcome(false), go(step))}
+            onStart={() => {
+              if (saved) addPlan("New plan", newPlanData());
+              setWelcome(false);
+              go("start");
+            }}
+            onExample={() => {
+              // Beside the visitor's own plan, never over it.
+              addPlan("Example home", { ...newPlanData(), home: sampleHome, step: "plan" });
+              setWelcome(false);
+              go("plan");
+            }}
+          />
+        ) : (
+        <>
+        <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
+          <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
+            {stepLabel(step)}
+          </p>
           <ol className="flex items-center gap-2">
             {STEPS.map((s, i) => {
               const done = i < idx;
@@ -199,7 +285,7 @@ export default function App() {
                     disabled={!can}
                     aria-current={current ? "step" : undefined}
                     onClick={() => go(s.id)}
-                    className="flex items-center gap-2 rounded-full pr-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                    className="touch flex items-center gap-2 rounded-full pr-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span
                       className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 ${
@@ -227,21 +313,20 @@ export default function App() {
               }}
               goals={goals}
               setGoals={setGoals}
-              install={home.defaults.installPreference}
-              setInstall={(v: InstallType) => setHome((h) => ({ ...h, defaults: { ...h.defaults, installPreference: v } }))}
+              home={home}
+              setHome={setHome}
               tier={tierPref}
               setTier={(t) => {
                 setTierPref(t);
                 setOverrides({});
               }}
-              home={home}
-              setHome={setHome}
               onKit={(kit) => {
                 const replace = home.rooms.length === 0 || window.confirm("Replace your current rooms with this kit?");
                 if (!replace) return;
                 setHomeState(homeFromKit(kit, home.owned));
                 setGoals(kit.goals);
                 setOverrides({});
+                setProgress({});
                 go("plan");
                 toast.success(`${kit.title} loaded`, { description: "Change anything with the Edit links or the steps above." });
               }}
@@ -275,6 +360,15 @@ export default function App() {
                       ecosystemId={ecosystemId}
                       livePrices={livePrices}
                       shareLink={shareLink}
+                      tier={tierPref}
+                      overrides={overrides}
+                      progress={progress}
+                      onProgress={(slotId, st) => setProgress((p) => setStatus(p, slotId, st))}
+                      phases={phases}
+                      budget={budget}
+                      prices={{ ...storePriceMap(snapshot), ...livePrices }}
+                      onPhase={(slotIds: string[], phase: Phase) => setPhases((p) => setPhase(p, slotIds, phase))}
+                      onBudget={setBudget}
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
@@ -313,6 +407,7 @@ export default function App() {
                 onClick={() => {
                   setHomeState(sampleHome);
                   setOverrides({});
+                  setProgress({});
                   go("plan");
                 }}
               >
@@ -321,22 +416,25 @@ export default function App() {
             </p>
           )}
         </main>
+        </>
+        )}
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 print:hidden" data-testid="title-block-bar">
+      {!welcome && <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => go(STEPS[idx - 1]!.id)}
             disabled={idx === 0}
-            className="btn-soft disabled:invisible"
+            aria-label="Back"
+            className="btn-soft touch disabled:invisible"
           >
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
           </button>
-          <div className="min-w-0 flex-1 text-center leading-tight">
+          <div className="min-w-0 flex-1 text-center leading-tight max-sm:text-left">
             <span className="label-mono block text-muted">Total</span>
-            <AnimatedMoney value={summary?.total ?? 0} className="text-xl font-bold" />
+            <AnimatedMoney value={summary?.total ?? 0} className="text-lg font-bold sm:text-xl" />
             <p className="label-mono hidden truncate text-muted sm:block">
               {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
               {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
@@ -348,19 +446,19 @@ export default function App() {
               onClick={() => !blocker && go(STEPS[idx + 1]!.id)}
               aria-disabled={!!blocker}
               title={blocker ?? undefined}
-              className={`flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
+              className={`touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
               {blocker ?? (idx === STEPS.length - 2 ? "See my plan" : `Next: ${STEPS[idx + 1]!.title}`)}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
-            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow">
+            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
               {planView === "list" ? "See it in your home" : "Shopping list"}
             </button>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

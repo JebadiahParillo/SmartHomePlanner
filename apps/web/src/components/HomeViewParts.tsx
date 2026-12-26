@@ -1,5 +1,7 @@
 import { storeCaption, type PriceSnapshot } from "../lib/snapshot";
+import { useState } from "react";
 import { Button, Card, Chip, Tooltip } from "@heroui/react";
+import { CompareDrawer } from "./CompareDrawer";
 import { Camera, Wifi, Zap } from "lucide-react";
 import { defaultCatalog, type PlanResult } from "@shp/engine";
 import { iconForNeed } from "../lib/icons";
@@ -100,6 +102,7 @@ export function DeviceDetails({
   const warnings = result.warnings.filter((w) => w.slotId === slot.id);
   const Icon = iconForNeed(slot.needId);
   const caption = pick ? storeCaption(snapshot, pick.offering.productId) : null;
+  const [comparing, setComparing] = useState(false);
   return (
     <Card>
       <Card.Header className="flex-row items-start gap-3">
@@ -164,6 +167,19 @@ export function DeviceDetails({
                 </Tooltip>
               ))}
             </div>
+            <Button size="sm" variant="secondary" className="mt-2" onPress={() => setComparing(true)}>
+              Compare side by side
+            </Button>
+            {comparing && (
+              <CompareDrawer
+                slotLabel={`${slot.needLabel} · ${slot.roomName}`}
+                offers={offers}
+                initial={[pick?.offering.productId, ...offers.map((o) => o.productId)].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).slice(0, 2)}
+                isOpen
+                onClose={() => setComparing(false)}
+                onPick={(id) => onPick(slot.id, id)}
+              />
+            )}
           </div>
         )}
         {warnings.length > 0 && (

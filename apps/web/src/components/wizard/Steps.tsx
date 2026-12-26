@@ -14,6 +14,7 @@ import {
   Globe,
   House,
   KeyRound,
+  Droplets,
   Lightbulb,
   Mic,
   Network,
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import { defaultCatalog, type Home, type InstallType, type NeutralState, type Room } from "@shp/engine";
 import { ownableProducts, setOwnedProduct, toggleOwnedHub } from "../../lib/owned";
+import { NEUTRAL_GUIDE } from "../../lib/wiring";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -39,16 +41,20 @@ import {
   ROOM_TEMPLATES,
   countOf,
   hasWiredSwitch,
+  leaseReminderFor,
   nextRoomName,
   roomFromTemplate,
   setCount,
+  setHousing,
+  setWiringOk,
+  swapToWired,
   uniqueId,
   type Goal,
   type Kit,
 } from "../../lib/wizard";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
 
-const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer };
+const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
 const roomIcon: Record<string, LucideIcon> = {
   living: Sofa,
   bedroom: BedDouble,
@@ -77,26 +83,25 @@ export function StartStep({
   setEcosystemId,
   goals,
   setGoals,
-  install,
-  setInstall,
+  home,
+  setHome,
   tier,
   setTier,
   onKit,
-  home,
-  setHome,
 }: {
-  home: Home;
-  setHome: (fn: (h: Home) => Home) => void;
   ecosystemId: string;
   setEcosystemId: (id: string) => void;
   goals: Goal[];
   setGoals: (g: Goal[]) => void;
-  install: InstallType;
-  setInstall: (v: InstallType) => void;
+  home: Home;
+  setHome: (fn: (h: Home) => Home) => void;
   tier: number;
   setTier: (t: number) => void;
   onKit: (kit: Kit) => void;
 }) {
+  const install = home.defaults.installPreference;
+  const housing = home.defaults.housing;
+  const lease = leaseReminderFor(home);
   return (
     <div className="space-y-10">
       <Question title="Quick start: pick a kit" help="A ready-made plan you can change afterwards. Uses your answer to question 1 below.">
@@ -119,7 +124,7 @@ export function StartStep({
       </Question>
 
       <div className="flex items-center gap-3 text-sm text-muted">
-        <span className="h-px flex-1 bg-border" /> or build your own in 4 questions <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" /> or build your own in 5 questions <span className="h-px flex-1 bg-border" />
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
@@ -157,26 +162,50 @@ export function StartStep({
         </div>
       </Question>
 
-      <Question n={3} title="Are you OK with some wiring?">
-        <div role="radiogroup" aria-label="Wiring" className="grid gap-3 md:grid-cols-2">
+      <Question n={3} title="Do you rent or own?" help="Renters start with plug-in and stick-on devices; owners start with wiring. Nothing is hidden: you can change any room later.">
+        <div role="radiogroup" aria-label="Rent or own" className="grid gap-3 md:grid-cols-2">
           <ChoiceCard
-            selected={install === "temporary"}
-            onSelect={() => setInstall("temporary")}
+            selected={housing === "rent"}
+            onSelect={() => setHome((h) => setHousing(h, "rent"))}
             icon={<KeyRound size={22} />}
-            title="No wiring (I rent, or keep it simple)"
+            title="I rent"
             blurb="Smart bulbs, plugs and stick-on sensors. Nothing to undo when you move."
           />
           <ChoiceCard
+            selected={housing === "own"}
+            onSelect={() => setHome((h) => setHousing(h, "own"))}
+            icon={<House size={22} />}
+            title="I own"
+            blurb="In-wall switches and a wired doorbell are on the table."
+          />
+        </div>
+        {lease && (
+          <p className="margin-note mt-3 p-3 text-sm" role="note">
+            {lease}
+          </p>
+        )}
+      </Question>
+
+      <Question n={4} title="Are you comfortable with some wiring?" help="Some jobs may require a licensed electrician.">
+        <div role="radiogroup" aria-label="Wiring" className="grid gap-3 md:grid-cols-2">
+          <ChoiceCard
+            selected={install === "temporary"}
+            onSelect={() => setHome((h) => setWiringOk(h, false))}
+            icon={<KeyRound size={22} />}
+            title="No wiring"
+            blurb="Smart bulbs, plugs and stick-on sensors."
+          />
+          <ChoiceCard
             selected={install === "permanent"}
-            onSelect={() => setInstall("permanent")}
+            onSelect={() => setHome((h) => setWiringOk(h, true))}
             icon={<Wrench size={22} />}
-            title="Some wiring is fine (I own)"
-            blurb="Smart wall switches and a wired doorbell where it makes sense. Some jobs may require a licensed electrician."
+            title="Some wiring is fine"
+            blurb="Smart wall switches and a wired doorbell where it makes sense."
           />
         </div>
       </Question>
 
-      <Question n={4} title="What matters more?" help="We pick a product for each spot to match. You can swap any of them on the last step.">
+      <Question n={5} title="What matters more?" help="We pick a product for each spot to match. You can swap any of them on the last step.">
         <div role="radiogroup" aria-label="Budget" className="grid gap-3 md:grid-cols-3">
           {[
             { t: 0, title: "Save money", blurb: "Lowest-cost options that still work well" },
@@ -464,6 +493,20 @@ export function DevicesStep({
           </div>
         </div>
 
+        {leaseReminderFor(home) && (
+          <p className="margin-note p-3 text-sm" role="note">
+            {leaseReminderFor(home)}
+            {install === "temporary" && (
+              <>
+                {" "}
+                <button type="button" onClick={() => setHome((h) => swapToWired(h, room.id))} className="font-medium text-accent hover:underline">
+                  Swap the {room.name.toLowerCase()} back to wired
+                </button>
+              </>
+            )}
+          </p>
+        )}
+
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
           {NEEDS_IN_ORDER.filter(visible).map((needId) => {
             const copy = NEED_COPY[needId]!;
@@ -519,9 +562,10 @@ export function DevicesStep({
               <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
-                  With the power off at the breaker, take the cover off the light switch. Is there a bundle of white wires tucked in the
-                  back? Many smart switches need it. "Not sure" is fine: we will point out which switches need it.
+                  Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a
+                  fine answer: we will pick switches that work either way where we can.
                 </p>
+                <NeutralGuide />
                 <Segmented<string>
                   label="Neutral wire"
                   value={String(room.hasNeutral ?? home.defaults.hasNeutral ?? "unknown")}
@@ -529,11 +573,17 @@ export function DevicesStep({
                     update((r) => ({ ...r, hasNeutral: (v === "true" ? true : v === "false" ? false : "unknown") as NeutralState }))
                   }
                   options={[
-                    { id: "true", label: "Yes, white wires" },
+                    { id: "true", label: "Yes, there is one" },
                     { id: "false", label: "No" },
                     { id: "unknown", label: "Not sure" },
                   ]}
                 />
+                {(room.hasNeutral ?? home.defaults.hasNeutral ?? "unknown") === "unknown" && (
+                  <p className="text-sm text-muted">
+                    Not sure: we will recommend switches that work without a neutral and mark the ones that need it. If none exist for
+                    a light, we will say so, and you can choose a no-wiring option or ask a licensed electrician.
+                  </p>
+                )}
               </div>
             </motion.div>
           )}
@@ -550,5 +600,45 @@ export function DevicesStep({
         )}
       </div>
     </div>
+  );
+}
+
+/** Expandable how-to-check guide for the neutral wire question. */
+function NeutralGuide() {
+  const g = NEUTRAL_GUIDE;
+  return (
+    <details className="rounded-xl bg-surface p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-accent">How to check (about five steps)</summary>
+      <div className="mt-2 space-y-3">
+        <p className="text-muted">{g.intro}</p>
+        <ol className="list-decimal space-y-2 pl-5">
+          {g.steps.map((st) => (
+            <li key={st.title}>
+              <span className="font-medium">{st.title}.</span> <span className="text-muted">{st.detail}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="rounded-lg border border-warning/40 p-3">
+          <p className="font-medium">Stop and call a licensed electrician if:</p>
+          <ul className="list-disc pl-5 text-muted">
+            {g.stop.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs text-muted">{g.disclaimer}</p>
+        <p className="text-xs text-muted">
+          Sources:{" "}
+          {g.sources.map((src, i) => (
+            <span key={src.url}>
+              {i > 0 && "; "}
+              <a href={src.url} target="_blank" rel="noreferrer" className="underline">
+                {src.label}
+              </a>
+            </span>
+          ))}
+        </p>
+      </div>
+    </details>
   );
 }

@@ -1,5 +1,6 @@
 import type { PlanResult, WarningCode } from "@shp/engine";
 import { NEED_COPY } from "./wizard";
+import { notSureAdvice } from "./wiring";
 
 export interface Note {
   code: WarningCode;
@@ -30,7 +31,7 @@ const COPY: Record<WarningCode, { level: Note["level"]; title: string; detail: s
   NEUTRAL_UNKNOWN: {
     level: "must",
     title: "Check for a white (neutral) wire",
-    detail: "Some smart switches need one. Look in the switch box with the power off before you buy; options that don't need one are marked.",
+    detail: "Some smart switches need one. Options that don't need one are marked.",
   },
   THREE_WAY_WIRING: {
     level: "fyi",
@@ -66,7 +67,13 @@ export function plainNotes(result: PlanResult): Note[] {
     byCode.set(w.code, set);
   }
   const order: WarningCode[] = ["NO_MATCH", "UNSUPPORTED_PROTOCOL", "ELECTRICIAN", "NEUTRAL_UNKNOWN", "THREE_WAY_WIRING", "INSTALL_FALLBACK", "OWNED_INCOMPATIBLE", "OWNED_UNUSED"];
+  // "Not sure" about the neutral: say whether the recommended picks need one.
+  const unsureSlots = new Set(result.warnings.filter((w) => w.code === "NEUTRAL_UNKNOWN" && w.slotId).map((w) => w.slotId));
+  const allWorkEitherWay = result.offerings.filter((o) => o.recommended && unsureSlots.has(o.slotId)).every((o) => !o.requiresNeutral);
   return order
     .filter((c) => byCode.has(c))
-    .map((c) => ({ code: c, ...COPY[c], items: [...byCode.get(c)!] }));
+    .map((c) => {
+      const copy = c === "NEUTRAL_UNKNOWN" ? { ...COPY[c], detail: `${COPY[c].detail} ${notSureAdvice({ allWorkEitherWay })}` } : COPY[c];
+      return { code: c, ...copy, items: [...byCode.get(c)!] };
+    });
 }

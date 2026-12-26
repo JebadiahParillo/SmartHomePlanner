@@ -68,5 +68,47 @@
     "temporaryClass": "video-doorbell",
     "permanentClass": "video-doorbell",
     "allowsThreeWay": false
+  },
+  {
+    "id": "leak-detection",
+    "label": "Detect water leaks",
+    "temporaryClass": "leak-sensor",
+    "permanentClass": null,
+    "allowsThreeWay": false
+  },
+  {
+    "id": "smoke-co-alarm",
+    "label": "Smoke and CO alerts",
+    "temporaryClass": "smoke-co-alarm",
+    "permanentClass": null,
+    "allowsThreeWay": false
+  },
+  {
+    "id": "smart-blinds",
+    "label": "Motorize blinds or curtains",
+    "temporaryClass": "blind-retrofit",
+    "permanentClass": "motorized-shade",
+    "allowsThreeWay": false
+  },
+  {
+    "id": "garage-door",
+    "label": "Open and close the garage door",
+    "temporaryClass": "garage-controller",
+    "permanentClass": null,
+    "allowsThreeWay": false
+  },
+  {
+    "id": "ceiling-fan",
+    "label": "Control a ceiling fan",
+    "temporaryClass": null,
+    "permanentClass": "fan-control",
+    "allowsThreeWay": false
+  },
+  {
+    "id": "energy-monitoring",
+    "label": "See how much power things use",
+    "temporaryClass": "energy-plug",
+    "permanentClass": "energy-panel-monitor",
+    "allowsThreeWay": false
   }
 ]

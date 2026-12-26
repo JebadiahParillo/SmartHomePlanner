@@ -45,6 +45,19 @@ describe("buildPriceSnapshot", () => {
     expect(snap.failed).toEqual([plug.id]);
   });
 
+  it("does not spend a search on products flagged priceSearch: false", async () => {
+    const calls: string[] = [];
+    const fetchImpl: FetchLike = async (url) => {
+      calls.push(url);
+      return json({ shopping_results: [] });
+    };
+    const checked = { ...plug, priceSearch: true };
+    const unchecked = { ...bulb, priceSearch: false };
+    await buildPriceSnapshot([checked, unchecked], { SERPAPI_KEY: "k" }, fetchImpl, now);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("Tapo");
+  });
+
   it("refuses to run without a SerpApi key", async () => {
     await expect(buildPriceSnapshot([plug], {}, async () => json({}), now)).rejects.toThrow(/SERPAPI_KEY/);
   });

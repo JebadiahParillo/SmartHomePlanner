@@ -66,6 +66,14 @@ const classLayer: Record<string, Layer> = {
   "indoor-camera": "security",
   "outdoor-camera": "security",
   "video-doorbell": "security",
+  "leak-sensor": "sensors",
+  "smoke-co-alarm": "sensors",
+  "blind-retrofit": "climate",
+  "motorized-shade": "climate",
+  "garage-controller": "security",
+  "fan-control": "climate",
+  "energy-plug": "power",
+  "energy-panel-monitor": "power",
 };
 
 export const layerOf = (deviceClass: string | null): Layer => (deviceClass && classLayer[deviceClass]) || "power";

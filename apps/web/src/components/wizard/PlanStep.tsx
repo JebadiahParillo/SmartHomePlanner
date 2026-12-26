@@ -1,16 +1,22 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
-import { AlertTriangle, Check, ChevronDown, Copy, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
 import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
 import { guideFor, guideLines } from "../../lib/guideText";
+import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
+import { csvList, haStarter, planJson, type ExportInput } from "../../lib/exports";
 import { LivePriceDrawer } from "../PriceDrawer";
+import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
+import { WhyThisWorks } from "../WhyThisWorks";
+import { BeyondThePrice } from "../BeyondThePrice";
+import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
 const shortHub = (id: string) => hubById.get(id)?.name.replace(/\s*\(.*\)/, "") ?? id;
@@ -24,18 +30,33 @@ interface Props {
   livePrices: Record<string, number>;
   apiOnline: boolean;
   shareLink: string | null;
+  tier: number;
+  overrides: Record<string, string>;
+  progress: Progress;
+  onProgress: (slotId: string, status: Status) => void;
+  phases: Phases;
+  budget: number | null;
+  /** productId → unit price in use (store or typed in), for budget suggestions. */
+  prices: Record<string, number>;
+  onPhase: (slotIds: string[], phase: Phase) => void;
+  onBudget: (budget: number | null) => void;
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
+  const [skipBought, setSkipBought] = useState(false);
+  const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
   const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
+  const totals = phaseTotals(result, summary, phases);
+  const advice = budgetAdvice(result, summary, phases, budget, prices);
+  const phased = totals.later > 0;
 
   return (
     <div className="space-y-6">
@@ -50,9 +71,12 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={() => copyList(home, result, summary, eco)} className="btn-soft">
+          <button type="button" onClick={() => copyList(home, result, summary, eco, phases, skipBought ? progress : null)} className="btn-soft">
             <Copy size={16} /> Copy list
           </button>
+          <label className="flex items-center gap-1.5 text-sm text-muted">
+            <input type="checkbox" checked={skipBought} onChange={(e) => setSkipBought(e.target.checked)} /> Leave out items I've bought
+          </label>
           <button
             type="button"
             disabled={!shareLink}
@@ -64,8 +88,26 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           <button type="button" onClick={() => window.print()} className="btn-soft">
             <Printer size={16} /> Print
           </button>
+          {EXPORTS.map((x) => (
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, overrides, result, summary }))} className="btn-soft">
+              <Download size={16} /> {x.label}
+            </button>
+          ))}
         </div>
       </div>
+
+      <PhasePanel
+        result={result}
+        summary={summary}
+        phases={phases}
+        totals={totals}
+        phased={phased}
+        budget={budget}
+        advice={advice}
+        onBudget={onBudget}
+        onPhase={onPhase}
+        onPick={onPick}
+      />
 
       {shareLink && (
         <label className="flex flex-wrap items-center gap-2 text-sm text-muted print:hidden">
@@ -137,6 +179,19 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
               <button type="button" onClick={() => onEdit("devices", room.roomId)} className="flex items-center gap-1 text-sm text-accent hover:underline print:hidden">
                 <Pencil size={12} /> Edit
               </button>
+              {slots.length > 0 && <RoomProgress slots={slots} progress={progress} />}
+              {slots.some((s) => summary.picks.has(s.id)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ids = slots.filter((s) => summary.picks.has(s.id)).map((s) => s.id);
+                    onPhase(ids, ids.every((id) => phaseOf(phases, id) === "later") ? "now" : "later");
+                  }}
+                  className="text-sm text-accent hover:underline print:hidden"
+                >
+                  {slots.filter((s) => summary.picks.has(s.id)).every((s) => phaseOf(phases, s.id) === "later") ? "Move room to Start now" : "Move room to Later"}
+                </button>
+              )}
               <span className="ml-auto font-semibold tabular-nums">{money(room.total)}</span>
             </div>
             {slots.length === 0 && <p className="text-sm text-muted">No devices in this room.</p>}
@@ -151,14 +206,23 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                   open={open === slot.id}
                   onToggle={() => setOpen((o) => (o === slot.id ? null : slot.id))}
                   onPick={(id) => onPick(slot.id, id)}
+                  phase={phaseOf(phases, slot.id)}
+                  onPhase={(p) => onPhase([slot.id], p)}
                   onPrices={setPriceFor}
                   apiOnline={apiOnline}
+                  status={statusOf(progress, slot.id)}
+                  onStatus={(st) => onProgress(slot.id, st)}
+                  test={testLine(guide, slot.id)}
                 />
               ))}
             </ul>
           </section>
         );
       })}
+
+      <BeyondThePrice result={result} summary={summary} onPick={onPick} />
+
+      <WhyThisWorks result={result} summary={summary} />
 
       <ConnectGuide result={result} summary={summary} />
 
@@ -195,8 +259,13 @@ function LineItem({
   open,
   onToggle,
   onPick,
+  phase,
+  onPhase,
   onPrices,
   apiOnline,
+  status,
+  onStatus,
+  test,
 }: {
   slot: Slot;
   offers: Offering[];
@@ -205,12 +274,18 @@ function LineItem({
   open: boolean;
   onToggle: () => void;
   onPick: (productId: string) => void;
+  phase: Phase;
+  onPhase: (p: Phase) => void;
   onPrices: (o: Offering) => void;
   apiOnline: boolean;
+  status: Status;
+  onStatus: (s: Status) => void;
+  test: string | null;
 }) {
   const Icon = iconForNeed(slot.needId);
   const pick = summary.picks.get(slot.id);
   const title = NEED_COPY[slot.needId]?.title ?? slot.needLabel;
+  const [comparing, setComparing] = useState(false);
   return (
     <li>
       <div className="flex items-center gap-3 p-3 sm:p-4">
@@ -221,7 +296,7 @@ function LineItem({
           <p className="font-medium">
             {slot.quantity > 1 && <span className="tabular-nums">{slot.quantity} × </span>}
             {title}
-            {slot.installType === "permanent" && (
+            {slot.installType === "permanent" && pick?.offering.power === "mains" && (
               <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
                 <Zap size={10} /> wiring
               </span>
@@ -242,6 +317,16 @@ function LineItem({
         </div>
         <div className="text-right">
           {pick && <p className="font-semibold tabular-nums">{pick.lineTotal === 0 && pick.ownedQuantity > 0 ? "Owned" : money(pick.lineTotal)}</p>}
+          {pick && (
+            <button
+              type="button"
+              aria-pressed={phase === "later"}
+              onClick={() => onPhase(phase === "later" ? "now" : "later")}
+              className={`mr-3 rounded-full border px-2 py-0.5 text-xs font-medium print:mr-0 ${phase === "later" ? "border-border bg-surface-secondary text-muted" : "border-accent text-accent"}`}
+            >
+              {phase === "later" ? "Later" : "Start now"}
+            </button>
+          )}
           {offers.length > 0 && (
             <button
               type="button"
@@ -254,6 +339,24 @@ function LineItem({
           )}
         </div>
       </div>
+
+      {pick && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-3 sm:px-4 print:hidden">
+          <select
+            aria-label={`Progress for ${title}`}
+            value={status}
+            onChange={(e) => onStatus(e.target.value as Status)}
+            className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
+          >
+            {STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          {status !== "to-buy" && test && <span className="text-xs text-muted">Test it: {test}</span>}
+        </div>
+      )}
 
       <AnimatePresence initial={false}>
         {open && (
@@ -279,7 +382,7 @@ function LineItem({
                       <span className="font-medium">{o.name}</span>
                       <span className="text-xs text-muted">{connects(o)}</span>
                       {o.needsExtraHub && <span className="text-xs text-warning">Adds a hub ({shortHub((o.via as { hubId: string }).hubId)})</span>}
-                      {o.requiresNeutral && <span className="text-xs text-muted">Needs a white (neutral) wire</span>}
+                      <span className="text-xs text-muted">{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : null}</span>
                       <span className="mt-1 text-base font-semibold tabular-nums">
                         {money(live ?? o.unitPrice)}
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
@@ -311,10 +414,36 @@ function LineItem({
                 );
               })}
             </div>
+            {offers.length > 1 && (
+              <div className="bg-surface-secondary px-3 pb-3 print:hidden">
+                <button type="button" onClick={() => setComparing(true)} className="text-sm font-medium text-accent hover:underline">
+                  Compare side by side
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
+      {comparing && (
+        <CompareDrawer
+          slotLabel={title}
+          offers={offers}
+          initial={[pick?.offering.productId, ...offers.map((o) => o.productId)].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).slice(0, 2)}
+          isOpen
+          onClose={() => setComparing(false)}
+          onPick={onPick}
+        />
+      )}
     </li>
+  );
+}
+
+function RoomProgress({ slots, progress }: { slots: Slot[]; progress: Progress }) {
+  const r = roomProgress(slots, progress);
+  return (
+    <span className="text-xs text-muted print:hidden" aria-label="Room progress">
+      {r.bought} of {r.total} bought · {r.installed} installed · {r.paired} paired
+    </span>
   );
 }
 
@@ -364,11 +493,26 @@ function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSu
   );
 }
 
+const EXPORTS: Array<{ label: string; file: string; type: string; make: (i: ExportInput) => string }> = [
+  { label: "CSV", file: "smart-home-list.csv", type: "text/csv", make: csvList },
+  { label: "JSON", file: "smart-home-plan.json", type: "application/json", make: planJson },
+  { label: "Home Assistant", file: "home-assistant-starter.yaml", type: "text/yaml", make: haStarter },
+];
+
+function download(file: string, type: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: file });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast.success(`Saved ${file}`);
+}
+
 function connects(o: Offering): string {
   return o.via.kind === "hub" ? `works through ${shortHub(o.via.hubId)}` : "connects directly, no hub";
 }
 
-function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string) {
+/** `progress` is given when the person wants items they already bought left out. */
+function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases, progress: Progress | null) {
   const lines = [`${home.name} — smart home plan (${eco})`, ""];
   if (summary.hubs.length) {
     lines.push("Buy once:");
@@ -377,17 +521,129 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
   }
   for (const r of summary.rooms) {
     lines.push(`${r.roomName}:`);
-    for (const s of result.slots.filter((x) => x.roomId === r.roomId)) {
+    const mine = result.slots.filter((x) => x.roomId === r.roomId);
+    for (const s of progress ? stillToBuy(mine, progress) : mine) {
       const p = summary.picks.get(s.id);
       const own = p && p.ownedQuantity > 0 ? (p.ownedQuantity >= s.quantity ? " (owned)" : ` (${p.ownedQuantity} owned)`) : "";
-      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${own}${p ? `: ${money(p.lineTotal)}` : ""}`);
+      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${own}${p ? `: ${money(p.lineTotal)}` : ""}${p && phaseOf(phases, s.id) === "later" ? " [Later]" : ""}`);
     }
   }
-  lines.push("", `Total: ${money(summary.total)} (example prices; permanent electrical work may require a licensed electrician)`);
+  const t = phaseTotals(result, summary, phases);
+  if (t.later > 0 && !progress) lines.push("", `Start now: ${money(t.now)} (hubs included). Later: ${money(t.later)}.`);
+  const total = progress
+    ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
+    : summary.total;
+  lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
   lines.push("", ...guideLines(guideFor(result, summary)));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
     .then(() => toast.success("Copied your list", { description: "Paste it into a note, email or message." }))
     .catch(() => toast("Couldn't copy. Use Print instead."));
+}
+
+function PhasePanel({
+  result,
+  summary,
+  phases,
+  totals,
+  phased,
+  budget,
+  advice,
+  onBudget,
+  onPhase,
+  onPick,
+}: {
+  result: PlanResult;
+  summary: PickSummary;
+  phases: Phases;
+  totals: ReturnType<typeof phaseTotals>;
+  phased: boolean;
+  budget: number | null;
+  advice: ReturnType<typeof budgetAdvice>;
+  onBudget: (b: number | null) => void;
+  onPhase: (slotIds: string[], phase: Phase) => void;
+  onPick: (slotId: string, productId: string) => void;
+}) {
+  const label = (slotId: string) => {
+    const s = result.slots.find((x) => x.id === slotId)!;
+    return `${s.roomName}: ${NEED_COPY[s.needId]?.title ?? s.needLabel}`;
+  };
+  return (
+    <section aria-label="Buy in phases" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <h2 className="text-lg font-semibold">Buy in phases</h2>
+        <p className="text-sm text-muted">
+          Mark rooms or items as Later to start smaller. Hubs are bought first, so they count in Start now.
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-muted">Start now{summary.hubs.length ? ` (includes ${money(totals.hubs)} of hubs)` : ""}</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(totals.now)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Later</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(totals.later)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">All together</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(summary.total)}</dd>
+        </div>
+      </dl>
+      {phased && (
+        <button type="button" onClick={() => onPhase(Object.keys(phases), "now")} className="text-sm text-accent hover:underline print:hidden">
+          Move everything back to Start now
+        </button>
+      )}
+      <label className="flex flex-wrap items-center gap-2 text-sm print:hidden">
+        <span className="text-muted">Budget for Start now (optional)</span>
+        <span className="flex items-center gap-1">
+          $
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={10}
+            value={budget ?? ""}
+            onChange={(e) => onBudget(e.target.value === "" ? null : Math.max(0, Number(e.target.value)))}
+            className="w-28 rounded-xl border border-border bg-surface px-3 py-1.5 tabular-nums"
+          />
+        </span>
+      </label>
+      {advice && !advice.over && (
+        <p className="text-sm" role="status">
+          Under budget: {money(advice.difference)} left for Start now.
+        </p>
+      )}
+      {advice?.over && (
+        <div className="space-y-2" role="status">
+          <p className="text-sm font-medium text-danger">Over budget by {money(-advice.difference)}.</p>
+          <p className="text-sm text-muted">
+            {advice.suggestions.length === 0
+              ? "Nothing can be cut: the hubs alone cost more than your budget."
+              : advice.covered
+                ? "These are only suggestions. Nothing has changed. Doing all of them gets Start now within your budget:"
+                : "These are only suggestions and nothing has changed. Even doing all of them leaves Start now over your budget, because hubs are bought first:"}
+          </p>
+          <ul className="space-y-1.5">
+            {advice.suggestions.map((x) => (
+              <li key={x.slotId} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1">
+                  {x.kind === "defer" ? "Move to Later" : "Pick a cheaper one"}: {label(x.slotId)} <span className="text-muted">(saves {money(x.saves)})</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn-soft print:hidden"
+                  onClick={() => (x.kind === "defer" ? onPhase([x.slotId], "later") : onPick(x.slotId, x.toProductId!))}
+                >
+                  {x.kind === "defer" ? "Move to Later" : "Use cheaper"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
 }

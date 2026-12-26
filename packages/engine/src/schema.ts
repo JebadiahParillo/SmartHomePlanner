@@ -55,13 +55,15 @@ export const Hub = z.object({
   worksWith: z.array(z.string()).min(1),
   price: Price,
   link: z.string().url().nullable(),
+  /** False for entries added without checking their specs: the weekly price refresh skips them to save search quota. */
+  priceSearch: z.boolean().default(true),
   lastVerified: isoDate,
 });
 
 export const DeviceClass = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera"]),
+  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
 });
@@ -74,6 +76,22 @@ export const Need = z.object({
   /** Device class used when the slot resolves to a permanent install; null if no permanent option exists. */
   permanentClass: z.string().nullable(),
   allowsThreeWay: z.boolean(),
+});
+
+/**
+ * What a product costs or depends on after purchase, taken from the maker's own page.
+ * `source` and `checked` are required so a fact can't be added without saying where it came from.
+ */
+export const RunningInfo = z.object({
+  subscription: z.enum(["none", "optional", "required"]).optional(),
+  subscriptionNote: z.string().optional(),
+  battery: z.string().optional(),
+  /** The maker's own statement about replacement; the UI adds no time claims of its own. */
+  batteryNote: z.string().optional(),
+  cloud: z.enum(["local", "hybrid", "cloud-only"]).optional(),
+  firmware: z.string().optional(),
+  source: z.string().url(),
+  checked: isoDate,
 });
 
 export const Product = z.object({
@@ -98,6 +116,8 @@ export const Product = z.object({
   link: z.string().url().nullable(),
   /** Manufacturer datasheet, spec sheet or support page the entry was checked against. Null until verified. */
   datasheet: z.string().url().nullable().default(null),
+  /** Subscription, battery, cloud and firmware facts checked against a maker page. Null until someone checks. */
+  running: RunningInfo.nullable().default(null),
   /** The maker has stopped selling it. Kept as a record; the planner never recommends it. */
   discontinued: z.boolean().default(false),
   lastVerified: isoDate,
@@ -134,6 +154,8 @@ export const Home = z.object({
   defaults: z.object({
     installPreference: InstallType,
     hasNeutral: NeutralState,
+    /** Rent or own. Only preselects defaults and shows reminders; never hides anything. */
+    housing: z.enum(["rent", "own"]).optional(),
   }),
   rooms: z.array(Room),
 });
@@ -150,6 +172,7 @@ export const Catalog = z.object({
 export type ProtocolId = z.infer<typeof ProtocolId>;
 export type InstallType = z.infer<typeof InstallType>;
 export type Tier = z.infer<typeof Tier>;
+export type Power = z.infer<typeof Power>;
 export type Price = z.infer<typeof Price>;
 export type Protocol = z.infer<typeof Protocol>;
 export type ProtocolSupport = z.infer<typeof ProtocolSupport>;
@@ -157,6 +180,7 @@ export type Ecosystem = z.infer<typeof Ecosystem>;
 export type Hub = z.infer<typeof Hub>;
 export type DeviceClass = z.infer<typeof DeviceClass>;
 export type Need = z.infer<typeof Need>;
+export type RunningInfo = z.infer<typeof RunningInfo>;
 export type Product = z.infer<typeof Product>;
 export type Owned = z.input<typeof Owned>;
 export type NeutralState = z.infer<typeof NeutralState>;

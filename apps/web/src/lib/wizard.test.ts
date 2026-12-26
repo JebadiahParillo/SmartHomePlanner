@@ -12,6 +12,10 @@ import {
   nextRoomName,
   roomFromTemplate,
   setCount,
+  setHousing,
+  setWiringOk,
+  leaseReminderFor,
+  swapToWired,
 } from "./wizard";
 
 const living = ROOM_TEMPLATES.find((t) => t.id === "living")!;
@@ -72,5 +76,48 @@ describe("wizard helpers", () => {
         expect(result.slots.length, `${kit.id}/${eco}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe("phone step label", () => {
+  it("names the step and its place in the sequence", async () => {
+    const { stepLabel } = await import("./wizard");
+    expect(stepLabel("start")).toBe("Step 1 of 4 · Start");
+    expect(stepLabel("devices")).toBe("Step 3 of 4 · Devices");
+    expect(stepLabel("plan")).toBe("Step 4 of 4 · Your plan");
+  });
+});
+
+describe("renter / owner profile", () => {
+  it("renters preselect no wiring, owners preselect wiring", () => {
+    const base = emptyHome("permanent");
+    expect(setHousing(base, "rent").defaults).toMatchObject({ housing: "rent", installPreference: "temporary" });
+    expect(setHousing(emptyHome(), "own").defaults).toMatchObject({ housing: "own", installPreference: "permanent" });
+  });
+
+  it("an owner who is not comfortable with wiring gets no-wiring defaults", () => {
+    const own = setHousing(emptyHome(), "own");
+    expect(setWiringOk(own, false).defaults.installPreference).toBe("temporary");
+    expect(setWiringOk(own, true).defaults.installPreference).toBe("permanent");
+  });
+
+  it("hides nothing: changing the profile leaves rooms and per-room choices alone", () => {
+    const home = homeFromKit(KITS.find((k) => k.id === "whole")!);
+    home.rooms[0]!.installPreference = "permanent";
+    const renter = setHousing(home, "rent");
+    expect(renter.rooms).toEqual(home.rooms);
+  });
+
+  it("shows the lease reminder only for renters", () => {
+    expect(leaseReminderFor(setHousing(emptyHome(), "rent"))).toMatch(/lease/i);
+    expect(leaseReminderFor(setHousing(emptyHome(), "own"))).toBeNull();
+    expect(leaseReminderFor(emptyHome())).toBeNull();
+  });
+
+  it("swaps one room back to wired without touching the others", () => {
+    const home = setHousing(homeFromKit(KITS.find((k) => k.id === "renter")!), "rent");
+    const out = swapToWired(home, home.rooms[0]!.id);
+    expect(out.rooms[0]!.installPreference).toBe("permanent");
+    expect(out.rooms[1]!.installPreference).toBeUndefined();
   });
 });

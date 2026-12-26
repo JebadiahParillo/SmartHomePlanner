@@ -28,6 +28,32 @@ describe("neutral-wire rule", () => {
     expect(codes(r)).toContain("NEUTRAL_UNKNOWN");
   });
 
+  it("neutral unknown → the recommended pick works either way, even if pricier", () => {
+    const r = plan(oneRoom(light, { hasNeutral: "unknown" }), "home-assistant", c);
+    const rec = r.offerings.find((o) => o.recommended)!;
+    expect(rec.requiresNeutral).toBe(false);
+    expect(rec.productId).toBe("dimmer-no-neutral");
+  });
+
+  it("neutral unknown with only neutral-needing switches → still recommends one, and warns", () => {
+    const r = plan(oneRoom(light, { hasNeutral: "unknown" }), "home-assistant", catalogWith([neutralDimmer, wifiBulb]));
+    expect(r.offerings.find((o) => o.recommended)!.requiresNeutral).toBe(true);
+    expect(codes(r)).toContain("NEUTRAL_UNKNOWN");
+  });
+
+  it("neutral unknown → the safe pick is still offered when a cheaper neutral switch shares its tier", () => {
+    const safeBudget = { ...noNeutralDimmer, id: "dimmer-safe-budget", tier: "budget" as const, price: { ...noNeutralDimmer.price, amount: 30 } };
+    const r = plan(oneRoom(light, { hasNeutral: "unknown" }), "home-assistant", catalogWith([neutralDimmer, safeBudget]));
+    const rec = r.offerings.filter((o) => o.recommended);
+    expect(rec).toHaveLength(1);
+    expect(rec[0]!.productId).toBe("dimmer-safe-budget");
+  });
+
+  it("neutral known to be present keeps the cheapest pick", () => {
+    const r = plan(oneRoom(light, { hasNeutral: true }), "home-assistant", c);
+    expect(r.offerings.find((o) => o.recommended)!.productId).toBe("dimmer-needs-neutral");
+  });
+
   it("room setting overrides the home default", () => {
     const r = plan(
       oneRoom(light, { hasNeutral: false }, { installPreference: "temporary", hasNeutral: true }),

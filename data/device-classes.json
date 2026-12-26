@@ -76,5 +76,53 @@
     "name": "Video doorbell",
     "category": "camera",
     "isWallSwitch": false
+  },
+  {
+    "id": "leak-sensor",
+    "name": "Water-leak sensor",
+    "category": "sensor",
+    "isWallSwitch": false
+  },
+  {
+    "id": "smoke-co-alarm",
+    "name": "Smart smoke/CO alarm",
+    "category": "sensor",
+    "isWallSwitch": false
+  },
+  {
+    "id": "blind-retrofit",
+    "name": "Retrofit blind or curtain motor",
+    "category": "cover",
+    "isWallSwitch": false
+  },
+  {
+    "id": "motorized-shade",
+    "name": "Motorized replacement shade",
+    "category": "cover",
+    "isWallSwitch": false
+  },
+  {
+    "id": "garage-controller",
+    "name": "Garage door controller",
+    "category": "cover",
+    "isWallSwitch": false
+  },
+  {
+    "id": "fan-control",
+    "name": "In-wall fan speed control",
+    "category": "switch",
+    "isWallSwitch": true
+  },
+  {
+    "id": "energy-plug",
+    "name": "Energy-monitoring plug",
+    "category": "energy",
+    "isWallSwitch": false
+  },
+  {
+    "id": "energy-panel-monitor",
+    "name": "Whole-home energy monitor",
+    "category": "energy",
+    "isWallSwitch": false
   }
 ]

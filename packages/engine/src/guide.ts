@@ -69,6 +69,9 @@ export function buildGuide(result: PlanResult, catalog: Catalog = defaultCatalog
       }
       steps.push(permanent ? `Install it in ${slot.roomName}, then turn the power back on.` : `Place it in ${slot.roomName}.`);
       steps.push(PAIR[o.protocolUsed]);
+      if (slot.needId === "smoke-co-alarm") {
+        steps.push("Keep the smoke and CO alarms your building code requires. This one adds phone alerts; it does not replace them.");
+      }
       steps.push("Name it for its room in your app and test it once.");
       return { slotId: o.slotId, roomId: slot.roomId, productId: o.productId, name: o.name, permanent, steps };
     });
