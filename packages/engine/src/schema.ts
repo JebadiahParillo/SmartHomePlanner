@@ -66,6 +66,8 @@ export const DeviceClass = z.object({
   category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
+  /** Tools and supplies the install needs. Optional ones are nice to have. */
+  tools: z.array(z.object({ item: z.string(), optional: z.boolean() })).default([]),
 });
 
 export const Need = z.object({

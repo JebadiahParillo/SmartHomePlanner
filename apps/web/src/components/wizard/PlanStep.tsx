@@ -7,7 +7,7 @@ import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
-import { guideFor, guideLines } from "../../lib/guideText";
+import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
 import { csvList, haStarter, planJson, type ExportInput } from "../../lib/exports";
@@ -238,6 +238,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
 
       <WhyThisWorks result={result} summary={summary} />
 
+      <ToolsList result={result} />
       <ConnectGuide result={result} summary={summary} />
 
       {hasCams && (
@@ -461,6 +462,30 @@ function RoomProgress({ slots, progress }: { slots: Slot[]; progress: Progress }
   );
 }
 
+function ToolsList({ result }: { result: PlanResult }) {
+  const t = toolsAndSupplies(result);
+  if (!t.items.length) return null;
+  return (
+    <section className="space-y-3 break-before-page" aria-label="Tools and supplies">
+      <h2 className="text-lg font-semibold">Tools and supplies</h2>
+      {t.safetyNote && (
+        <p className="margin-note flex items-start gap-2 rounded-2xl border border-border bg-surface p-3 text-sm">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> <span>{t.safetyNote}</span>
+        </p>
+      )}
+      <ul className="space-y-1 rounded-2xl border border-border bg-surface p-4 text-sm">
+        {t.items.map((i) => (
+          <li key={i.item}>
+            ☐ {i.item}
+            {i.optional && <span className="text-muted"> (optional)</span>}
+            <span className="text-muted"> · for {i.usedFor.join(", ")}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
   const guide = guideFor(result, summary);
   if (!guide.devices.length) return null;
@@ -547,7 +572,7 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
-  lines.push("", ...guideLines(guideFor(result, summary)));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
