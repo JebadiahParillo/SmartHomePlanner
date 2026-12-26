@@ -51,6 +51,10 @@ body:
     id: supportsThreeWay
     attributes: { label: Works in a 3-way circuit?, options: ["no", "yes", "not sure"] }
     validations: { required: true }
+  - type: dropdown
+    id: supportsFourWay
+    attributes: { label: Works where three or more switches control one light (4-way)?, description: "Only say yes if the maker's page says so.", options: ["no", "yes", "not sure"] }
+    validations: { required: true }
   - type: input
     id: requiresBridge
     attributes: { label: Bridge it cannot work without, description: "Leave blank if none. e.g. Lutron Smart Bridge." }
@@ -63,6 +67,9 @@ body:
   - type: input
     id: actsAsHub
     attributes: { label: Also acts as this hub (optional), description: "For a speaker or display that is itself a hub or Thread border router, the hub's id from data/hubs.json. Leave blank if none." }
+  - type: input
+    id: regions
+    attributes: { label: Regions sold in (optional), description: "Where the maker sells it and says it is safe to use: US, UK, EU, CA. Leave blank for US. Any other region needs the datasheet link below." }
   - type: dropdown
     id: tier
     attributes: { label: Price tier, options: [budget, mid, premium] }
@@ -77,6 +84,9 @@ body:
   - type: textarea
     id: running
     attributes: { label: After purchase (optional), description: "Subscription needs, battery type, works without the maker's cloud, firmware support. Only what the maker's page says; include that page's link and the date." }
+  - type: textarea
+    id: fit
+    attributes: { label: Wall box and bulb load (optional), description: "Only for wall switches and dimmers: whether the maker says it needs a deep wall box, and its stated smallest and largest bulb load in watts. Include that page's link and the date. Leave blank if the page doesn't say." }
   - type: textarea
     id: matter
     attributes: { label: Matter support (optional), description: "Native, after a firmware update, only through a bridge, or none; the Matter version if the maker states it. Only what the maker's page says; include that page's link and the date." }

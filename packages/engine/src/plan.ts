@@ -1,5 +1,5 @@
 import { defaultCatalog } from "./catalog";
-import { Home as HomeSchema, type Catalog, type Home, type InstallType, type Product, type Tier } from "./schema";
+import { Home as HomeSchema, type Catalog, type RegionId, type Home, type InstallType, type Product, type Tier } from "./schema";
 import { physicalCandidates } from "./rules/physical";
 import { isNative, routesFor, type Route } from "./rules/protocol";
 import { selectHubs, type HubDemand } from "./rules/hubs";
@@ -35,6 +35,8 @@ export interface PlanOptions {
   fewestHubs?: boolean;
   /** A second ecosystem (Matter multi-admin): only products that work in both are offered. */
   secondEcosystemId?: string;
+  /** Where the home is. Only products and hubs listed for it are offered. Defaults to the US. */
+  region?: RegionId;
 }
 
 /**
@@ -44,9 +46,15 @@ export interface PlanOptions {
 export function plan(
   homeInput: Home,
   ecosystemId: string,
-  catalog: Catalog = defaultCatalog,
+  fullCatalog: Catalog = defaultCatalog,
   options: PlanOptions = {},
 ): PlanResult {
+  const region = options.region ?? "US";
+  const catalog: Catalog = {
+    ...fullCatalog,
+    products: fullCatalog.products.filter((p) => p.regions.includes(region)),
+    hubs: fullCatalog.hubs.filter((h) => h.regions.includes(region)),
+  };
   const home = HomeSchema.parse(homeInput);
   const eco = catalog.ecosystems.find((e) => e.id === ecosystemId);
   if (!eco) throw new Error(`Unknown ecosystem: ${ecosystemId}`);
@@ -74,8 +82,18 @@ export function plan(
         const clsId = installType === "temporary" ? need.temporaryClass : need.permanentClass;
         const cls = clsId ? classById.get(clsId) : undefined;
         if (!cls) return { installType, cls: undefined, physical: [] as Product[], compatible: [] as Candidate[], threeWay: false, firstOnly: false };
-        const threeWay = Boolean(hn.threeWay) && need.allowsThreeWay && cls.isWallSwitch;
-        const physical = physicalCandidates(catalog.products, { deviceClass: cls, installType, hasNeutral, threeWay });
+        const threeWay = Boolean(hn.threeWay || hn.fourWay) && need.allowsThreeWay && cls.isWallSwitch;
+        const fourWay = threeWay && Boolean(hn.fourWay);
+        const wired = installType === "permanent" && cls.isWallSwitch;
+        const physical = physicalCandidates(catalog.products, {
+          deviceClass: cls,
+          installType,
+          hasNeutral,
+          threeWay,
+          fourWay,
+          ...(wired && hn.boxDepth ? { boxDepth: hn.boxDepth } : {}),
+          ...(wired && hn.bulbWatts !== undefined ? { bulbWatts: hn.bulbWatts } : {}),
+        });
         const routed = physical.map((product) => ({
           product,
           routes: routesFor(product, eco, catalog),
@@ -146,6 +164,54 @@ export function plan(
           roomId: room.id,
           message: `${room.name} – ${need.label}: neutral wire unknown. Some options need a neutral; check the switch box before buying.`,
         });
+      }
+      const label = `${room.name} – ${need.label}`;
+      const wiredSwitch = chosen.installType === "permanent" && Boolean(chosen.cls?.isWallSwitch);
+      if (chosen.threeWay && hn.fourWay) {
+        warnings.push({
+          code: "FOUR_WAY",
+          severity: "warn",
+          slotId,
+          roomId: room.id,
+          message: `${label}: three or more switches control this light. Few smart switches handle that, so ask a licensed electrician to confirm the wiring before you buy.`,
+        });
+      } else if (hn.fourWay && need.allowsThreeWay && first.compatible.length === 0) {
+        warnings.push({
+          code: "FOUR_WAY",
+          severity: "warn",
+          slotId,
+          roomId: room.id,
+          message: `${label}: three or more switches control this light, and no wall switch in this catalog is checked for that, so smart bulbs are suggested. Keep the wall switches on. A licensed electrician can tell you if a wired option exists.`,
+        });
+      }
+      if (wiredSwitch) {
+        const unchecked = chosen.compatible.some((c) => !c.product.fit);
+        if (hn.boxDepth === "shallow" && chosen.compatible.some((c) => c.product.fit?.deepBox !== false)) {
+          warnings.push({
+            code: "BOX_DEPTH",
+            severity: "warn",
+            slotId,
+            roomId: room.id,
+            message: `${label}: you said the wall box is shallow. Smart switches are bulkier than ordinary ones, so check the maker's stated box depth before buying. If it doesn't fit, a licensed electrician can fit a deeper box.`,
+          });
+        } else if (!hn.boxDepth) {
+          warnings.push({
+            code: "BOX_DEPTH_UNKNOWN",
+            severity: "info",
+            slotId,
+            roomId: room.id,
+            message: `${label}: wall box depth unknown. Smart switches are bulkier than ordinary ones and may not fit a shallow box. Don't take the switch apart to find out; a licensed electrician can check, or check the maker's stated depth.`,
+          });
+        }
+        if (chosen.cls?.id === "dimmer-switch" && (hn.bulbWatts === undefined || unchecked)) {
+          warnings.push({
+            code: "LOAD_UNCHECKED",
+            severity: "info",
+            slotId,
+            roomId: room.id,
+            message: `${label}: every dimmer has a smallest and a largest bulb load, and low-power LED bulbs can flicker or buzz on one. Compare your bulbs' total power with the maker's stated minimum and maximum.`,
+          });
+        }
       }
       if (chosen.threeWay) {
         warnings.push({
@@ -338,6 +404,7 @@ export function plan(
 
   return {
     ecosystemId: eco.id,
+    region,
     secondEcosystemId: eco2?.id ?? null,
     slots: working.map((w) => w.slot),
     offerings,
