@@ -1,5 +1,5 @@
 import { defaultCatalog } from "./catalog";
-import { Home as HomeSchema, type Catalog, type Home, type InstallType, type Product, type Tier } from "./schema";
+import { Home as HomeSchema, type Catalog, type RegionId, type Home, type InstallType, type Product, type Tier } from "./schema";
 import { physicalCandidates } from "./rules/physical";
 import { isNative, routesFor, type Route } from "./rules/protocol";
 import { selectHubs, type HubDemand } from "./rules/hubs";
@@ -35,6 +35,8 @@ export interface PlanOptions {
   fewestHubs?: boolean;
   /** A second ecosystem (Matter multi-admin): only products that work in both are offered. */
   secondEcosystemId?: string;
+  /** Where the home is. Only products and hubs listed for it are offered. Defaults to the US. */
+  region?: RegionId;
 }
 
 /**
@@ -44,9 +46,15 @@ export interface PlanOptions {
 export function plan(
   homeInput: Home,
   ecosystemId: string,
-  catalog: Catalog = defaultCatalog,
+  fullCatalog: Catalog = defaultCatalog,
   options: PlanOptions = {},
 ): PlanResult {
+  const region = options.region ?? "US";
+  const catalog: Catalog = {
+    ...fullCatalog,
+    products: fullCatalog.products.filter((p) => p.regions.includes(region)),
+    hubs: fullCatalog.hubs.filter((h) => h.regions.includes(region)),
+  };
   const home = HomeSchema.parse(homeInput);
   const eco = catalog.ecosystems.find((e) => e.id === ecosystemId);
   if (!eco) throw new Error(`Unknown ecosystem: ${ecosystemId}`);
@@ -338,6 +346,7 @@ export function plan(
 
   return {
     ecosystemId: eco.id,
+    region,
     secondEcosystemId: eco2?.id ?? null,
     slots: working.map((w) => w.slot),
     offerings,

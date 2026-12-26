@@ -4,6 +4,7 @@ import { z } from "zod";
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 
 export const ProtocolId = z.enum(["wifi", "matter-wifi", "homekit-wifi", "thread", "zigbee", "zwave", "vendor-rf"]);
+export const RegionId = z.enum(["US", "UK", "EU", "CA"]);
 export const InstallType = z.enum(["temporary", "permanent"]);
 export const Tier = z.enum(["budget", "mid", "premium"]);
 export const Power = z.enum(["mains", "battery", "plug"]);
@@ -57,6 +58,8 @@ export const Hub = z.object({
   link: z.string().url().nullable(),
   /** False for entries added without checking their specs: the weekly price refresh skips them to save search quota. */
   priceSearch: z.boolean().default(true),
+  /** Regions where this hub is sold and safe to use. A region other than US needs a maker source. */
+  regions: z.array(RegionId).default(["US"]),
   lastVerified: isoDate,
 });
 
@@ -122,6 +125,8 @@ export const Product = z.object({
    * needs that hub anyway, this product replaces the separate purchase.
    */
   actsAsHub: z.string().nullable().default(null),
+  /** Regions where this product is sold and safe to use (voltage, plug, radio band). Non-US needs a datasheet. */
+  regions: z.array(RegionId).default(["US"]),
   tier: Tier,
   price: Price,
   link: z.string().url().nullable(),
@@ -174,6 +179,7 @@ export const Catalog = z.object({
   products: z.array(Product),
 });
 
+export type RegionId = z.infer<typeof RegionId>;
 export type ProtocolId = z.infer<typeof ProtocolId>;
 export type InstallType = z.infer<typeof InstallType>;
 export type Tier = z.infer<typeof Tier>;

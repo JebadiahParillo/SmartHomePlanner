@@ -14,6 +14,7 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     requiresBridge: null,
     bridges: [],
     ecosystems: [],
+    regions: ["US"],
     actsAsHub: null,
     tier: "mid",
     price: { amount: 10, currency: "USD", isExample: true },
