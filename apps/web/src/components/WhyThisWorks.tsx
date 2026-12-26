@@ -14,17 +14,17 @@ export function WhyThisWorks({ result, summary }: { result: PlanResult; summary:
   if (!trail.branches.length) return null;
   const Arrow = () => (
     <>
-      <ArrowRight size={18} className="hidden shrink-0 self-center text-accent md:block" aria-hidden />
-      <ArrowDown size={18} className="mx-auto text-accent md:hidden print:hidden" aria-hidden />
+      <ArrowRight size={18} className="hidden shrink-0 self-center text-accent md:block print:hidden" aria-hidden />
+      <ArrowDown size={18} className="mx-auto text-accent md:hidden print:block" aria-hidden />
     </>
   );
   return (
     <section aria-label="Why this works" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft print:hidden">
+      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
           <Info size={16} /> {open ? "Hide why this works" : "Why this works"}
         </button>
-        {!open && <span className="text-sm text-muted print:hidden">See how each device connects back to {trail.app}.</span>}
+        {!open && <span className="text-sm text-muted">See how each device connects back to {trail.app}.</span>}
       </div>
       {open && (
         <div className="title-block space-y-4 p-4 sm:p-5">
@@ -39,24 +39,24 @@ export function WhyThisWorks({ result, summary }: { result: PlanResult; summary:
 
           <ul className="space-y-3">
             {trail.branches.map((b) => (
-              <li key={b.key} className="flex flex-col gap-2 md:flex-row md:items-start">
-                <div className={`${box} md:w-36`}>
+              <li key={b.key} className="flex flex-col gap-2 md:flex-row md:items-start print:flex-col">
+                <div className={`${box} md:w-36 print:w-full`}>
                   <p className="label-mono text-muted">YOUR APP</p>
                   <p className="font-medium">{trail.app}</p>
                 </div>
                 <Arrow />
-                <div className={`${box} md:w-48`}>
+                <div className={`${box} md:w-48 print:w-full`}>
                   <p className="label-mono text-muted">{b.hub ? "HUB" : "NO HUB"}</p>
                   <p className="font-medium">{b.hub ? b.hub.name : "Direct to your network"}</p>
                   <p className="text-xs text-muted">{b.link}</p>
                 </div>
                 <Arrow />
-                <div className={`${box} md:w-40`}>
+                <div className={`${box} md:w-40 print:w-full`}>
                   <p className="label-mono text-muted">HOW THEY TALK</p>
                   <p className="font-medium">{b.protocol}</p>
                 </div>
                 <Arrow />
-                <ul className="flex min-w-0 flex-1 flex-col gap-2">
+                <ul className="flex min-w-0 flex-1 flex-col gap-2 print:w-full">
                   {b.devices.map((d) => (
                     <li key={d.slotId} className={box}>
                       <p className="font-medium">{d.label}</p>
