@@ -14,19 +14,19 @@ import { LAYERS, layerColor } from "./layers";
 const protocolName = new Map(defaultCatalog.protocols.map((p) => [p.id, p.name]));
 const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
 
-export function HubLabel({ x, y, text }: { x: number; y: number; text: string }) {
-  const w = text.length * 5.6 + 14;
+export function HubLabel({ x, y, text, scale = 1 }: { x: number; y: number; text: string; scale?: number }) {
+  const w = (text.length * 6.4 + 14) * scale;
   return (
     <g transform={`translate(${x - w / 2} ${y})`}>
-      <rect width={w} height={16} rx={8} className="fill-background stroke-accent/50" strokeWidth={1} />
-      <text x={w / 2} y={11.5} textAnchor="middle" className="fill-foreground text-[10px] font-medium">
+      <rect width={w} height={20 * scale} rx={10 * scale} className="fill-background stroke-accent/70" strokeWidth={1.5} />
+      <text x={w / 2} y={14.5 * scale} textAnchor="middle" fontSize={11 * scale} className="fill-foreground font-medium">
         {text}
       </text>
     </g>
   );
 }
 
-export function FrontDoor({ entry }: { entry: { x: number; y: number; side: "top" | "right" | "bottom" | "left" } }) {
+export function FrontDoor({ entry, fontSize = 11 }: { entry: { x: number; y: number; side: "top" | "right" | "bottom" | "left" }; fontSize?: number }) {
   const horizontal = entry.side === "top" || entry.side === "bottom";
   const dx = entry.side === "left" ? -10 : entry.side === "right" ? 10 : 0;
   const dy = entry.side === "top" ? -10 : entry.side === "bottom" ? 18 : 4;
@@ -41,7 +41,8 @@ export function FrontDoor({ entry }: { entry: { x: number; y: number; side: "top
         x={entry.x + dx}
         y={entry.y + dy}
         textAnchor={entry.side === "left" ? "end" : entry.side === "right" ? "start" : "middle"}
-        className="fill-muted text-[10px]"
+        fontSize={fontSize}
+        className="fill-muted"
       >
         front door
       </text>
