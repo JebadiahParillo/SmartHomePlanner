@@ -3,7 +3,7 @@ import { PiggyBank } from "lucide-react";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { load, save } from "../lib/storage";
-import { eligiblePrograms, finderUrl, isZip, netOfRebates, type EnteredRebates } from "../lib/savings";
+import { eligiblePrograms, finderUrl, isZip, netOfRebates, ZIP_NOTE, type EnteredRebates } from "../lib/savings";
 import { money } from "./controls";
 
 const ZIP_KEY = "shp.rebate-zip";
@@ -52,7 +52,7 @@ export function SavingsRebates({ result, summary }: { result: PlanResult; summar
             />
           </label>
           <p id="zip-note" className="text-xs text-muted">
-            Stays in this browser, not in share links or exports. It is only sent to a rebate site if you open one of its links and that link takes a ZIP; otherwise enter it there yourself.
+            {ZIP_NOTE}
           </p>
           <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
             {rows.map(({ program, devices }) => (

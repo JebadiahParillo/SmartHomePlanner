@@ -84,3 +84,7 @@ export function netOfRebates(result: PlanResult, summary: PickSummary, entered: 
   const rebates = round(lines.reduce((n, l) => n + l.amount, 0));
   return { rebates, net: Math.max(0, round(summary.total - rebates)), lines };
 }
+
+/** Shown next to the ZIP box. Must match what the link really does. */
+export const ZIP_NOTE =
+  "Your ZIP is saved in this browser only, and is not in share links or exports. But the ENERGY STAR link includes it: when you open that link, ENERGY STAR receives your ZIP like any website you visit. Leave the box empty to open the page without it.";
