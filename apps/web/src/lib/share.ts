@@ -5,6 +5,8 @@ export interface SharedPlan {
   home: HomeT;
   ecosystemId: string;
   tier: number;
+  /** Fewest hubs (true) or lowest price per device (false). Links made before this existed mean false. */
+  fewestHubs: boolean;
   overrides: Record<string, string>;
 }
 
@@ -24,12 +26,12 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
 
 /** Compact, URL-safe text for a plan: deflated JSON, base64url, with a version prefix. */
 export async function encodeShare(p: SharedPlan): Promise<string> {
-  const json = JSON.stringify({ h: p.home, e: p.ecosystemId, t: p.tier, o: p.overrides });
+  const json = JSON.stringify({ h: p.home, e: p.ecosystemId, t: p.tier, f: p.fewestHubs ? 1 : 0, o: p.overrides });
   return VERSION + b64(await pipe(new TextEncoder().encode(json), new CompressionStream("deflate-raw")));
 }
 
 /** Checks decoded parts against the catalog and clamps what can be clamped. Shared by links and JSON files. */
-export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown }): Decoded {
+export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown }): Decoded {
   const home = Home.safeParse(d.h);
   if (!home.success) return { ok: false, message: BAD };
   const needIds = new Set(defaultCatalog.needs.map((n) => n.id));
@@ -38,14 +40,14 @@ export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown })
   const overrides: Record<string, string> = {};
   if (d.o && typeof d.o === "object") for (const [k, v] of Object.entries(d.o)) if (typeof v === "string") overrides[k] = v;
   const tier = typeof d.t === "number" && Number.isFinite(d.t) ? Math.min(2, Math.max(0, Math.round(d.t))) : 1;
-  return { ok: true, plan: { home: home.data as HomeT, ecosystemId: d.e, tier, overrides } };
+  return { ok: true, plan: { home: home.data as HomeT, ecosystemId: d.e, tier, fewestHubs: d.f === 1 || d.f === true, overrides } };
 }
 
 export async function decodeShare(code: string): Promise<Decoded> {
   if (!code.startsWith(VERSION)) return { ok: false, message: BAD };
   try {
     const raw = await pipe(unb64(code.slice(VERSION.length)), new DecompressionStream("deflate-raw"));
-    const d = JSON.parse(new TextDecoder().decode(raw)) as { h: unknown; e: unknown; t: unknown; o: unknown };
+    const d = JSON.parse(new TextDecoder().decode(raw)) as { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown };
     return fromParts(d);
   } catch {
     return { ok: false, message: BAD };

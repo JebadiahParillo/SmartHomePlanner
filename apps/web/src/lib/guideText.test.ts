@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { plan, sampleHome } from "@shp/engine";
 import { choosePicks } from "./picks";
-import { guideFor, guideLines } from "./guideText";
+import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "./guideText";
 
 describe("guideText", () => {
   const result = plan(sampleHome, "home-assistant");
@@ -20,5 +20,18 @@ describe("guideText", () => {
     expect(text).toContain("Living room");
     expect(text).toMatch(/licensed electrician/);
     expect(text.indexOf("Hubs")).toBeLessThan(text.indexOf("Living room"));
+  });
+
+  it("prints tools and supplies as a checklist with optional items marked and the breaker note", () => {
+    const text = toolsLines(toolsAndSupplies(result)).join("\n");
+    expect(text).toMatch(/^Tools and supplies/);
+    expect(text).toContain("[ ] Non-contact voltage tester - for");
+    expect(text).toMatch(/\(optional\)/);
+    expect(text).toMatch(/breaker/);
+    expect(text).toMatch(/licensed electrician/);
+  });
+
+  it("prints nothing when no tools are needed", () => {
+    expect(toolsLines({ items: [], safetyNote: null })).toEqual([]);
   });
 });

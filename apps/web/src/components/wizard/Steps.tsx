@@ -15,6 +15,7 @@ import {
   House,
   KeyRound,
   Droplets,
+  WashingMachine,
   Lightbulb,
   Mic,
   Network,
@@ -29,7 +30,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Home, InstallType, NeutralState, Room } from "@shp/engine";
-import { NEUTRAL_GUIDE } from "../../lib/wiring";
+import { NEUTRAL_GUIDE, type FigureId } from "../../lib/wiring";
+import { advise, lightChoice, setLightAnswer, setLightChoice } from "../../lib/bulbSwitch";
 import { iconForNeed } from "../../lib/icons";
 import {
   GOALS,
@@ -43,6 +45,8 @@ import {
   leaseReminderFor,
   nextRoomName,
   roomFromTemplate,
+  roomSuggestions,
+  toggleSuggestion,
   setCount,
   setHousing,
   setWiringOk,
@@ -51,7 +55,16 @@ import {
   type Goal,
   type Kit,
 } from "../../lib/wizard";
+import { importFromHa, roomsFromImport, type HaImport } from "../../lib/haImport";
+import {
+  PHONE_OPTIONS,
+  SPEAKER_OPTIONS,
+  suggestEcosystem,
+  type Phone,
+  type Speaker,
+} from "../../lib/ecosystemPick";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
+import { Plain } from "../Plain";
 
 const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
 const roomIcon: Record<string, LucideIcon> = {
@@ -65,15 +78,70 @@ const roomIcon: Record<string, LucideIcon> = {
   entry: DoorClosed,
   garage: Car,
   yard: Trees,
+  laundry: WashingMachine,
 };
 
 export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon: LucideIcon }> = {
-  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as the hub.", icon: Apple },
+  "apple-home": { title: "Apple Home", blurb: "Best if you have an iPhone. Uses a HomePod mini or Apple TV as its home base.", icon: Apple },
   "google-home": { title: "Google Home", blurb: "Best for Android phones and Nest speakers or displays.", icon: Globe },
-  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can act as the hub.", icon: Mic },
-  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands, including Z-Wave. Uses a SmartThings or Aeotec hub.", icon: Network },
+  "amazon-alexa": { title: "Amazon Alexa", blurb: "Best if you use Echo speakers or displays. An Echo can be its home base.", icon: Mic },
+  smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands. Uses a SmartThings or Aeotec box to connect them.", icon: Network },
   "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
 };
+
+/** Three quick questions that suggest an app. Only suggests: the cards below stay in charge. */
+function EcosystemHelper({ ecosystemId, setEcosystemId }: { ecosystemId: string; setEcosystemId: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState<Phone>("iphone");
+  const [speaker, setSpeaker] = useState<Speaker>("none");
+  const [tinker, setTinker] = useState(false);
+  const pick = suggestEcosystem({ phone, speaker, tinker });
+  const title = ECOSYSTEM_COPY[pick.ecosystemId]?.title ?? pick.ecosystemId;
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mb-3 text-sm font-medium text-accent hover:underline">
+        Not sure? Answer 3 quick questions
+      </button>
+    );
+  return (
+    <div className="mb-4 space-y-3 rounded-2xl border-2 border-dashed border-border bg-surface p-4" role="group" aria-label="Help me choose an app">
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">What phone do you use?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={phone} onChange={(e) => setPhone(e.target.value as Phone)}>
+            {PHONE_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Do you own a voice speaker?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={speaker} onChange={(e) => setSpeaker(e.target.value as Speaker)}>
+            {SPEAKER_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Do you like to tinker?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={tinker ? "yes" : "no"} onChange={(e) => setTinker(e.target.value === "yes")}>
+            <option value="no">No, keep it simple</option>
+            <option value="yes">Yes, I enjoy setup</option>
+          </select>
+        </label>
+      </div>
+      <p className="text-sm" aria-live="polite">
+        <strong>Suggestion: {title}.</strong> {pick.reason}
+      </p>
+      <div className="flex gap-3 text-sm">
+        <button type="button" className="font-medium text-accent hover:underline" onClick={() => setEcosystemId(pick.ecosystemId)}>
+          {ecosystemId === pick.ecosystemId ? `${title} is already picked` : `Use ${title}`}
+        </button>
+        <span className="text-muted">You can pick any other app below.</span>
+      </div>
+    </div>
+  );
+}
 
 /* ───────────────────────────── Step 1: Start ───────────────────────────── */
 
@@ -127,6 +195,7 @@ export function StartStep({
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
+        <EcosystemHelper ecosystemId={ecosystemId} setEcosystemId={setEcosystemId} />
         <div role="radiogroup" aria-label="App" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(ECOSYSTEM_COPY).map(([id, c]) => (
             <ChoiceCard
@@ -223,6 +292,11 @@ export function StartStep({
 
 export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: (h: Home) => Home) => void; goals: Goal[] }) {
   const [custom, setCustom] = useState("");
+  const [ha, setHa] = useState<HaImport | null>(null);
+  const readHa = async (file: File | undefined) => {
+    if (!file) return;
+    setHa(importFromHa(await file.text()));
+  };
   const add = (name: string, template = ROOM_TEMPLATES.find((t) => t.name === name)) =>
     setHome((h) => {
       const taken = h.rooms.map((r) => r.id);
@@ -236,7 +310,7 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
     <div className="space-y-8">
       <Question
         title="Which rooms do you want to make smart?"
-        help="Tap a room to add it. Tap again for a second one (Bedroom 2). We fill in the usual devices; you can change them next."
+        help="Tap a room to add it. Tap again for a second one (Bedroom 2). We tick the usual devices for your goals; tick or untick any of them below."
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {ROOM_TEMPLATES.map((t) => {
@@ -291,6 +365,72 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
         </form>
       </Question>
 
+      <Question
+        title="Start from Home Assistant"
+        help="Already use Home Assistant? Pick an export of your areas, devices and entities. It is read in this browser and goes nowhere."
+      >
+        <label className="inline-flex w-fit cursor-pointer items-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium hover:border-accent/50 focus-within:outline-2 focus-within:outline-focus">
+          Choose a Home Assistant file
+          <input
+            type="file"
+            accept=".json,application/json"
+            aria-label="Home Assistant export file"
+            className="sr-only"
+            onChange={(e) => {
+              void readHa(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {ha && !ha.ok && (
+          <p role="alert" className="text-sm text-danger">
+            {ha.message}
+          </p>
+        )}
+        {ha?.ok && (
+          <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm" data-testid="ha-preview">
+            <p className="font-medium">Found {ha.rooms.length} {ha.rooms.length === 1 ? "room" : "rooms"}.</p>
+            <ul className="space-y-1">
+              {ha.rooms.map((r, i) => (
+                <li key={i}>
+                  <span className="font-medium">{r.name}</span>
+                  <span className="text-muted">
+                    {r.found.length ? `: ${r.found.map((f) => `${f.label}${f.count > 1 ? ` ×${f.count}` : ""}`).join(", ")}` : ": no devices we recognise"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {ha.unmatched.length > 0 && (
+              <div data-testid="ha-unmatched">
+                <p className="font-medium">Not matched, so left out ({ha.unmatched.length})</p>
+                <p className="text-muted">{ha.unmatched.join(", ")}</p>
+              </div>
+            )}
+            <p className="text-muted">Only the rooms are added. The devices you already have are not added to your shopping list.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded-full bg-accent px-4 py-2 font-medium text-accent-foreground"
+                onClick={() => {
+                  const { rooms, skipped } = roomsFromImport(ha.rooms, home.rooms);
+                  const before = home;
+                  setHome((h) => ({ ...h, rooms: [...h.rooms, ...roomsFromImport(ha.rooms, h.rooms).rooms] }));
+                  toast(`Added ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}${skipped.length ? `, skipped ${skipped.length} you already have` : ""}`, {
+                    actionProps: { children: "Undo", onPress: () => setHome(() => before) },
+                  });
+                  setHa(null);
+                }}
+              >
+                Add these rooms
+              </button>
+              <button type="button" className="rounded-full border border-border px-4 py-2" onClick={() => setHa(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </Question>
+
       <Question title={`Your rooms (${home.rooms.length})`}>
         {home.rooms.length === 0 ? (
           <p className="rounded-2xl border-2 border-dashed border-border p-6 text-center text-muted">No rooms yet. Tap one above.</p>
@@ -304,7 +444,7 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3"
+                  className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <input
@@ -314,6 +454,10 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
                       className="w-full rounded-md bg-transparent px-1 font-medium outline-none hover:bg-surface-secondary focus:bg-surface-secondary"
                     />
                     <p className="px-1 text-xs text-muted">{summarizeRoom(r)}</p>
+                    <Suggestions
+                      room={r}
+                      onToggle={(needId) => setHome((h) => ({ ...h, rooms: h.rooms.map((x) => (x.id === r.id ? toggleSuggestion(x, needId) : x)) }))}
+                    />
                   </div>
                   <button
                     type="button"
@@ -334,6 +478,26 @@ export function RoomsStep({ home, setHome, goals }: { home: Home; setHome: (fn: 
         )}
       </Question>
     </div>
+  );
+}
+
+/** Suggested devices for a room as checkmarks. Ticking one adds it to the plan; nothing is priced until the plan step. */
+function Suggestions({ room, onToggle }: { room: Room; onToggle: (needId: string) => void }) {
+  const list = roomSuggestions(room);
+  if (list.length === 0) return null;
+  return (
+    <fieldset className="mt-2 space-y-1 px-1">
+      <legend className="text-xs font-medium text-muted">Suggested for this room (tick what you want)</legend>
+      {list.map((s) => (
+        <label key={s.needId} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" checked={s.on} onChange={() => onToggle(s.needId)} className="size-4 accent-[var(--accent)]" />
+          <span>
+            {s.quantity > 1 ? `${s.quantity} × ` : ""}
+            {NEED_COPY[s.needId]?.title ?? s.needId}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -463,6 +627,9 @@ export function DevicesStep({
                     </label>
                   </div>
                 )}
+                {count > 0 && LIGHT_NEEDS.includes(needId) && (
+                  <BulbOrSwitch home={home} setHome={setHome} roomId={room.id} needId={needId} />
+                )}
               </li>
             );
           })}
@@ -484,8 +651,9 @@ export function DevicesStep({
               <div className="margin-note space-y-2 p-4">
                 <p className="font-medium">One wiring question for the {room.name.toLowerCase()}</p>
                 <p className="text-sm text-muted">
-                  Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a
-                  fine answer: we will pick switches that work either way where we can.
+                  <Plain>
+                    Many smart switches need a neutral wire in the switch box. A white wire is not always a neutral, so “Not sure” is a fine answer: we will pick switches that work either way where we can.
+                  </Plain>
                 </p>
                 <NeutralGuide />
                 <Segmented<string>
@@ -537,6 +705,16 @@ function NeutralGuide() {
           {g.steps.map((st) => (
             <li key={st.title}>
               <span className="font-medium">{st.title}.</span> <span className="text-muted">{st.detail}</span>
+              {st.figure === "box-neutral" ? (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <WiringFigure id="box-neutral" />
+                  <WiringFigure id="box-no-neutral" />
+                </div>
+              ) : st.figure ? (
+                <div className="mt-2 max-w-xs">
+                  <WiringFigure id={st.figure} />
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -562,5 +740,113 @@ function NeutralGuide() {
         </p>
       </div>
     </details>
+  );
+}
+
+/** Per-light helper: a plain-words recommendation, both options visible, one tap to switch. */
+function BulbOrSwitch({ home, setHome, roomId, needId }: { home: Home; setHome: (fn: (h: Home) => Home) => void; roomId: string; needId: string }) {
+  const entry = home.rooms.find((r) => r.id === roomId)?.needs.find((n) => n.needId === needId);
+  const use = entry?.use ?? "onoff";
+  const choice = lightChoice(home, roomId, needId);
+  const a = advise({ housing: home.defaults.housing, use, switchUsed: entry?.switchUsed });
+  const label = (c: "bulb" | "switch") => (c === "bulb" ? "Smart bulbs" : "Smart switch");
+  return (
+    <details className="mt-2 pl-[3.25rem] text-sm">
+      <summary className="cursor-pointer font-medium text-accent">
+        Bulb or switch? Now: {label(choice).toLowerCase()}
+      </summary>
+      <div className="mt-2 space-y-3 rounded-xl bg-surface-secondary p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">Will people still use the wall switch?</span>
+          <Segmented<string>
+            label="Wall switch still used"
+            value={entry?.switchUsed === undefined ? "" : String(entry.switchUsed)}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { switchUsed: v === "true" }))}
+            options={[
+              { id: "true", label: "Yes" },
+              { id: "false", label: "No" },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">How is it used?</span>
+          <Segmented<string>
+            label="How the light is used"
+            value={use}
+            onChange={(v) => setHome((h) => setLightAnswer(h, roomId, needId, { use: v as "onoff" | "colour" }))}
+            options={[
+              { id: "onoff", label: "On, off, dim" },
+              { id: "colour", label: "Colour or warmth" },
+            ]}
+          />
+        </div>
+        <p>
+          <span className="font-medium">We suggest {label(a.pick).toLowerCase()}.</span> {a.why}
+        </p>
+        <p className="text-muted">
+          <span className="font-medium">{label(a.other)} instead:</span> {a.otherWhy}
+        </p>
+        <Segmented<string>
+          label="Choose for this light"
+          value={choice}
+          onChange={(v) => setHome((h) => setLightChoice(h, roomId, needId, v as "bulb" | "switch"))}
+          options={[
+            { id: "bulb", label: "Smart bulbs" },
+            { id: "switch", label: "Smart switch" },
+          ]}
+        />
+      </div>
+    </details>
+  );
+}
+
+const CABLE = "#9aa7b5";
+const W = "#1b2733";
+
+/** Simple line drawings for the how-to-check guide. */
+function WiringFigure({ id }: { id: FigureId }) {
+  const alt = NEUTRAL_GUIDE.figures.find((f) => f.id === id)!.alt;
+  const label = id === "tester" ? "Tester stays silent" : id === "box-neutral" ? "Neutral: white wires joined" : "No neutral: white wire on the switch";
+  return (
+    <figure className="m-0">
+      <svg viewBox="0 0 220 140" role="img" aria-label={alt} className="w-full rounded-lg border border-border bg-surface-secondary">
+        <rect x="70" y="20" width="80" height="100" rx="4" fill="none" stroke={W} strokeWidth="2" />
+        {id === "tester" ? (
+          <>
+            <rect x="88" y="45" width="44" height="50" rx="4" fill="#fff" stroke={W} strokeWidth="2" />
+            <rect x="100" y="55" width="20" height="30" rx="2" fill="none" stroke={W} />
+            <rect x="150" y="8" width="56" height="16" rx="8" fill="#fff" stroke={W} strokeWidth="2" transform="rotate(35 150 16)" />
+            <circle cx="148" cy="40" r="4" fill="none" stroke={W} />
+            <text x="12" y="134" fontSize="9" fill={W}>No beep or light = no power</text>
+          </>
+        ) : (
+          <>
+            <path d="M0 50 H70" stroke={CABLE} strokeWidth="10" />
+            <text x="4" y="40" fontSize="8" fill={W}>cable</text>
+            <rect x="92" y="45" width="36" height="50" rx="4" fill="#fff" stroke={W} strokeWidth="2" />
+            <text x="96" y="74" fontSize="8" fill={W}>switch</text>
+            <path d="M70 46 H92" stroke={W} strokeWidth="3" />
+            <text x="72" y="42" fontSize="7" fill={W}>black</text>
+            {id === "box-neutral" ? (
+              <>
+                <path d="M0 100 H70" stroke={CABLE} strokeWidth="10" />
+                <text x="4" y="124" fontSize="8" fill={W}>2nd cable</text>
+                <path d="M70 62 H80 M70 94 H80 M80 62 V94" stroke="#6b7785" strokeWidth="3" fill="none" />
+                <circle cx="80" cy="78" r="6" fill="#fff" stroke={W} strokeWidth="2" />
+                <text x="84" y="108" fontSize="7" fill={W}>whites joined</text>
+                <path d="M70 94 H70" stroke={W} />
+                <path d="M70 100 H92" stroke={W} strokeWidth="3" />
+              </>
+            ) : (
+              <>
+                <path d="M0 62 H92" stroke="#6b7785" strokeWidth="3" />
+                <text x="4" y="78" fontSize="8" fill={W}>white wire goes to switch</text>
+              </>
+            )}
+          </>
+        )}
+      </svg>
+      <figcaption className="mt-1 text-xs text-muted">{label}</figcaption>
+    </figure>
   );
 }

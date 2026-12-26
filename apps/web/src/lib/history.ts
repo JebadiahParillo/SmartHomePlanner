@@ -7,6 +7,7 @@ export interface Snapshot {
   home: Home;
   ecosystemId: string;
   tier: number;
+  fewestHubs: boolean;
   goals: Goal[];
   overrides: Record<string, string>;
   floorPlan: FloorPlan;

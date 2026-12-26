@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Button, Card, Label, ToggleButton, ToggleButtonGroup, Tooltip, toast } from "@heroui/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Button, Card, Label, ToggleButton, ToggleButtonGroup, toast } from "@heroui/react";
 import { DoorOpen, Eye, ImagePlus, LayoutGrid, Pencil, Plus, RotateCcw, SquareDashed, Trash2, Wifi, Zap } from "lucide-react";
 import { defaultCatalog, type Home, type PlanResult } from "@shp/engine";
 import { iconForNeed } from "../lib/icons";
@@ -31,6 +31,8 @@ import { money } from "./controls";
 import { LAYERS, layerColor } from "./layers";
 import type { PriceSnapshot } from "../lib/snapshot";
 import { DeviceDetails, FrontDoor, HubLabel, Legend } from "./HomeViewParts";
+import { NudgePad } from "./NudgePad";
+import { arrowDelta, nudgeDevice, nudgeHub, nudgeOpening, nudgeRoom, resizeRoomBy } from "../lib/nudge";
 
 const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
 const hubProtocol = new Map(defaultCatalog.hubs.map((h) => [h.id, h.provides[0] ?? ""]));
@@ -64,7 +66,7 @@ const UNITS_PER_FT = 24;
 /** Device offsets are stored relative to their room, so devices follow when a room moves. */
 type Offsets = Record<string, { dx: number; dy: number }>;
 
-type Selection = { kind: "device" | "room" | "opening"; id: string } | null;
+type Selection = { kind: "device" | "room" | "opening" | "hub"; id: string } | null;
 type Handles = Partial<Record<Side, true>>;
 
 type Drag =
@@ -109,6 +111,9 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
   const [frozenVb, setFrozenVb] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
+  const reduceMotion = useReducedMotion();
+  /** Said aloud to screen readers after each keyboard or button move. */
+  const [announce, setAnnounce] = useState("");
 
   useEffect(() => setSelected(null), [editing]);
 
@@ -257,6 +262,48 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
     setFrozenVb(null);
     if (!g || g.moved) return;
     if (g.kind === "device") setSelected((s) => (s?.kind === "device" && s.id === g.key ? null : { kind: "device", id: g.key }));
+  };
+
+  // ---- Moving without a pointer ----------------------------------------------
+  const nameOf = (sel: NonNullable<Selection>): string => {
+    if (sel.kind === "room") return home.rooms.find((r) => r.id === sel.id)?.name ?? "Room";
+    if (sel.kind === "opening") return plan.openings.find((o) => o.id === sel.id)?.kind === "window" ? "Window" : "Door";
+    if (sel.kind === "hub") return hubName.get(sel.id) ?? "Hub";
+    const d = layout.devices.find((x) => x.key === sel.id);
+    return slotById.get(d?.slotId ?? "")?.needLabel ?? "Device";
+  };
+  const moveBy = (sel: NonNullable<Selection>, dx: number, dy: number) => {
+    if (sel.kind === "room") setPlan((p) => nudgeRoom(p, sel.id, dx, dy));
+    else if (sel.kind === "opening") setPlan((p) => nudgeOpening(p, sel.id, dx, dy));
+    else if (sel.kind === "hub") {
+      const h = hubSpots.find((x) => x.hubId === sel.id);
+      if (h) setPlan((p) => ({ ...p, hubPos: nudgeHub(p.hubPos, sel.id, h, dx, dy) }));
+    } else {
+      const d = layout.devices.find((x) => x.key === sel.id);
+      const r = d && roomBox.get(d.roomId);
+      if (!d || !r) return;
+      const cur = pos(d);
+      setOffsets((o) => nudgeDevice(o, sel.id, { dx: cur.x - r.x, dy: cur.y - r.y }, dx, dy));
+    }
+    const dir = dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "up" : "down";
+    setAnnounce(`${nameOf(sel)} moved ${dir}`);
+  };
+  const sizeBy = (id: string, dw: number, dh: number) => {
+    setPlan((p) => resizeRoomBy(p, id, dw, dh));
+    setAnnounce(`${nameOf({ kind: "room", id })} is now ${dw > 0 ? "wider" : dw < 0 ? "narrower" : dh > 0 ? "taller" : "shorter"}`);
+  };
+  /** Arrow keys move the focused item; Enter or Space selects it. Shift plus an arrow resizes a room. */
+  const onItemKey = (e: React.KeyboardEvent, sel: NonNullable<Selection>) => {
+    const d = arrowDelta(e.key);
+    if (d) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (sel.kind === "room" && e.shiftKey) sizeBy(sel.id, d.dx, d.dy);
+      else moveBy(sel, d.dx, d.dy);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSelected((s) => (s?.kind === sel.kind && s.id === sel.id && (sel.kind === "device" || sel.kind === "hub") ? null : sel));
+    }
   };
 
   // ---- Editing actions -------------------------------------------------------
@@ -411,22 +458,18 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   </Button>
                 </>
               )}
-              <Tooltip delay={300}>
-                <Tooltip.Trigger>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="ml-auto"
-                    onPress={() => {
-                      setPlan(() => syncPlan(emptyPlan(), home.rooms));
-                      setSelected(null);
-                    }}
-                  >
-                    <LayoutGrid size={14} /> Auto-arrange
-                  </Button>
-                </Tooltip.Trigger>
-                <Tooltip.Content>Put rooms back in a grid with default doors and windows</Tooltip.Content>
-              </Tooltip>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto"
+                aria-label="Auto-arrange: put rooms back in a grid with default doors and windows"
+                onPress={() => {
+                  setPlan(() => syncPlan(emptyPlan(), home.rooms));
+                  setSelected(null);
+                }}
+              >
+                <LayoutGrid size={14} /> Auto-arrange
+              </Button>
             </>
           ) : (
             <>
@@ -466,12 +509,22 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
           {layout.rooms.length === 0 ? (
             <p className="p-6 text-sm text-muted">No rooms yet. Switch to Edit floor plan and add one.</p>
           ) : (
+            <>
+            <p id="plan-summary" className="sr-only">
+              {layout.rooms.length} {layout.rooms.length === 1 ? "room" : "rooms"}, {layout.devices.length} devices.{" "}
+              {layout.rooms
+                .map((r) => `${r.name}: ${layout.devices.filter((d) => d.roomId === r.roomId).length} devices`)
+                .join(". ")}
+              . Tab to a {editing ? "room, door or window" : "device or hub"} and use the arrow keys to move it.
+            </p>
+            <div role="status" aria-live="polite" className="sr-only">{announce}</div>
             <svg
               ref={svgRef}
               viewBox={vb}
               className="block h-auto max-h-[75vh] w-full touch-none select-none"
-              role="img"
+              role="group"
               aria-label="Floor plan with device placement"
+              aria-describedby="plan-summary"
               onPointerMove={onMove}
               onPointerUp={onUp}
               onPointerCancel={onUp}
@@ -525,6 +578,15 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                       strokeWidth={5}
                       style={{ cursor: editing ? "move" : undefined }}
                       onPointerDown={editing ? (e) => onRoomDown(e, r.roomId, "move") : undefined}
+                      {...(editing
+                        ? {
+                            tabIndex: 0,
+                            role: "button",
+                            "aria-label": `Room ${r.name}. Arrow keys move it; Shift plus arrow resizes it.`,
+                            onFocus: () => setSelected({ kind: "room", id: r.roomId }),
+                            onKeyDown: (e: React.KeyboardEvent) => onItemKey(e, { kind: "room", id: r.roomId }),
+                          }
+                        : {})}
                     />
                     <text x={r.x + 14} y={r.y + 24} className="pointer-events-none fill-foreground text-[15px] font-semibold">
                       {r.name}
@@ -560,6 +622,15 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                     fill="transparent"
                     style={{ cursor: editing ? "grab" : undefined }}
                     onPointerDown={editing ? (e) => onOpeningDown(e, o) : undefined}
+                    {...(editing
+                      ? {
+                          tabIndex: 0,
+                          role: "button",
+                          "aria-label": `${o.kind === "window" ? "Window" : "Door"}. Arrow keys slide it along the wall.`,
+                          onFocus: () => setSelected({ kind: "opening", id: o.id }),
+                          onKeyDown: (e: React.KeyboardEvent) => onItemKey(e, { kind: "opening", id: o.id }),
+                        }
+                      : {})}
                   />
                 );
                 const selRing = isSel && (
@@ -697,7 +768,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                       strokeDasharray="5 4"
                       pointerEvents="none"
                     >
-                      <animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.2s" repeatCount="indefinite" />
+                      {!reduceMotion && <animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.2s" repeatCount="indefinite" />}
                     </line>
                   );
                 })}
@@ -708,8 +779,10 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                     key={h.hubId}
                     className="cursor-grab active:cursor-grabbing"
                     role="button"
-                    aria-label={`Move ${hubName.get(h.hubId) ?? "hub"}`}
+                    tabIndex={0}
+                    aria-label={`Move ${hubName.get(h.hubId) ?? "hub"}. Arrow keys move it.`}
                     onPointerDown={(e) => onHubDown(e, h)}
+                    onKeyDown={(e) => onItemKey(e, { kind: "hub", id: h.hubId })}
                   >
                     <circle cx={h.x} cy={h.y} r={20} className="fill-accent stroke-background" strokeWidth={3} />
                     <Wifi x={h.x - 10} y={h.y - 10} width={20} height={20} className="text-accent-foreground" />
@@ -736,12 +809,15 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                     onPointerEnter={() => setHovered(d.key)}
                     onPointerLeave={() => setHovered((h) => (h === d.key ? null : h))}
                     role="button"
-                    aria-label={`${slot?.needLabel ?? "Device"} in ${slot?.roomName ?? ""}`}
+                    tabIndex={editing ? -1 : 0}
+                    aria-pressed={isSel}
+                    aria-label={`${slot?.needLabel ?? "Device"} in ${slot?.roomName ?? ""}. Enter shows details; arrow keys move it.`}
+                    onKeyDown={(e) => onItemKey(e, { kind: "device", id: d.key })}
                   >
                     {isSel && (
                       <circle r={22} fill="none" className="stroke-current" strokeWidth={2}>
-                        <animate attributeName="r" values="16;26;16" dur="1.6s" repeatCount="indefinite" />
-                        <animate attributeName="opacity" values="0.9;0.2;0.9" dur="1.6s" repeatCount="indefinite" />
+                        {!reduceMotion && <animate attributeName="r" values="16;26;16" dur="1.6s" repeatCount="indefinite" />}
+                        {!reduceMotion && <animate attributeName="opacity" values="0.9;0.2;0.9" dur="1.6s" repeatCount="indefinite" />}
                       </circle>
                     )}
                     <circle
@@ -796,6 +872,7 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   );
                 })()}
             </svg>
+            </>
           )}
         </Card.Content>
       </Card>
@@ -807,6 +884,8 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
               <EditPanel
                 room={selectedRoom}
                 opening={selectedOpening}
+                onMove={(dx, dy) => selected && moveBy(selected, dx, dy)}
+                onResize={selectedRoom ? (dw, dh) => sizeBy(selectedRoom.roomId, dw, dh) : undefined}
                 onRename={(name) => selectedRoom && onRenameRoom(selectedRoom.roomId, name)}
                 onDeleteRoom={() => selectedRoom && deleteRoom(selectedRoom.roomId)}
                 onDeleteOpening={() => selectedOpening && deleteOpening(selectedOpening.id)}
@@ -825,6 +904,13 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
           ) : selectedDevice ? (
             <motion.div key={selectedDevice.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
               <DeviceDetails node={selectedDevice} result={result} summary={summary} snapshot={snapshot} onPick={onPick} onClose={() => setSelected(null)} />
+              <div className="mt-3">
+                <NudgePad name={nameOf(selected!)} onMove={(dx, dy) => moveBy(selected!, dx, dy)} />
+              </div>
+            </motion.div>
+          ) : selected?.kind === "hub" ? (
+            <motion.div key={`hub-${selected.id}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <NudgePad name={nameOf(selected)} onMove={(dx, dy) => moveBy(selected, dx, dy)} />
             </motion.div>
           ) : (
             <motion.div key="legend" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -845,6 +931,8 @@ function EditPanel({
   onDeleteRoom,
   onDeleteOpening,
   onOpeningKind,
+  onMove,
+  onResize,
 }: {
   room: { roomId: string; name: string; w: number; h: number } | null;
   opening: Opening | null;
@@ -853,6 +941,8 @@ function EditPanel({
   onDeleteRoom: () => void;
   onDeleteOpening: () => void;
   onOpeningKind: (kind: Opening["kind"]) => void;
+  onMove: (dx: number, dy: number) => void;
+  onResize?: (dw: number, dh: number) => void;
 }) {
   if (room) {
     return (
@@ -877,6 +967,7 @@ function EditPanel({
             <Trash2 size={14} /> Delete room
           </Button>
           <p className="text-xs text-muted">Deleting a room also removes its devices from the plan.</p>
+          <NudgePad name={room.name} onMove={onMove} onResize={onResize} />
         </Card.Content>
       </Card>
     );
@@ -913,6 +1004,7 @@ function EditPanel({
           <p className="text-xs text-muted">
             Contact sensors go on doors and windows. A door on an outside wall becomes the front door for doorbells and locks.
           </p>
+          <NudgePad name={opening.kind === "door" ? "the door" : "the window"} onMove={onMove} />
         </Card.Content>
       </Card>
     );
@@ -924,8 +1016,8 @@ function EditPanel({
         <Card.Description>Click a room, door or window to select it.</Card.Description>
       </Card.Header>
       <Card.Content className="gap-1.5 text-sm text-muted">
-        <p>• Drag a room to move it; drag its handles to resize.</p>
-        <p>• Drag doors and windows; they snap to walls.</p>
+        <p>• Drag a room to move it; drag its handles to resize. Or Tab to it and use the arrow keys (Shift plus an arrow resizes).</p>
+        <p>• Drag doors and windows; they snap to walls. Arrow keys slide the one you have focused.</p>
         <p>• Add rooms, doors and windows from the toolbar.</p>
         <p>• Press Delete to remove the selected item.</p>
         <p>• Devices follow their room. Switch back to View to see them.</p>

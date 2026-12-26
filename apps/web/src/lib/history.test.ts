@@ -7,6 +7,7 @@ const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   home: emptyHome(),
   ecosystemId: "apple-home",
   tier: 1,
+  fewestHubs: true,
   goals: ["lights"],
   overrides: {},
   floorPlan: emptyPlan(),

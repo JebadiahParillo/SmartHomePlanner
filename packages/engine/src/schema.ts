@@ -66,6 +66,8 @@ export const DeviceClass = z.object({
   category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
+  /** Tools and supplies the install needs. Optional ones are nice to have. */
+  tools: z.array(z.object({ item: z.string(), optional: z.boolean() })).default([]),
 });
 
 export const Need = z.object({
@@ -130,6 +132,9 @@ export const HomeNeed = z.object({
   quantity: z.number().int().positive().default(1),
   threeWay: z.boolean().optional(),
   installPreference: InstallType.optional(),
+  /** Bulb-or-switch helper answers for a light. Advice only; the plan uses installPreference. */
+  use: z.enum(["onoff", "colour"]).optional(),
+  switchUsed: z.boolean().optional(),
 });
 
 export const Room = z.object({
