@@ -55,6 +55,13 @@ import {
   type Goal,
   type Kit,
 } from "../../lib/wizard";
+import {
+  PHONE_OPTIONS,
+  SPEAKER_OPTIONS,
+  suggestEcosystem,
+  type Phone,
+  type Speaker,
+} from "../../lib/ecosystemPick";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
 import { Plain } from "../Plain";
 
@@ -80,6 +87,60 @@ export const ECOSYSTEM_COPY: Record<string, { title: string; blurb: string; icon
   smartthings: { title: "Samsung SmartThings", blurb: "Works with many brands. Uses a SmartThings or Aeotec box to connect them.", icon: Network },
   "home-assistant": { title: "Home Assistant", blurb: "For tinkerers. Works with almost anything and runs in your home, but takes setup.", icon: House },
 };
+
+/** Three quick questions that suggest an app. Only suggests: the cards below stay in charge. */
+function EcosystemHelper({ ecosystemId, setEcosystemId }: { ecosystemId: string; setEcosystemId: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState<Phone>("iphone");
+  const [speaker, setSpeaker] = useState<Speaker>("none");
+  const [tinker, setTinker] = useState(false);
+  const pick = suggestEcosystem({ phone, speaker, tinker });
+  const title = ECOSYSTEM_COPY[pick.ecosystemId]?.title ?? pick.ecosystemId;
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mb-3 text-sm font-medium text-accent hover:underline">
+        Not sure? Answer 3 quick questions
+      </button>
+    );
+  return (
+    <div className="mb-4 space-y-3 rounded-2xl border-2 border-dashed border-border bg-surface p-4" role="group" aria-label="Help me choose an app">
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">What phone do you use?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={phone} onChange={(e) => setPhone(e.target.value as Phone)}>
+            {PHONE_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Do you own a voice speaker?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={speaker} onChange={(e) => setSpeaker(e.target.value as Speaker)}>
+            {SPEAKER_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">Do you like to tinker?</span>
+          <select className="w-full rounded-lg border border-border bg-surface p-2" value={tinker ? "yes" : "no"} onChange={(e) => setTinker(e.target.value === "yes")}>
+            <option value="no">No, keep it simple</option>
+            <option value="yes">Yes, I enjoy setup</option>
+          </select>
+        </label>
+      </div>
+      <p className="text-sm" aria-live="polite">
+        <strong>Suggestion: {title}.</strong> {pick.reason}
+      </p>
+      <div className="flex gap-3 text-sm">
+        <button type="button" className="font-medium text-accent hover:underline" onClick={() => setEcosystemId(pick.ecosystemId)}>
+          {ecosystemId === pick.ecosystemId ? `${title} is already picked` : `Use ${title}`}
+        </button>
+        <span className="text-muted">You can pick any other app below.</span>
+      </div>
+    </div>
+  );
+}
 
 /* ───────────────────────────── Step 1: Start ───────────────────────────── */
 
@@ -133,6 +194,7 @@ export function StartStep({
       </div>
 
       <Question n={1} title="Which phone or app will you use?" help="Not sure? Pick the one that matches your phone. You can change this any time.">
+        <EcosystemHelper ecosystemId={ecosystemId} setEcosystemId={setEcosystemId} />
         <div role="radiogroup" aria-label="App" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(ECOSYSTEM_COPY).map(([id, c]) => (
             <ChoiceCard
