@@ -257,7 +257,7 @@ export default function App() {
             </h1>
             <p className={`hidden text-sm text-muted ${compact ? "" : "sm:block"}`}>{t("app.tagline")}</p>
           </div>
-          {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
+          {!welcome && <PlansMenu compact={compact} store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
           {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
           {!welcome && (
             <button type="button" onClick={startOver} aria-label={t("header.startOver")} className="btn-soft touch print:hidden">
