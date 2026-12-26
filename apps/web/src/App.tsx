@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Toast, toast } from "@heroui/react";
 import { ArrowLeft, ArrowRight, Check, Home as HomeIcon, List, Map as MapIcon, RotateCcw } from "lucide-react";
-import { plan, sampleHome, type Home, type InstallType } from "@shp/engine";
+import { plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
@@ -308,8 +308,8 @@ export default function App() {
               }}
               goals={goals}
               setGoals={setGoals}
-              install={home.defaults.installPreference}
-              setInstall={(v: InstallType) => setHome((h) => ({ ...h, defaults: { ...h.defaults, installPreference: v } }))}
+              home={home}
+              setHome={setHome}
               tier={tierPref}
               setTier={(t) => {
                 setTierPref(t);
