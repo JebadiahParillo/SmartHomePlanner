@@ -34,6 +34,8 @@ jobs:
       - name: Reuse live prices
         if: github.event_name == 'push' || hashFiles('apps/web/public/prices.json') == ''
         run: curl -fsS -o apps/web/public/prices.json --create-dirs https://jebadiahparillo.github.io/SmartHomePlanner/prices.json || true
+      - name: Catalog verification page
+        run: npm run catalog:status -- --html ../web/public/catalog-status.html
       - run: npm run build
         env:
           VITE_BASE: /SmartHomePlanner/

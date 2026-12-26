@@ -5,3 +5,7 @@ export * from "./schema";
 export * from "./types";
 export { buildGuide } from "./guide";
 export type { Guide, DeviceGuide, HubGuide, RoomGuide } from "./guide";
+export { catalogStatus, renderStatusMarkdown, renderStatusHtml } from "./freshness";
+export type { CatalogStatus, StatusRow, VerificationStatus } from "./freshness";
+export { checkLinks } from "./links";
+export type { DeadLink, LinkToCheck } from "./links";
