@@ -1,7 +1,8 @@
 /**
- * The blueprint theme as data: one place that says what the colours, lettering and grid are.
+ * The aurora theme as data: one place that says what the colours, lettering and corners are.
  * index.css must set the same values (a test checks), because CSS has to exist before any script runs.
- * Light mode is drafting vellum with blue ink; dark mode is the cyanotype sheet.
+ * Light mode is a bright page with soft colour washes; dark mode is a deep night sky with a teal and violet glow.
+ * Cards are frosted glass that float over a slowly drifting glow.
  */
 export interface Palette {
   background: string;
@@ -11,42 +12,42 @@ export interface Palette {
   border: string;
   accent: string;
   accentForeground: string;
-  /** Red-pencil colour for must-know notes. */
+  /** Colour for must-know notes. */
   danger: string;
   warning: string;
   success: string;
 }
 
-export const blueprint = {
-  gridPx: 24,
+export const aurora = {
+  radius: "1rem",
   fonts: {
-    body: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-    /** Drafting-style lettering for labels, dimensions and the title block. */
-    label: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+    body: '"Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    /** Small caps-style labels: the same face, wider spacing. */
+    label: '"Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   },
   light: {
-    background: "#f3f6fa",
-    foreground: "#0f2742",
+    background: "#f5f7fc",
+    foreground: "#0c1430",
     surface: "#ffffff",
-    muted: "#4a6382",
-    border: "#a9bdd4",
-    accent: "#155fa0",
+    muted: "#4a5478",
+    border: "#b6bed8",
+    accent: "#00757a",
     accentForeground: "#ffffff",
-    danger: "#b3261e",
+    danger: "#b42318",
     warning: "#8a5200",
-    success: "#1f6b45",
+    success: "#1d6b45",
   } satisfies Palette,
   dark: {
-    background: "#0b2545",
-    foreground: "#e8f1fb",
-    surface: "#10325c",
-    muted: "#a9c1dc",
-    border: "#3a6598",
-    accent: "#7fc4ff",
-    accentForeground: "#0b2545",
-    danger: "#ff9a92",
+    background: "#060a1a",
+    foreground: "#eef1ff",
+    surface: "#10172f",
+    muted: "#a7b0d4",
+    border: "#323e6e",
+    accent: "#2ee6d6",
+    accentForeground: "#04161a",
+    danger: "#ff8f87",
     warning: "#ffd166",
-    success: "#7fe0a8",
+    success: "#6fe3a5",
   } satisfies Palette,
 } as const;
 

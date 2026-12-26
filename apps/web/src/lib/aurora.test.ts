@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blueprint, contrast, type Palette } from "./blueprint";
+import { aurora, contrast, type Palette } from "./aurora";
 
 const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 const modes = ["light", "dark"] as const;
@@ -12,8 +12,8 @@ describe("contrast", () => {
   });
 });
 
-describe.each(modes)("blueprint %s palette", (mode) => {
-  const p: Palette = blueprint[mode];
+describe.each(modes)("aurora %s palette", (mode) => {
+  const p: Palette = aurora[mode];
 
   it.each(["foreground", "muted", "accent", "danger", "warning", "success"] as const)(
     "%s text is readable (4.5:1) on the page and on a card",
@@ -45,11 +45,23 @@ describe.each(modes)("blueprint %s palette", (mode) => {
   });
 });
 
-describe("type and spacing tokens", () => {
-  it("has a drafting grid and a lettering font for labels", () => {
-    expect(blueprint.gridPx).toBe(24);
-    expect(blueprint.fonts.label).toMatch(/mono/);
-    expect(css).toContain(`--font-label: ${blueprint.fonts.label};`);
-    expect(css).toContain(`--grid: ${blueprint.gridPx}px;`);
+describe("type and shape tokens", () => {
+  it("sets the body and label fonts and the corner radius that index.css uses", () => {
+    expect(css).toContain(`--font-sans: ${aurora.fonts.body};`);
+    expect(css).toContain(`--font-label: ${aurora.fonts.label};`);
+    expect(css).toContain(`--radius: ${aurora.radius};`);
+  });
+});
+
+describe("motion", () => {
+  it("drifts the background glow only for people who have not asked for less motion", () => {
+    // The floating glow is decoration: it must stop under prefers-reduced-motion.
+    expect(css).toMatch(/@keyframes\s+drift/);
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(reduced).toContain("animation-duration: 0.01ms !important");
+    expect(reduced).toContain("animation-iteration-count: 1 !important");
+  });
+  it("has no blueprint grid left behind", () => {
+    expect(css).not.toMatch(/--grid-line|tokens.*blueprint/i);
   });
 });

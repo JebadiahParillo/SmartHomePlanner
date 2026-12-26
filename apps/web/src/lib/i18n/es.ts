@@ -6,7 +6,7 @@ import type { Key } from "./en";
  * until a person who reads Spanish has checked them: those promises must not drift in translation.
  */
 export const es: Partial<Record<Key, string>> = {
-  "app.sheet": "Hoja 1 · Plan de casa inteligente",
+  "app.sheet": "Planea · compra · instala",
   "app.tagline": "Encuentra dispositivos que funcionan juntos. Tu avance se guarda en este dispositivo.",
   "skip.main": "Saltar al contenido principal",
   "lang.label": "Idioma",
@@ -42,7 +42,17 @@ export const es: Partial<Record<Key, string>> = {
   "start.openExample": "Abrir una casa de ejemplo",
 
   "hero.badge": "Gratis · sin cuenta",
-  "hero.title": "Planea una casa inteligente donde todo funcione junto.",
+  "hero.titleLead": "Planea una casa inteligente donde",
+  "hero.titleBrand": "todo funcione junto.",
+  "scene.label": "Un plan de ejemplo con dispositivos flotando alrededor de un plano pequeño",
+  "scene.plan": "Tu plan",
+  "scene.rooms": "Sala · Cocina · Pasillo",
+  "scene.lights": "Luces al atardecer",
+  "scene.leak": "Alerta de fugas",
+  "scene.lock": "Cerradura de la entrada",
+  "scene.camera": "Cámara del porche",
+  "scene.climate": "Termostato",
+  "scene.match": "Elegidos para tu app",
   "hero.lead": "Elige tus habitaciones y lo que quieres hacer. Recibe una lista de compras con dispositivos que deberían funcionar juntos, y un mapa de dónde va cada uno.",
   "hero.continue": "Continuar “{name}”",
   "hero.continueMy": "Continuar mi plan",

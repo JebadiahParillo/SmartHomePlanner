@@ -18,91 +18,202 @@ body {
   @apply bg-background text-foreground antialiased;
 }
 
-/* Blueprint theme. Values mirror src/lib/blueprint.ts (a test keeps them in step).
-   Light is drafting vellum with blue ink; dark is the cyanotype sheet. */
+/* Aurora theme. Values mirror src/lib/aurora.ts (a test keeps them in step).
+   Light is a bright page with soft colour washes; dark is a night sky with a teal and violet glow.
+   Cards are frosted glass floating over a glow that drifts slowly behind the page. */
 :root {
-  --grid: 24px;
-  --font-label: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --radius: 0.375rem;
+  --font-label: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 1rem;
 }
 :root,
 [data-theme="light"] {
   /* tokens:light */
-  --background: #f3f6fa;
-  --foreground: #0f2742;
+  --background: #f5f7fc;
+  --foreground: #0c1430;
   --surface: #ffffff;
-  --muted: #4a6382;
-  --border: #a9bdd4;
-  --accent: #155fa0;
+  --muted: #4a5478;
+  --border: #b6bed8;
+  --accent: #00757a;
   --accent-foreground: #ffffff;
-  --danger: #b3261e;
+  --danger: #b42318;
   --warning: #8a5200;
-  --success: #1f6b45;
+  --success: #1d6b45;
   /* end tokens */
   --overlay: #ffffff;
   --field-background: #ffffff;
-  --default: #e3ebf4;
-  --separator: #c9d6e5;
-  --grid-line: rgb(21 95 160 / 0.09);
+  --default: #e8ecf7;
+  --separator: #d5dbec;
+  /* Decoration only: the glow colours and the glass. */
+  --glow-1: rgb(1 179 178 / 0.28);
+  --glow-2: rgb(124 92 255 / 0.22);
+  --glow-3: rgb(255 122 182 / 0.16);
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(12 20 48 / 0.1);
+  --shadow: 0 1px 2px rgb(12 20 48 / 0.06), 0 12px 32px -12px rgb(12 20 48 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(12 20 48 / 0.06), 0 24px 48px -16px rgb(12 20 48 / 0.28);
+  --brand: linear-gradient(120deg, #00a3a3 0%, #5b6cff 55%, #a35bff 100%);
 }
 .dark,
 [data-theme="dark"] {
   /* tokens:dark */
-  --background: #0b2545;
-  --foreground: #e8f1fb;
-  --surface: #10325c;
-  --muted: #a9c1dc;
-  --border: #3a6598;
-  --accent: #7fc4ff;
-  --accent-foreground: #0b2545;
-  --danger: #ff9a92;
+  --background: #060a1a;
+  --foreground: #eef1ff;
+  --surface: #10172f;
+  --muted: #a7b0d4;
+  --border: #323e6e;
+  --accent: #2ee6d6;
+  --accent-foreground: #04161a;
+  --danger: #ff8f87;
   --warning: #ffd166;
-  --success: #7fe0a8;
+  --success: #6fe3a5;
   /* end tokens */
-  --overlay: #10325c;
-  --field-background: #0d2b50;
-  --default: #17406f;
-  --separator: #2a4f80;
-  --grid-line: rgb(232 241 251 / 0.07);
+  --overlay: #10172f;
+  --field-background: #0c1328;
+  --default: #18213f;
+  --separator: #252f57;
+  --glow-1: rgb(1 179 178 / 0.32);
+  --glow-2: rgb(124 92 255 / 0.3);
+  --glow-3: rgb(255 92 168 / 0.14);
+  --glass: rgb(16 23 47 / 0.62);
+  --glass-strong: rgb(16 23 47 / 0.82);
+  --glass-edge: rgb(238 241 255 / 0.1);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 28px 60px -18px rgb(46 230 214 / 0.25);
+  --brand: linear-gradient(120deg, #2ee6d6 0%, #7c8bff 50%, #c08bff 100%);
 }
 
 body {
   font-family: var(--font-sans);
 }
 
-/* The sheet: faint drafting grid behind everything. */
+/* The page: three soft glows that drift slowly behind everything. */
 .app-glow {
+  position: relative;
+  isolation: isolate;
   background-color: var(--background);
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid) var(--grid);
+  overflow-x: clip;
+}
+.app-glow::before,
+.app-glow::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(80px);
+  will-change: transform;
+}
+.app-glow::before {
+  width: 46rem;
+  height: 46rem;
+  top: -14rem;
+  left: -12rem;
+  background: radial-gradient(circle at 35% 35%, var(--glow-1), transparent 65%);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+.app-glow::after {
+  width: 40rem;
+  height: 40rem;
+  top: 8rem;
+  right: -14rem;
+  background:
+    radial-gradient(circle at 60% 40%, var(--glow-2), transparent 62%),
+    radial-gradient(circle at 30% 80%, var(--glow-3), transparent 60%);
+  animation: drift 28s ease-in-out -8s infinite alternate-reverse;
+}
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6rem, 4rem, 0) scale(1.12); }
+  100% { transform: translate3d(-3rem, 8rem, 0) scale(0.95); }
 }
 
-/* Drafting lettering for labels, dimensions and the title block. */
+/* Small labels: the same face, spaced out. */
 .label-mono {
   font-family: var(--font-label);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
-/* Title block: the ruled box in the sheet's corner, holding the total. */
+/* Gradient text for headlines and key numbers. */
+.text-brand {
+  background: var(--brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .text-brand { color: CanvasText; background: none; }
+}
+
+/* Floating card: frosted glass with a soft shadow (the class name is kept from the old theme). */
 .title-block {
-  border: 2px solid var(--foreground);
-  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+/* Cards you can pick lift toward you. */
+.lift {
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 300ms ease, border-color 300ms ease;
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lift);
+  border-color: color-mix(in oklab, var(--accent) 40%, var(--glass-edge));
 }
 
-/* Margin note: a must-know item, flagged in red pencil beside the work, not a pop-up. */
+/* The bar along the bottom: glass, square to the screen edge. */
+.glass-bar {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: var(--glass-strong);
+}
+
+/* Main buttons: the brand gradient with a soft glow. */
+.btn-glow {
+  position: relative;
+  background: var(--brand);
+  color: #04161a;
+  box-shadow: 0 8px 24px -8px rgb(46 160 214 / 0.6);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.btn-glow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px -8px rgb(46 160 214 / 0.75);
+}
+.btn-glow:active {
+  transform: translateY(0);
+}
+
+/* Must-know note: a coloured edge beside the work, not a pop-up. */
 .margin-note {
   border-left: 4px solid var(--danger);
   background: color-mix(in oklab, var(--danger) 8%, var(--surface));
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 .margin-note--fyi {
-  border-left-color: var(--border);
-  background: var(--surface);
+  border-left-color: var(--accent);
+  background: var(--glass);
+}
+
+/* A slow float for decoration that stops under reduced motion. */
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.pulse-ring {
+  animation: pulse-ring 2.4s ease-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
 }
 
 /* Keyboard focus is always visible, on every control and on floor plan shapes. */
@@ -147,7 +258,11 @@ html.theme-switching *::after {
 
 /* Quiet secondary button used across the wizard. */
 .btn-soft {
-  @apply inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent;
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium text-foreground transition hover:text-accent;
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 /* Thumb-sized targets (44px, the usual minimum) on controls people tap while shopping. */
@@ -168,7 +283,8 @@ html.theme-switching *::after {
 
 @media print {
   .app-glow { background: none; }
-  .title-block { border-color: #000; }
+  .app-glow::before, .app-glow::after { display: none; }
+  .title-block { border-color: #000; background: #fff; box-shadow: none; backdrop-filter: none; }
   details > :not(summary) { display: block; }
   body.print-pack > #root { display: none; }
   body.print-pack .handoff-overlay { position: static; overflow: visible; padding: 0; }
