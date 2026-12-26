@@ -1,0 +1,105 @@
+import type { Home } from "@shp/engine";
+import { emptyPlan, type FloorPlan } from "./floorplan";
+import { emptyHome, type Goal, type StepId } from "./wizard";
+
+/** Everything the wizard remembers about one plan. */
+export interface PlanData {
+  home: Home;
+  ecosystemId: string;
+  tier: number;
+  goals: Goal[];
+  step: StepId;
+  overrides: Record<string, string>;
+  floorPlan: FloorPlan;
+}
+export interface SavedPlan {
+  id: string;
+  name: string;
+  updatedAt: string;
+  data: PlanData;
+}
+export interface PlansStore {
+  currentId: string;
+  plans: SavedPlan[];
+}
+
+export const PLANS_KEY = "shp.plans";
+
+export const newPlanData = (): PlanData => ({
+  home: emptyHome(),
+  ecosystemId: "apple-home",
+  tier: 1,
+  goals: ["lights", "security"],
+  step: "start",
+  overrides: {},
+  floorPlan: emptyPlan(),
+});
+
+const makeId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const now = () => new Date().toISOString();
+
+/** Picks "Name", "Name 2", "Name 3"... that is not in use. */
+export function uniquePlanName(taken: string[], base: string): string {
+  if (!taken.includes(base)) return base;
+  let n = 2;
+  while (taken.includes(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
+export function parseStore(raw: unknown): PlansStore | null {
+  const s = raw as PlansStore | null;
+  if (!s || typeof s !== "object" || !Array.isArray(s.plans) || s.plans.length === 0) return null;
+  if (!s.plans.every((p) => p && typeof p.id === "string" && typeof p.name === "string" && p.data?.home)) return null;
+  if (!s.plans.some((p) => p.id === s.currentId)) return null;
+  return {
+    currentId: s.currentId,
+    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data } })),
+  };
+}
+
+/** Builds the store from the old single-plan keys (migration) or from nothing. */
+export function startStore(read: (key: string) => unknown): PlansStore {
+  const d = newPlanData();
+  const pick = <T,>(key: string, fallback: T) => (read(key) as T | undefined) ?? fallback;
+  const data: PlanData = {
+    home: pick("shp.home", d.home),
+    ecosystemId: pick("shp.ecosystem", d.ecosystemId),
+    tier: pick("shp.tier", d.tier),
+    goals: pick("shp.goals", d.goals),
+    step: pick("shp.step", d.step),
+    overrides: {},
+    floorPlan: pick("shp.floorplan", d.floorPlan),
+  };
+  const id = makeId();
+  return { currentId: id, plans: [{ id, name: "My plan", updatedAt: now(), data }] };
+}
+
+const current = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!;
+
+export function updateCurrent(s: PlansStore, data: PlanData): PlansStore {
+  return { ...s, plans: s.plans.map((p) => (p.id === s.currentId ? { ...p, data, updatedAt: now() } : p)) };
+}
+
+export function switchPlan(s: PlansStore, id: string): PlansStore {
+  return s.plans.some((p) => p.id === id) ? { ...s, currentId: id } : s;
+}
+
+export function duplicatePlan(s: PlansStore): PlansStore {
+  const from = current(s);
+  const id = makeId();
+  const name = uniquePlanName(s.plans.map((p) => p.name), `${from.name} copy`);
+  const copy: SavedPlan = { id, name, updatedAt: now(), data: structuredClone(from.data) };
+  return { currentId: id, plans: [...s.plans, copy] };
+}
+
+export function renamePlan(s: PlansStore, id: string, name: string): PlansStore {
+  const clean = name.trim();
+  if (!clean) return s;
+  return { ...s, plans: s.plans.map((p) => (p.id === id ? { ...p, name: clean } : p)) };
+}
+
+export function removePlan(s: PlansStore, id: string): PlansStore {
+  if (s.plans.length <= 1) return s;
+  const plans = s.plans.filter((p) => p.id !== id);
+  return { currentId: s.currentId === id ? plans[0]!.id : s.currentId, plans };
+}
