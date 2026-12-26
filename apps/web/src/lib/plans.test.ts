@@ -24,6 +24,15 @@ describe("saved plans", () => {
     expect(s.plans[0]!.data.home.rooms).toEqual([]);
   });
 
+  it("loads plans saved before phases existed as all Start now with no budget", () => {
+    const old = { ...newPlanData(), home: sampleHome } as Partial<PlanData>;
+    delete old.phases;
+    delete old.budget;
+    const s = parseStore({ currentId: "a", plans: [{ id: "a", name: "Old", updatedAt: "x", data: old }] })!;
+    expect(s.plans[0]!.data.phases).toEqual({});
+    expect(s.plans[0]!.data.budget).toBeNull();
+  });
+
   it("rejects a broken store", () => {
     expect(parseStore({ nope: 1 })).toBeNull();
     expect(parseStore({ currentId: "x", plans: [] })).toBeNull();
