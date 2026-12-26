@@ -22,6 +22,12 @@ export function routesFor(product: Product, eco: Ecosystem, catalog: Catalog): R
   const bridgeProtocol = (hubId: string): ProtocolId =>
     product.protocols.find((p) => hubById.get(hubId)?.provides.includes(p)) ?? product.protocols[0]!;
 
+  if (product.ecosystems.length > 0 && !product.ecosystems.includes(eco.id)) return [];
+
+  // A speaker that is itself the ecosystem's hub needs no other hub to be reached.
+  const selfHub = product.actsAsHub ? hubById.get(product.actsAsHub) : undefined;
+  if (selfHub && selfHub.worksWith.includes(eco.id)) return [{ protocol: product.protocols[0]!, hubOptions: [] }];
+
   if (product.requiresBridge) {
     return worksHere(product.requiresBridge)
       ? [{ protocol: bridgeProtocol(product.requiresBridge), hubOptions: [product.requiresBridge] }]

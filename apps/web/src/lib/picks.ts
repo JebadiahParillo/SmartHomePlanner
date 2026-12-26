@@ -20,6 +20,8 @@ export interface PickedHub {
   price: number;
   /** Not in the engine's recommended hub list; added because of the user's picks. */
   extra: boolean;
+  /** Name of a speaker or display in the picks that is this hub. It is bought once, so the hub's price here is 0. */
+  coveredBy: string | null;
 }
 
 export interface PickSummary {
@@ -80,7 +82,8 @@ export function choosePicks(
   for (const p of picks.values()) if (p.offering.via.kind === "hub") hubIds.add(p.offering.via.hubId);
   const hubs: PickedHub[] = [...hubIds].map((id) => {
     const h = hubById.get(id)!;
-    return { hubId: id, name: h.name, price: h.price.amount, extra: !recommendedHubs.has(id) };
+    const coveredBy = [...picks.values()].find((p) => p.offering.actsAsHub === id)?.offering.name ?? null;
+    return { hubId: id, name: h.name, price: coveredBy ? 0 : h.price.amount, extra: !recommendedHubs.has(id), coveredBy };
   });
 
   const rooms = result.totals.rooms.map((r) => ({

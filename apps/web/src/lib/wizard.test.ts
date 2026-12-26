@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { plan, sampleHome } from "@shp/engine";
 import {
+  GOALS,
   KITS,
   ROOM_TEMPLATES,
   NEED_COPY,
@@ -27,6 +28,13 @@ describe("wizard helpers", () => {
   it("describes every catalog need in plain language", async () => {
     const { defaultCatalog } = await import("@shp/engine");
     for (const n of defaultCatalog.needs) expect(NEED_COPY[n.id], n.id).toBeTruthy();
+  });
+
+  it("lists voice control as its own goal, and room templates only suggest it when chosen", () => {
+    expect(GOALS.map((g) => g.id)).toContain("voice");
+    const living = ROOM_TEMPLATES.find((t) => t.id === "living")!;
+    expect(roomFromTemplate(living, ["lights"], []).needs.map((n) => n.needId)).not.toContain("voice-speaker");
+    expect(roomFromTemplate(living, ["voice"], []).needs.map((n) => n.needId)).toContain("voice-speaker");
   });
 
   it("filters template devices by the chosen goals", () => {

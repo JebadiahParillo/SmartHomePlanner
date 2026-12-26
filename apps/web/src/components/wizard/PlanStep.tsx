@@ -210,6 +210,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
                   <span className="text-xs text-muted">
                     Used by {result.slots.filter((s) => summary.picks.get(s.id)?.offering.via.kind === "hub" && (summary.picks.get(s.id)!.offering.via as { hubId: string }).hubId === h.hubId).reduce((n, s) => n + s.quantity, 0)} of your devices
                     {h.extra && " · added by a product you chose"}
+                    {h.coveredBy && ` · your ${h.coveredBy} is this hub, so it is counted once`}
                   </span>
                 </span>
                 <span className="font-semibold tabular-nums">{money(h.price)}</span>
@@ -448,6 +449,7 @@ function LineItem({
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
                       </span>
                     </button>
+                    {o.actsAsHub && <span className="text-xs text-accent"><Plain>{`Also your ${shortHub(o.actsAsHub)} hub`}</Plain></span>}
                     {o.needsExtraHub && <span className="text-xs text-warning"><Plain>{`Adds a hub (${shortHub((o.via as { hubId: string }).hubId)})`}</Plain></span>}
                     <span className="text-xs text-muted">
                       <Plain>{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : ""}</Plain>

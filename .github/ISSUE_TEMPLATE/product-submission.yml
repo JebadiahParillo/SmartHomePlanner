@@ -57,6 +57,12 @@ body:
   - type: input
     id: bridges
     attributes: { label: Optional bridges, description: "Bridges that can add other ecosystems. Leave blank if none." }
+  - type: input
+    id: ecosystems
+    attributes: { label: Only for these ecosystems (optional), description: "For a speaker or display tied to one assistant, e.g. amazon-alexa. Leave blank if it works with any ecosystem that supports its protocols." }
+  - type: input
+    id: actsAsHub
+    attributes: { label: Also acts as this hub (optional), description: "For a speaker or display that is itself a hub or Thread border router, the hub's id from data/hubs.json. Leave blank if none." }
   - type: dropdown
     id: tier
     attributes: { label: Price tier, options: [budget, mid, premium] }

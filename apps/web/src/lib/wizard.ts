@@ -1,13 +1,14 @@
 import type { Home, HomeNeed, InstallType, Room } from "@shp/engine";
 
 /** Plain-language goals the first step asks about. */
-export type Goal = "lights" | "security" | "comfort" | "safety";
+export type Goal = "lights" | "security" | "comfort" | "safety" | "voice";
 
 export const GOALS: Array<{ id: Goal; title: string; blurb: string }> = [
   { id: "lights", title: "Lights", blurb: "Dim, schedule and switch lights and lamps from your phone" },
   { id: "security", title: "Security", blurb: "Cameras, a video doorbell, smart locks and sensors" },
   { id: "comfort", title: "Comfort & energy", blurb: "Thermostat, blinds, ceiling fans and power use" },
   { id: "safety", title: "Safety", blurb: "Water-leak sensors and smoke/CO alerts" },
+  { id: "voice", title: "Voice control", blurb: "Smart speakers and displays you can talk to, some of which also act as your hub" },
 ];
 
 /** Which goal each need belongs to, and how we describe it to someone new to smart homes. */
@@ -27,6 +28,8 @@ export const NEED_COPY: Record<string, { goal: Goal; title: string; blurb: strin
   "smoke-co-alarm": { goal: "safety", title: "Smoke / CO alerts", blurb: "A connected alarm that texts you. Keep the alarms your code requires" },
   "smart-blinds": { goal: "comfort", title: "Motorized blinds", blurb: "Open and close blinds or curtains on a schedule" },
   "ceiling-fan": { goal: "comfort", title: "Ceiling fan", blurb: "Change fan speed from your phone (replaces the wall control)" },
+  "voice-speaker": { goal: "voice", title: "Smart speaker", blurb: "Ask for lights, locks and timers out loud. Plugs into the wall" },
+  "voice-display": { goal: "voice", title: "Smart display", blurb: "A speaker with a screen for cameras, the doorbell and controls. Plugs into the wall" },
   "energy-monitoring": { goal: "comfort", title: "Energy monitor", blurb: "See what an appliance, or the whole house, costs to run" },
 };
 
@@ -40,11 +43,11 @@ export interface RoomTemplate {
 }
 
 export const ROOM_TEMPLATES: RoomTemplate[] = [
-  { id: "living", name: "Living room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 2 }, { needId: "thermostat", quantity: 1 }, { needId: "smart-blinds", quantity: 1 }] },
-  { id: "bedroom", name: "Bedroom", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }] },
-  { id: "kitchen", name: "Kitchen", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "leak-detection", quantity: 1 }] },
+  { id: "living", name: "Living room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 2 }, { needId: "thermostat", quantity: 1 }, { needId: "smart-blinds", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
+  { id: "bedroom", name: "Bedroom", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
+  { id: "kitchen", name: "Kitchen", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "leak-detection", quantity: 1 }, { needId: "voice-display", quantity: 1 }] },
   { id: "bathroom", name: "Bathroom", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "leak-detection", quantity: 1 }] },
-  { id: "office", name: "Office", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }] },
+  { id: "office", name: "Office", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "lamp-control", quantity: 1 }, { needId: "voice-speaker", quantity: 1 }] },
   { id: "kids", name: "Kids' room", needs: [{ needId: "dimmable-ceiling-light", quantity: 1 }, { needId: "indoor-camera", quantity: 1 }] },
   { id: "laundry", name: "Laundry room", needs: [{ needId: "leak-detection", quantity: 1 }, { needId: "ceiling-light-onoff", quantity: 1 }, { needId: "energy-monitoring", quantity: 1 }] },
   { id: "hallway", name: "Hallway", needs: [{ needId: "ceiling-light-onoff", quantity: 1 }, { needId: "motion-detection", quantity: 1 }, { needId: "smoke-co-alarm", quantity: 1 }] },

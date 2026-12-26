@@ -110,5 +110,19 @@
     "temporaryClass": "energy-plug",
     "permanentClass": "energy-panel-monitor",
     "allowsThreeWay": false
+  },
+  {
+    "id": "voice-speaker",
+    "label": "Voice control (speaker)",
+    "temporaryClass": "smart-speaker",
+    "permanentClass": null,
+    "allowsThreeWay": false
+  },
+  {
+    "id": "voice-display",
+    "label": "Voice control with a screen (display)",
+    "temporaryClass": "smart-display",
+    "permanentClass": null,
+    "allowsThreeWay": false
   }
 ]

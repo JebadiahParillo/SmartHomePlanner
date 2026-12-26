@@ -13,6 +13,8 @@ export function product(overrides: Partial<Product> & Pick<Product, "id" | "devi
     supportsThreeWay: false,
     requiresBridge: null,
     bridges: [],
+    ecosystems: [],
+    actsAsHub: null,
     tier: "mid",
     price: { amount: 10, currency: "USD", isExample: true },
     link: null,

@@ -63,7 +63,7 @@ export const Hub = z.object({
 export const DeviceClass = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy"]),
+  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy", "voice"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
   /** Tools and supplies the install needs. Optional ones are nice to have. */
@@ -113,6 +113,13 @@ export const Product = z.object({
    * (e.g. Hue bulbs → Hue Bridge for Apple Home). Unlike `requiresBridge`, these are a fallback.
    */
   bridges: z.array(z.string()).default([]),
+  /** Ecosystems this product is made for. Empty means any ecosystem that supports its protocols. */
+  ecosystems: z.array(z.string()).default([]),
+  /**
+   * A speaker or display that is also this hub (e.g. HomePod mini). Plans count it once: where the plan
+   * needs that hub anyway, this product replaces the separate purchase.
+   */
+  actsAsHub: z.string().nullable().default(null),
   tier: Tier,
   price: Price,
   link: z.string().url().nullable(),
