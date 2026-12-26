@@ -87,9 +87,11 @@ describe("the privacy page", () => {
   });
   it("says reports and feedback open a public GitHub issue that you send yourself", () => {
     const all = JSON.stringify(PRIVACY_PAGE).toLowerCase();
-    expect(all).toMatch(/public github issue/);
+    expect(all).toMatch(/prefilled github issue/);
+    expect(all).toMatch(/anyone can read it/);
     expect(all).toMatch(/github account/);
-    expect(all).toMatch(/nothing is sent until you/);
+    expect(all).toMatch(/github receives what is on the form as soon as the link opens/);
+    expect(all).not.toMatch(/nothing is sent until you/);
   });
   it("doesn't overreach: no 'never', 'guarantee', or 'anonymous' claims", () => {
     expect(JSON.stringify(PRIVACY_PAGE).toLowerCase()).not.toMatch(/\bnever\b|guarantee|anonymous|100%/);

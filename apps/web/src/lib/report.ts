@@ -22,7 +22,7 @@ export interface Report {
 const MAX_DETAILS = 800;
 const trim = (s: string) => s.trim().slice(0, MAX_DETAILS);
 
-/** A GitHub new-issue link, prefilled. Nothing is sent until the person opens it and presses Submit there. */
+/** A GitHub new-issue link, prefilled. The text is in the link's address, so GitHub receives it when the link opens; nothing is posted until the person presses Submit there. */
 export function reportUrl(r: Report): string {
   const q = new URLSearchParams({
     template: "compatibility-report.yml",
