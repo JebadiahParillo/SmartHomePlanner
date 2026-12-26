@@ -221,7 +221,7 @@ function LineItem({
           <p className="font-medium">
             {slot.quantity > 1 && <span className="tabular-nums">{slot.quantity} × </span>}
             {title}
-            {slot.installType === "permanent" && (
+            {slot.installType === "permanent" && pick?.offering.power === "mains" && (
               <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
                 <Zap size={10} /> wiring
               </span>

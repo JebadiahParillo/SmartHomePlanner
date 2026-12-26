@@ -1,4 +1,4 @@
-import type { InstallType, NeutralState, ProtocolId, Tier, Hub } from "./schema";
+import type { InstallType, NeutralState, Power, ProtocolId, Tier, Hub } from "./schema";
 
 export interface Slot {
   id: string;
@@ -29,6 +29,8 @@ export interface Offering {
   brand: string;
   tier: Tier;
   installType: InstallType;
+  /** How the device is powered; only mains-powered permanent installs are wiring jobs. */
+  power: Power;
   unitPrice: number;
   lineTotal: number;
   /** Always true for the sample catalog — prices are placeholders, not quotes. */
