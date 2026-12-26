@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
-import { defaultCatalog, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
+import { defaultCatalog, meshAdvice, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
@@ -23,6 +23,8 @@ import { HandoffPack } from "../HandoffPack";
 import { handoffPack } from "../../lib/handoff";
 import { hubVariants } from "../../lib/hubVariants";
 import { EcosystemCompare } from "../EcosystemCompare";
+import { MeshCoverage } from "../MeshCoverage";
+import { meshLines } from "../../lib/meshText";
 import { ExpertPanel } from "../ExpertPanel";
 import type { Bans } from "../../lib/expert";
 import { FeedbackLink, ReportProblem } from "../ReportProblem";
@@ -224,6 +226,8 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
 
       <EcosystemCompare home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
+
+      <MeshCoverage home={home} result={result} />
 
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
@@ -617,7 +621,8 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)));
+  const mesh = meshLines(meshAdvice(result, home));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), ...(mesh.length ? ["", ...mesh] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
