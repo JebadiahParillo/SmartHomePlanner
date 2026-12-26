@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Only the weekly schedule (or a manual run) spends SerpApi searches: about 28 a run (only spec-checked products), 250 a month on the free plan.
+      # Only the weekly schedule (or a manual run) spends SerpApi searches: about 47 a run (products flagged priceSearch: false are skipped), 250 a month on the free plan.
       # Without the SERPAPI_KEY secret, or if the refresh fails, the site keeps its example prices.
       - name: Refresh prices
         if: github.event_name != 'push'

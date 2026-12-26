@@ -16,7 +16,7 @@ Any supplier left blank shows as "not configured" in the UI, and that slot keeps
 
 GitHub Pages is static, so it can't call the API. Instead the `pages` workflow runs `npm run refresh:prices`
 every Monday (or by hand under Actions, Run workflow). It searches Google Shopping via SerpApi once per
-non-discontinued product whose specs are checked, meaning it has a datasheet (about 28 searches a run, 250 a month on the free plan) and writes `prices.json` into the site build. The site shows
+non-discontinued product not flagged `"priceSearch": false` in `data/products.json` (about 47 searches a run, so about 200 of the 250 free ones in a month with five Mondays) and writes `prices.json` into the site build. The site shows
 those as "store price", dated; products with no match keep their example price. Code pushes reuse the live
 site's last `prices.json` rather than spending searches.
 
