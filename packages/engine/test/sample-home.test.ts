@@ -7,7 +7,7 @@ const productById = new Map(defaultCatalog.products.map((p) => [p.id, p]));
 const slotOf = (r: ReturnType<typeof plan>, id: string) => r.slots.find((s) => s.id === id)!;
 const offersFor = (r: ReturnType<typeof plan>, slotId: string) => r.offerings.filter((o) => o.slotId === slotId);
 
-describe.each(["home-assistant", "apple-home", "google-home"])("sample home in %s", (eco) => {
+describe.each(["home-assistant", "apple-home", "google-home", "amazon-alexa", "smartthings"])("sample home in %s", (eco) => {
   const r = plan(sampleHome, eco);
 
   it("has a slot for every need and 2–3 offerings for each", () => {
