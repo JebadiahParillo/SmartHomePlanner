@@ -16,6 +16,9 @@ import {
   setWiringOk,
   leaseReminderFor,
   swapToWired,
+  templateForRoom,
+  roomSuggestions,
+  toggleSuggestion,
 } from "./wizard";
 
 const living = ROOM_TEMPLATES.find((t) => t.id === "living")!;
@@ -119,5 +122,41 @@ describe("renter / owner profile", () => {
     const out = swapToWired(home, home.rooms[0]!.id);
     expect(out.rooms[0]!.installPreference).toBe("permanent");
     expect(out.rooms[1]!.installPreference).toBeUndefined();
+  });
+});
+
+describe("room templates as opt-in suggestions", () => {
+  it("has the room types the issue names, including laundry", () => {
+    for (const id of ["kitchen", "bathroom", "bedroom", "living", "garage", "yard", "hallway", "laundry"])
+      expect(ROOM_TEMPLATES.some((t) => t.id === id), id).toBe(true);
+  });
+
+  it("suggests a leak sensor for laundry and bathroom, motion lighting for the hallway", () => {
+    const needs = (id: string) => ROOM_TEMPLATES.find((t) => t.id === id)!.needs.map((n) => n.needId);
+    expect(needs("laundry")).toContain("leak-detection");
+    expect(needs("bathroom")).toContain("leak-detection");
+    expect(needs("hallway")).toEqual(expect.arrayContaining(["ceiling-light-onoff", "motion-detection"]));
+  });
+
+  it("finds the template for a room, including numbered copies, and none for custom rooms", () => {
+    expect(templateForRoom({ name: "Bedroom 2" })?.id).toBe("bedroom");
+    expect(templateForRoom({ name: "Basement" })).toBeUndefined();
+  });
+
+  it("lists every suggestion with a tick only for those the room has", () => {
+    const room = roomFromTemplate(living, ["lights"], []);
+    const list = roomSuggestions(room);
+    expect(list.map((s) => s.needId)).toEqual(living.needs.map((n) => n.needId));
+    expect(list.find((s) => s.needId === "thermostat")!.on).toBe(false);
+    expect(list.find((s) => s.needId === "dimmable-ceiling-light")!.on).toBe(true);
+  });
+
+  it("ticking adds the suggested count and unticking removes it", () => {
+    const room = roomFromTemplate(living, ["lights"], []);
+    const on = toggleSuggestion(room, "thermostat");
+    expect(countOf(on, "thermostat")).toBe(1);
+    const lamps = toggleSuggestion(room, "lamp-control");
+    expect(countOf(lamps, "lamp-control")).toBe(0);
+    expect(countOf(toggleSuggestion(lamps, "lamp-control"), "lamp-control")).toBe(2);
   });
 });
