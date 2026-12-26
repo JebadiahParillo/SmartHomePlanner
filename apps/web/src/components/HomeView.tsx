@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button, Card, Label, ToggleButton, ToggleButtonGroup, Tooltip, toast } from "@heroui/react";
-import { DoorOpen, Eye, LayoutGrid, Pencil, Plus, RotateCcw, SquareDashed, Trash2, Wifi, Zap } from "lucide-react";
+import { DoorOpen, Eye, ImagePlus, LayoutGrid, Pencil, Plus, RotateCcw, SquareDashed, Trash2, Wifi, Zap } from "lucide-react";
 import { defaultCatalog, type Home, type PlanResult } from "@shp/engine";
 import { iconForNeed } from "../lib/icons";
 import { layoutHouse, MARGIN, type DeviceNode } from "../lib/layout";
 import {
   DOOR_LEN,
   emptyPlan,
+  fitBackground,
+  hubRange,
   isOutsideAt,
   moveRoom,
   newId,
+  RANGE_NOTE,
   resizeRoom,
   sideOfOpening,
   snapRect,
@@ -30,6 +33,31 @@ import type { PriceSnapshot } from "../lib/snapshot";
 import { DeviceDetails, FrontDoor, HubLabel, Legend } from "./HomeViewParts";
 
 const hubName = new Map(defaultCatalog.hubs.map((h) => [h.id, h.name]));
+const hubProtocol = new Map(defaultCatalog.hubs.map((h) => [h.id, h.provides[0] ?? ""]));
+
+/** Read a picture file and shrink it so it fits in browser storage with the rest of the plan. */
+async function readImage(file: File): Promise<{ href: string; w: number; h: number }> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error("That file isn't an image the browser can open."));
+      i.src = url;
+    });
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return { href: c.toDataURL("image/jpeg", 0.8), w: c.width, h: c.height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 const EDIT_SLACK = 180; // extra canvas around the house while editing, so rooms can be dragged outward
 const UNITS_PER_FT = 24;
 
@@ -42,7 +70,8 @@ type Handles = Partial<Record<Side, true>>;
 type Drag =
   | { kind: "device"; key: string; roomId: string; grabX: number; grabY: number; startX: number; startY: number; moved: boolean }
   | { kind: "room"; id: string; mode: "move" | Handles; startX: number; startY: number; plan: FloorPlan; rect: Rect; moved: boolean }
-  | { kind: "opening"; id: string; startX: number; startY: number; moved: boolean };
+  | { kind: "opening"; id: string; startX: number; startY: number; moved: boolean }
+  | { kind: "hub"; id: string; grabX: number; grabY: number; startX: number; startY: number; moved: boolean };
 
 interface Props {
   home: Home;
@@ -105,6 +134,8 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
     for (const d of layout.devices) if (hubOf(d) === h.hubId) counts.set(d.roomId, (counts.get(d.roomId) ?? 0) + 1);
     const roomId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? layout.rooms[0]?.roomId;
     const room = layout.rooms.find((r) => r.roomId === roomId) ?? layout.rooms[0];
+    const manual = plan.hubPos?.[h.hubId];
+    if (manual) return { ...h, ...manual };
     if (!room) return { ...h, x: 0, y: 0 };
     const k = perRoom.get(room.roomId) ?? 0;
     perRoom.set(room.roomId, k + 1);
@@ -149,6 +180,11 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
     const p = toSvg(e);
     const cur = pos(d);
     begin(e, { kind: "device", key: d.key, roomId: d.roomId, grabX: cur.x - p.x, grabY: cur.y - p.y, startX: p.x, startY: p.y, moved: false });
+  };
+  const onHubDown = (e: React.PointerEvent, h: { hubId: string; x: number; y: number }) => {
+    if (editing) return;
+    const p = toSvg(e);
+    begin(e, { kind: "hub", id: h.hubId, grabX: h.x - p.x, grabY: h.y - p.y, startX: p.x, startY: p.y, moved: false });
   };
   const onRoomDown = (e: React.PointerEvent, roomId: string, mode: "move" | Handles) => {
     if (!editing) return;
@@ -200,6 +236,9 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
         if (m.top) r.y = Math.min(r.y, s.y + s.h - r.h);
         setPlan(() => resizeRoom(g.plan, g.id, r, s, g.plan.openings));
       }
+    } else if (g.kind === "hub") {
+      const at = { x: Math.round(p.x + g.grabX), y: Math.round(p.y + g.grabY) };
+      setPlan((pl) => ({ ...pl, hubPos: { ...pl.hubPos, [g.id]: at } }));
     } else {
       setPlan((pl) => {
         const o = pl.openings.find((x) => x.id === g.id);
@@ -244,6 +283,20 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
     setSelected(null);
     toast(`Removed ${name}`);
   };
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploadImage = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const img = await readImage(file);
+      const house = { x: layout.minX, y: layout.minY, w: layout.width, h: layout.height };
+      setPlan((p) => ({ ...p, background: { href: img.href, ...fitBackground(img, house) } }));
+      toast.success("Floor plan image added", { description: "Resize it to match your rooms, then drag rooms over it." });
+    } catch (err) {
+      toast.danger("Couldn't use that image", { description: err instanceof Error ? err.message : undefined });
+    }
+  };
+  const setBackground = (patch: Partial<NonNullable<FloorPlan["background"]>>) =>
+    setPlan((p) => (p.background ? { ...p, background: { ...p.background, ...patch } } : p));
   const [newRoom, setNewRoom] = useState("");
   const addRoom = () => {
     const name = newRoom.trim();
@@ -310,6 +363,53 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                   <Plus size={14} /> Room
                 </Button>
               </form>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                aria-label="Floor plan image file"
+                className="hidden"
+                onChange={(e) => {
+                  void uploadImage(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button size="sm" variant="secondary" onPress={() => fileInput.current?.click()}>
+                <ImagePlus size={14} /> {plan.background ? "Replace image" : "Upload plan image"}
+              </Button>
+              {plan.background && (
+                <>
+                  <label className="flex items-center gap-1 text-xs text-muted">
+                    Fade
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      value={Math.round(plan.background.opacity * 100)}
+                      onChange={(e) => setBackground({ opacity: Number(e.target.value) / 100 })}
+                      className="w-20"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1 text-xs text-muted">
+                    Size
+                    <input
+                      type="range"
+                      min={20}
+                      max={300}
+                      value={Math.round((plan.background.w / (layout.width || 1)) * 100)}
+                      onChange={(e) => {
+                        const b = plan.background!;
+                        const w = Math.max(60, ((layout.width || 1) * Number(e.target.value)) / 100);
+                        setBackground({ w, h: Math.round((w * b.h) / b.w) });
+                      }}
+                      className="w-20"
+                    />
+                  </label>
+                  <Button size="sm" variant="ghost" onPress={() => setPlan(({ background: _b, ...p }) => p)}>
+                    <Trash2 size={14} /> Remove image
+                  </Button>
+                </>
+              )}
               <Tooltip delay={300}>
                 <Tooltip.Trigger>
                   <Button
@@ -393,13 +493,26 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
               <rect x={-1e4} y={-1e4} width={2e4} height={2e4} className={editing ? "fill-surface-secondary" : "fill-success/5"} />
               {editing && <rect x={-1e4} y={-1e4} width={2e4} height={2e4} fill="url(#edit-grid)" />}
 
+              {plan.background && (
+                <image
+                  href={plan.background.href}
+                  x={plan.background.x}
+                  y={plan.background.y}
+                  width={plan.background.w}
+                  height={plan.background.h}
+                  opacity={plan.background.opacity}
+                  preserveAspectRatio="none"
+                  pointerEvents="none"
+                />
+              )}
+
               {/* Rooms */}
               {layout.rooms.map((r) => {
                 const roomTotal = summary.rooms.find((x) => x.roomId === r.roomId)?.total ?? 0;
                 const isSel = selected?.kind === "room" && selected.id === r.roomId;
                 return (
                   <g key={r.roomId}>
-                    <rect x={r.x} y={r.y} width={r.w} height={r.h} className="fill-surface" />
+                    <rect x={r.x} y={r.y} width={r.w} height={r.h} className="fill-surface" fillOpacity={plan.background ? 0.35 : 1} />
                     <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="url(#floor)" />
                     <rect
                       x={r.x}
@@ -546,6 +659,23 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
                 );
               })}
 
+              {/* Approximate radio range around each hub */}
+              {!editing &&
+                layers.has("links") &&
+                hubSpots.map((h) => {
+                  const range = hubRange(hubProtocol.get(h.hubId) ?? "");
+                  if (!range) return null;
+                  const r = range.feet * UNITS_PER_FT;
+                  return (
+                    <g key={`range-${h.hubId}`} pointerEvents="none" data-testid="hub-range">
+                      <circle cx={h.x} cy={h.y} r={r} className="fill-accent/5 stroke-accent/50" strokeWidth={1.5} strokeDasharray="2 6" />
+                      <text x={h.x} y={h.y - r - 6} textAnchor="middle" className="fill-muted text-[11px]">
+                        ≈{range.feet} ft range (approximate)
+                      </text>
+                    </g>
+                  );
+                })}
+
               {/* Hub links + hubs */}
               {!editing &&
                 layers.has("links") &&
@@ -573,10 +703,18 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
               {!editing &&
                 layers.has("links") &&
                 hubSpots.map((h) => (
-                  <g key={h.hubId} pointerEvents="none">
+                  <g
+                    key={h.hubId}
+                    className="cursor-grab active:cursor-grabbing"
+                    role="button"
+                    aria-label={`Move ${hubName.get(h.hubId) ?? "hub"}`}
+                    onPointerDown={(e) => onHubDown(e, h)}
+                  >
                     <circle cx={h.x} cy={h.y} r={20} className="fill-accent stroke-background" strokeWidth={3} />
                     <Wifi x={h.x - 10} y={h.y - 10} width={20} height={20} className="text-accent-foreground" />
-                    <HubLabel x={h.x} y={h.y + 24} text={(hubName.get(h.hubId) ?? "").replace(/\s*\(.*\)/, "").slice(0, 26)} />
+                    <g pointerEvents="none">
+                      <HubLabel x={h.x} y={h.y + 24} text={(hubName.get(h.hubId) ?? "").replace(/\s*\(.*\)/, "").slice(0, 26)} />
+                    </g>
                   </g>
                 ))}
 
