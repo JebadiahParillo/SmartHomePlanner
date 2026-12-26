@@ -23,9 +23,9 @@ export interface PriceSnapshot {
   failed: string[];
 }
 
-type SnapshotProduct = Pick<Product, "id" | "brand" | "name"> & { discontinued?: boolean };
+type SnapshotProduct = Pick<Product, "id" | "brand" | "name"> & { discontinued?: boolean; datasheet?: string | null };
 
-/** Search Google Shopping (SerpApi) once per live product and keep the cheapest matching listing. */
+/** Search Google Shopping (SerpApi) once per live, spec-checked product (one with a datasheet) and keep the cheapest matching listing. */
 export async function buildPriceSnapshot(
   products: SnapshotProduct[],
   env: SupplierEnv,
@@ -35,7 +35,8 @@ export async function buildPriceSnapshot(
   if (!googleShopping.isConfigured(env)) throw new Error("SERPAPI_KEY is not set");
   const snap: PriceSnapshot = { generatedAt: now.toISOString(), source: "Google Shopping via SerpApi", prices: {}, failed: [] };
   for (const p of products) {
-    if (p.discontinued) continue;
+    // Unchecked products keep their example price and cost no search, to stay within the free monthly quota.
+    if (p.discontinued || !p.datasheet) continue;
     const { results } = await livePrices(p, env, fetchImpl, [googleShopping]);
     const r = results[0]!;
     if (r.status === "error") {
