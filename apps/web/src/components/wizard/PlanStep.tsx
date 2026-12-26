@@ -11,6 +11,7 @@ import { guideFor, guideLines } from "../../lib/guideText";
 import { AnimatedMoney, money } from "../controls";
 import { LivePriceDrawer } from "../PriceDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
+import { WhyThisWorks } from "../WhyThisWorks";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
 const shortHub = (id: string) => hubById.get(id)?.name.replace(/\s*\(.*\)/, "") ?? id;
@@ -159,6 +160,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </section>
         );
       })}
+
+      <WhyThisWorks result={result} summary={summary} />
 
       <ConnectGuide result={result} summary={summary} />
 
