@@ -23,6 +23,8 @@ import { HandoffPack } from "../HandoffPack";
 import { handoffPack } from "../../lib/handoff";
 import { hubVariants } from "../../lib/hubVariants";
 import { EcosystemCompare } from "../EcosystemCompare";
+import { ExpertPanel } from "../ExpertPanel";
+import type { Bans } from "../../lib/expert";
 import { FeedbackLink, ReportProblem } from "../ReportProblem";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
@@ -54,9 +56,14 @@ interface Props {
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
+  expert: boolean;
+  onExpert: (on: boolean) => void;
+  bans: Bans;
+  onBan: (kind: keyof Bans, value: string) => void;
+  onPin: (productId: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFewestHubs, onEcosystem, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit, expert, onExpert, bans, onBan, onPin }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
@@ -210,6 +217,11 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
       )}
 
       <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
+
+      <label className="flex items-center gap-2 text-sm text-muted print:hidden">
+        <input type="checkbox" checked={expert} onChange={(e) => onExpert(e.target.checked)} /> Expert mode: table view, radios, hubs, pin and exclude
+      </label>
+      {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
 
       <EcosystemCompare home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
