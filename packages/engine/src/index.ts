@@ -11,3 +11,5 @@ export { checkLinks } from "./links";
 export type { DeadLink, LinkToCheck } from "./links";
 export { runningFacts, summarizeRunning } from "./running";
 export type { RunningFacts, RunningSummary, Basis } from "./running";
+export { suggestRoutines, MAX_ROUTINES } from "./routines";
+export type { Routine, RoutineDevice } from "./routines";
