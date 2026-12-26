@@ -16,6 +16,7 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { StarterRoutines } from "../StarterRoutines";
 import { Plain } from "../Plain";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
@@ -224,6 +225,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
       })}
 
       <BeyondThePrice result={result} summary={summary} onPick={onPick} />
+
+      <StarterRoutines result={result} ecosystemName={eco} />
 
       <WhyThisWorks result={result} summary={summary} />
 
