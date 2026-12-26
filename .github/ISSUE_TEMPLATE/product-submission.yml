@@ -1,0 +1,83 @@
+name: Add or fix a product
+description: Suggest a product for the catalog, or correct one. No code needed.
+title: "Product: <brand> <name>"
+labels: ["catalog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in from the **manufacturer's page**, not a retailer listing or a video.
+        A maintainer turns it into an entry in `data/products.json`.
+  - type: input
+    id: name
+    attributes: { label: Product name, placeholder: "Philips Hue White Ambiance A19" }
+    validations: { required: true }
+  - type: input
+    id: brand
+    attributes: { label: Brand }
+    validations: { required: true }
+  - type: dropdown
+    id: deviceClass
+    attributes:
+      label: Device type
+      options: [smart-bulb, smart-plug, dimmer-switch, onoff-switch, contact-sensor, motion-sensor, thermostat, smart-deadbolt, indoor-camera, outdoor-camera, video-doorbell, other (say which below)]
+    validations: { required: true }
+  - type: checkboxes
+    id: protocols
+    attributes:
+      label: Protocols it speaks
+      options:
+        - label: wifi
+        - label: matter-wifi
+        - label: homekit-wifi
+        - label: thread
+        - label: zigbee
+        - label: zwave
+        - label: vendor-rf
+    validations: { required: true }
+  - type: dropdown
+    id: installType
+    attributes: { label: Install type, options: [temporary, permanent (in-wall)] }
+    validations: { required: true }
+  - type: dropdown
+    id: power
+    attributes: { label: Power, options: [mains, battery, plug] }
+    validations: { required: true }
+  - type: dropdown
+    id: requiresNeutral
+    attributes: { label: Needs a neutral wire?, options: ["no", "yes", "not sure"] }
+    validations: { required: true }
+  - type: dropdown
+    id: supportsThreeWay
+    attributes: { label: Works in a 3-way circuit?, options: ["no", "yes", "not sure"] }
+    validations: { required: true }
+  - type: input
+    id: requiresBridge
+    attributes: { label: Bridge it cannot work without, description: "Leave blank if none. e.g. Lutron Smart Bridge." }
+  - type: input
+    id: bridges
+    attributes: { label: Optional bridges, description: "Bridges that can add other ecosystems. Leave blank if none." }
+  - type: dropdown
+    id: tier
+    attributes: { label: Price tier, options: [budget, mid, premium] }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: Where to buy (optional), description: "A store link. Prices stay examples until a maintainer adds a dated one." }
+  - type: input
+    id: datasheet
+    attributes: { label: Manufacturer datasheet, spec sheet or support page, description: "The page you checked the answers above against." }
+    validations: { required: true }
+  - type: input
+    id: lastVerified
+    attributes: { label: Date you checked it (YYYY-MM-DD) }
+    validations: { required: true }
+  - type: checkboxes
+    id: discontinued
+    attributes:
+      label: Status
+      options:
+        - label: The maker has stopped selling it
+  - type: textarea
+    id: notes
+    attributes: { label: Anything else }

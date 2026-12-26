@@ -14,6 +14,7 @@
     "dev:web": "npm run dev --workspace @shp/web",
     "dev:api": "npm run dev --workspace @shp/api",
     "check:suppliers": "npm run check:suppliers --workspace @shp/api",
+    "catalog:status": "npm run catalog:status --workspace @shp/api",
     "refresh:prices": "npm run refresh:prices --workspace @shp/api",
     "build": "npm run build --workspace @shp/web"
   },

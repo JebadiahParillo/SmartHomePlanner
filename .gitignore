@@ -7,3 +7,4 @@ coverage/
 .env.*
 !.env.example
 apps/web/public/prices.json
+apps/web/public/catalog-status.html

@@ -2,6 +2,14 @@
 
 Thanks for helping. The catalog is data, so most contributions are a JSON edit plus a source link.
 
+## Suggest a product without code
+
+Open an issue with the **Add or fix a product** form. It asks for the same fields as `data/products.json`; a maintainer turns it into an entry.
+
+## Keep the catalog fresh
+
+`npm run catalog:status` lists products last verified more than 90 days ago or with no datasheet. Add `-- --links` to also list dead manufacturer links. CI runs this weekly and on changes to `data/products.json`, and the live site publishes the full table at `/catalog-status.html`. Re-check a listed product against the maker's page, then update `lastVerified`.
+
 ## Add or fix a product (`data/products.json`)
 
 1. Copy a similar product and change the fields. The schema is in `packages/engine/src/schema.ts` and is checked when the engine loads.

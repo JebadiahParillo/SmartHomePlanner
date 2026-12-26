@@ -1,0 +1,21 @@
+name: catalog-freshness
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["data/products.json"]
+  schedule:
+    # Weekly, Mondays 10:00 UTC: list stale entries and dead manufacturer links in the run summary.
+    - cron: "0 10 * * 1"
+permissions:
+  contents: read
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run catalog:status -- --links
