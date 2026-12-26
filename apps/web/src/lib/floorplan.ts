@@ -48,6 +48,8 @@ export interface FloorPlan {
   background?: Background;
   /** Where the user dragged each hub; hubs without an entry get an automatic spot. */
   hubPos?: Record<string, { x: number; y: number }>;
+  /** Where the user dragged each device, relative to its room, so devices follow when a room moves. */
+  deviceOffsets?: Record<string, { dx: number; dy: number }>;
   openings: Opening[];
   /** Rooms that already got their default door/window, so deleting them doesn't bring them back. */
   seeded: string[];

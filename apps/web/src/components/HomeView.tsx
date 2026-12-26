@@ -99,7 +99,9 @@ const HANDLES: Array<{ id: string; mode: Handles; cursor: string; at: (r: Rect) 
 
 export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPick, onAddRoom, onRemoveRoom, onRenameRoom }: Props) {
   const layout = useMemo(() => layoutHouse(result, home.rooms, plan), [result, home.rooms, plan]);
-  const [offsets, setOffsets] = useState<Offsets>(() => load("shp.deviceOffsets", {}));
+  const offsets: Offsets = plan.deviceOffsets ?? {};
+  const setOffsets = (fn: Offsets | ((o: Offsets) => Offsets)) =>
+    setPlan((p) => ({ ...p, deviceOffsets: typeof fn === "function" ? fn(p.deviceOffsets ?? {}) : fn }));
   const [layers, setLayers] = useState<Set<string>>(new Set(LAYERS.map((l) => l.id)));
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
@@ -108,7 +110,6 @@ export function HomeView({ home, result, summary, snapshot, plan, setPlan, onPic
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
 
-  useEffect(() => void save("shp.deviceOffsets", offsets), [offsets]);
   useEffect(() => setSelected(null), [editing]);
 
   const roomBox = new Map(layout.rooms.map((r) => [r.roomId, r]));

@@ -70,6 +70,9 @@ export function startStore(read: (key: string) => unknown): PlansStore {
     overrides: {},
     floorPlan: pick("shp.floorplan", d.floorPlan),
   };
+  // Device positions used to be stored on their own, for all plans.
+  const offsets = read("shp.deviceOffsets") as FloorPlan["deviceOffsets"];
+  if (offsets && Object.keys(offsets).length) data.floorPlan = { ...data.floorPlan, deviceOffsets: offsets };
   const id = makeId();
   return { currentId: id, plans: [{ id, name: "My plan", updatedAt: now(), data }] };
 }
