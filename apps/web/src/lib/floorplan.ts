@@ -2,6 +2,7 @@
  * Editable floor plan: room rectangles plus doors/windows that sit on walls.
  * Stored separately from the engine's Home (the engine doesn't need geometry).
  */
+import { meshRules } from "@shp/engine";
 
 export const ROOM_W = 320;
 export const ROOM_H = 240;
@@ -275,7 +276,7 @@ export function fitBackground(img: { w: number; h: number }, house: Rect): Omit<
 }
 
 /** Rough indoor radio range per protocol, in feet. Real range depends on walls, materials and interference. */
-const RANGE_FT: Record<string, number> = { zigbee: 30, thread: 30, zwave: 50 };
+const RANGE_FT: Record<string, number> = Object.fromEntries(Object.entries(meshRules.protocols).map(([id, r]) => [id, r.rangeFeet.value]));
 export const RANGE_NOTE = "Approximate open-room range. Walls, floors and metal shorten it; mains-powered devices extend a Thread or Zigbee mesh.";
 
 export function hubRange(protocol: string): { feet: number } | null {

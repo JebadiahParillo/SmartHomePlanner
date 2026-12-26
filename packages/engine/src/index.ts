@@ -18,3 +18,5 @@ export { suggestRoutines, MAX_ROUTINES } from "./routines";
 export type { Routine, RoutineDevice } from "./routines";
 export { toolsAndSupplies } from "./tools";
 export type { ToolItem, ToolsAndSupplies } from "./tools";
+export { meshAdvice, meshRules, parseMeshRules, MESH_DISCLAIMER } from "./mesh";
+export type { MeshAdvice, MeshFact, MeshOptions, MeshProtocol, MeshRules, ProtocolMesh, RepeaterItem } from "./mesh";
