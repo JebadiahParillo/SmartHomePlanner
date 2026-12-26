@@ -1,0 +1,36 @@
+name: Report wrong compatibility
+description: A product in the plan did not work with the ecosystem the planner said it would. No code needed.
+title: "Report: <product> with <ecosystem>"
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues here are **public**. Don't include your name, address or account details.
+        This was prefilled from the planner; change anything that is wrong.
+  - type: input
+    id: product
+    attributes: { label: Product, description: "The planner's id for it." }
+    validations: { required: true }
+  - type: input
+    id: ecosystem
+    attributes: { label: Ecosystem you chose }
+    validations: { required: true }
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What was wrong
+      options:
+        - It does not work with this ecosystem
+        - It needs a hub or bridge the plan did not say
+        - It needs a neutral wire or has other wiring needs
+        - The price, link or availability is wrong
+        - Something else
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes: { label: What happened, description: "A link to the maker's page that says so helps most." }
+    validations: { required: true }
+  - type: input
+    id: lastVerified
+    attributes: { label: Date the catalog last checked it, description: "Filled in by the planner." }
