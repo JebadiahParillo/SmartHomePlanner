@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { plan, sampleHome } from "@shp/engine";
-import { choosePicks } from "./picks";
+import { sampleHome } from "@shp/engine";
+import { picksFor } from "./hubVariants";
 import { decodeShare, encodeShare, type SharedPlan } from "./share";
 
 const shared: SharedPlan = {
   home: sampleHome,
   ecosystemId: "home-assistant",
   tier: 1,
+  fewestHubs: true,
   overrides: { "living:dimmable-ceiling-light:0": "lutron-caseta-pd6wcl" },
 };
 
-const total = (s: SharedPlan) => choosePicks(plan(s.home, s.ecosystemId), s.tier, s.overrides, {}).total;
+const total = (s: SharedPlan) => picksFor(s.home, s.ecosystemId, s.fewestHubs, s.tier, s.overrides, {}, {}).total;
 
 describe("share links", () => {
   it("round-trips a plan to the same total", async () => {
@@ -20,6 +21,14 @@ describe("share links", () => {
     if (!back.ok) return;
     expect(back.plan).toEqual(shared);
     expect(total(back.plan)).toBe(total(shared));
+  });
+
+  it("carries the hub choice, and a link without one opens as before", async () => {
+    const off = await decodeShare(await encodeShare({ ...shared, fewestHubs: false }));
+    expect(off.ok && off.plan.fewestHubs).toBe(false);
+    const { fromParts } = await import("./share");
+    const old = fromParts({ h: shared.home, e: shared.ecosystemId, t: 1, o: {} });
+    expect(old.ok && old.plan.fewestHubs).toBe(false);
   });
 
   it("stays short enough to paste in chat", async () => {

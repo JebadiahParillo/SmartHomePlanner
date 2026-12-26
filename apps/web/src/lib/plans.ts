@@ -9,6 +9,8 @@ export interface PlanData {
   home: Home;
   ecosystemId: string;
   tier: number;
+  /** Plan with the fewest hubs (true) or take the lowest price per device (false). */
+  fewestHubs: boolean;
   goals: Goal[];
   step: StepId;
   overrides: Record<string, string>;
@@ -37,6 +39,7 @@ export const newPlanData = (): PlanData => ({
   home: emptyHome(),
   ecosystemId: "apple-home",
   tier: 1,
+  fewestHubs: true,
   goals: ["lights", "security"],
   step: "start",
   overrides: {},
@@ -64,7 +67,7 @@ export function parseStore(raw: unknown): PlansStore | null {
   if (!s.plans.some((p) => p.id === s.currentId)) return null;
   return {
     currentId: s.currentId,
-    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data } })),
+    plans: s.plans.map((p) => ({ ...p, data: { ...newPlanData(), ...p.data, fewestHubs: p.data.fewestHubs ?? false } })),
   };
 }
 
@@ -76,6 +79,7 @@ export function startStore(read: (key: string) => unknown): PlansStore {
     home: pick("shp.home", d.home),
     ecosystemId: pick("shp.ecosystem", d.ecosystemId),
     tier: pick("shp.tier", d.tier),
+    fewestHubs: d.fewestHubs,
     goals: pick("shp.goals", d.goals),
     step: pick("shp.step", d.step),
     overrides: {},

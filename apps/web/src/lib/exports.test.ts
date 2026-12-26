@@ -9,6 +9,7 @@ const input = (storePrices: Record<string, number> = {}, livePrices: Record<stri
     home: sampleHome,
     ecosystemId: "home-assistant",
     tier: 1,
+    fewestHubs: true,
     overrides: {},
     result,
     summary: choosePicks(result, 1, {}, livePrices, storePrices),
@@ -16,6 +17,16 @@ const input = (storePrices: Record<string, number> = {}, livePrices: Record<stri
 };
 
 describe("CSV shopping list", () => {
+  it("keeps the hub choice in the file, and a file without it opens as before", () => {
+    const i = { ...input(), fewestHubs: false };
+    const back = parsePlanJson(planJson(i));
+    expect(back.ok && back.plan.fewestHubs).toBe(false);
+    const d = JSON.parse(planJson(i));
+    delete d.plan.fewestHubs;
+    const old = parsePlanJson(JSON.stringify(d));
+    expect(old.ok && old.plan.fewestHubs).toBe(false);
+  });
+
   it("has a header, one row per pick and hub, and a total row", () => {
     const i = input();
     const rows = csvList(i).trim().split("\r\n");
@@ -48,7 +59,7 @@ describe("JSON plan", () => {
     const i = { ...input(), tier: 2, overrides: { "living:dimmable-ceiling-light:0": "lutron-caseta-pd6wcl" } };
     const back = parsePlanJson(planJson(i));
     expect(back.ok).toBe(true);
-    if (back.ok) expect(back.plan).toEqual({ home: i.home, ecosystemId: i.ecosystemId, tier: 2, overrides: i.overrides });
+    if (back.ok) expect(back.plan).toEqual({ home: i.home, ecosystemId: i.ecosystemId, tier: 2, fewestHubs: i.fewestHubs, overrides: i.overrides });
   });
 
   it("lists what was picked and says prices are examples", () => {

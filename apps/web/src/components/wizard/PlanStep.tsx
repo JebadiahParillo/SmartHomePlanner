@@ -97,7 +97,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
             <Printer size={16} /> Print
           </button>
           {EXPORTS.map((x) => (
-            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, overrides, result, summary }))} className="btn-soft">
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, fewestHubs, overrides, result, summary }))} className="btn-soft">
               <Download size={16} /> {x.label}
             </button>
           ))}
@@ -178,7 +178,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
         </section>
       )}
 
-      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
+      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
 
       {summary.rooms.map((room) => {
         const slots = result.slots.filter((s) => s.roomId === room.roomId);
@@ -662,8 +662,8 @@ function PhasePanel({
 }
 
 /** Hub-light vs Cheapest: what each costs, how many hubs it needs, and which one the plan uses. */
-function HubChoice({ home, ecosystemId, tier, fewestHubs, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; fewestHubs: boolean; onFewestHubs: (on: boolean) => void }) {
-  const v = hubVariants(home, ecosystemId, tier);
+function HubChoice({ home, ecosystemId, tier, prices, fewestHubs, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; prices: Record<string, number>; fewestHubs: boolean; onFewestHubs: (on: boolean) => void }) {
+  const v = hubVariants(home, ecosystemId, tier, prices, {});
   if (v.hubLight.hubs === 0 && v.cheapest.hubs === 0) return null;
   const card = (title: string, on: boolean, variant: typeof v.hubLight, pick: () => void) => (
     <button
@@ -685,7 +685,7 @@ function HubChoice({ home, ecosystemId, tier, fewestHubs, onFewestHubs }: { home
       <p className="text-sm text-muted">{v.explanation}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {card("Hub-light", fewestHubs, v.hubLight, () => onFewestHubs(true))}
-        {card(v.cheapestLabel === "Cheapest" ? "Cheapest" : "Lowest price", !fewestHubs, v.cheapest, () => onFewestHubs(false))}
+        {card(v.cheapestLabel, !fewestHubs, v.cheapest, () => onFewestHubs(false))}
       </div>
     </section>
   );

@@ -35,8 +35,7 @@ export default function App() {
   const first = useMemo(() => store.plans.find((p) => p.id === store.currentId)!.data, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [home, setHomeState] = useState<Home>(first.home);
   const [ecosystemId, setEcosystemId] = useState(first.ecosystemId);
-  // On by default: fewer hubs to buy and set up. Only lasts for this visit.
-  const [fewestHubs, setFewestHubs] = useState(true);
+  const [fewestHubs, setFewestHubs] = useState(first.fewestHubs);
   const [tierPref, setTierPref] = useState(first.tier);
   const [goals, setGoals] = useState<Goal[]>(first.goals);
   const [step, setStep] = useState<StepId>(first.step);
@@ -63,12 +62,12 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress }));
-  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget, progress]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress }));
+  }, [home, ecosystemId, tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
-  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, goals, overrides, syncedPlan]);
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, fewestHubs, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, fewestHubs, goals, overrides, syncedPlan]);
   const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
   useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
   const goTo = (h: History) => {
@@ -78,6 +77,7 @@ export default function App() {
     setHomeState(s.home);
     setEcosystemId(s.ecosystemId);
     setTierPref(s.tier);
+    setFewestHubs(s.fewestHubs);
     setGoals(s.goals);
     setOverrides(s.overrides);
     setFloorPlan(s.floorPlan);
@@ -100,10 +100,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const applyData = (d: PlanData) => {
-    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, fewestHubs: d.fewestHubs, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
     setTierPref(d.tier);
+    setFewestHubs(d.fewestHubs);
     setGoals(d.goals);
     setStep(d.step);
     setOverrides(d.overrides);
@@ -115,7 +116,7 @@ export default function App() {
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget, progress });
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, fewestHubs, goals, step, overrides, floorPlan, phases, budget, progress });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -163,17 +164,18 @@ export default function App() {
     history.replaceState(null, "", location.pathname + location.search);
     decodeShare(code).then((r) => {
       if (!r.ok) return void toast.danger("Couldn't open that link", { description: r.message });
-      const before = { home, ecosystemId, tierPref, overrides, step };
+      const before = { home, ecosystemId, tierPref, fewestHubs, overrides, step };
       setHomeState(r.plan.home);
       setEcosystemId(r.plan.ecosystemId);
       setTierPref(r.plan.tier);
+      setFewestHubs(r.plan.fewestHubs);
       setOverrides(r.plan.overrides);
       setProgress({});
       setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
-        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setOverrides(before.overrides), setStep(before.step)) },
+        actionProps: { children: "Undo", onPress: () => (setHomeState(before.home), setEcosystemId(before.ecosystemId), setTierPref(before.tierPref), setFewestHubs(before.fewestHubs), setOverrides(before.overrides), setStep(before.step)) },
       });
     });
     // Runs once, on load.
@@ -182,11 +184,11 @@ export default function App() {
   const [shareLink, setShareLink] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    encodeShare({ home, ecosystemId, tier: tierPref, overrides }).then((c) => current && setShareLink(shareUrl(c)));
+    encodeShare({ home, ecosystemId, tier: tierPref, fewestHubs, overrides }).then((c) => current && setShareLink(shareUrl(c)));
     return () => {
       current = false;
     };
-  }, [home, ecosystemId, tierPref, overrides]);
+  }, [home, ecosystemId, tierPref, fewestHubs, overrides]);
 
   const setHome = (fn: (h: Home) => Home) => setHomeState((h) => fn(h));
 
@@ -198,8 +200,8 @@ export default function App() {
     }
   }, [home, ecosystemId, fewestHubs]);
   const summary = useMemo(
-    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot)) : null),
-    [planned, tierPref, overrides, livePrices, snapshot],
+    () => ("ok" in planned && planned.ok ? choosePicks(planned.ok, tierPref, overrides, livePrices, storePriceMap(snapshot), !fewestHubs) : null),
+    [planned, tierPref, fewestHubs, overrides, livePrices, snapshot],
   );
 
   const idx = STEPS.findIndex((s) => s.id === step);
