@@ -176,7 +176,11 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
       if (picked.length >= MAX_OFFERINGS) break;
       if (!picked.includes(r)) picked.push(r);
     }
-    const recommended = byPreference.find((r) => !r.needsExtraHub);
+    // "Not sure" about the neutral: recommend a switch that works either way when one exists.
+    const worksEitherWay = (r: (typeof resolved)[number]) => slot.hasNeutral !== "unknown" || !r.product.requiresNeutral;
+    const recommended =
+      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r)) ?? byPreference.find((r) => !r.needsExtraHub);
+    if (recommended && !picked.includes(recommended)) picked.splice(Math.min(picked.length, MAX_OFFERINGS) - 1, 1, recommended);
     picked.sort(
       (a, b) =>
         TIER_ORDER.indexOf(a.product.tier) - TIER_ORDER.indexOf(b.product.tier) ||
