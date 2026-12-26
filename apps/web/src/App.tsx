@@ -5,6 +5,7 @@ import { plan, sampleHome, type Home } from "@shp/engine";
 import { fetchSupplierStatus, type SupplierStatus } from "./lib/api";
 import { fetchPriceSnapshot, storePriceMap, type PriceSnapshot } from "./lib/snapshot";
 import { choosePicks } from "./lib/picks";
+import { setPhase, type Phase, type Phases } from "./lib/phases";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
@@ -35,6 +36,8 @@ export default function App() {
   const [step, setStep] = useState<StepId>(first.step);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string>>(first.overrides);
+  const [phases, setPhases] = useState<Phases>(first.phases);
+  const [budget, setBudget] = useState<number | null>(first.budget);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
@@ -51,8 +54,8 @@ export default function App() {
   }, [syncedPlan, floorPlan]);
   // Keep the current plan's saved copy in step with the screen, then write everything.
   useEffect(() => {
-    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan }));
-  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan]);
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget }));
+  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan, phases, budget]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
   // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
@@ -96,11 +99,13 @@ export default function App() {
     setStep(d.step);
     setOverrides(d.overrides);
     setFloorPlan(d.floorPlan);
+    setPhases(d.phases);
+    setBudget(d.budget);
     setLivePrices({});
     setRoomId(null);
   };
   const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
-  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan });
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan, phases, budget });
   const switchTo = (id: string) => {
     const next = switchPlan(current(), id);
     setStore(next);
@@ -153,6 +158,7 @@ export default function App() {
       setEcosystemId(r.plan.ecosystemId);
       setTierPref(r.plan.tier);
       setOverrides(r.plan.overrides);
+      setPhases({});
       setFloorPlan(emptyPlan());
       setStep("plan");
       toast.success("Shared plan opened", {
@@ -198,6 +204,8 @@ export default function App() {
     const before = { home, step, overrides };
     setHomeState(emptyHome(home.defaults.installPreference));
     setOverrides({});
+    setPhases({});
+    setBudget(null);
     setLivePrices({});
     setFloorPlan(emptyPlan());
     go("start");
@@ -348,6 +356,11 @@ export default function App() {
                       shareLink={shareLink}
                       tier={tierPref}
                       overrides={overrides}
+                      phases={phases}
+                      budget={budget}
+                      prices={{ ...storePriceMap(snapshot), ...livePrices }}
+                      onPhase={(slotIds: string[], phase: Phase) => setPhases((p) => setPhase(p, slotIds, phase))}
+                      onBudget={setBudget}
                       apiOnline={!!suppliers?.some((s) => s.configured)}
                       onPick={(slotId, productId) => setOverrides((o) => ({ ...o, [slotId]: productId }))}
                       onLivePrice={(productId, price) => setLivePrices((p) => ({ ...p, [productId]: price }))}
