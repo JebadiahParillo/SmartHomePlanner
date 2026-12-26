@@ -7,6 +7,7 @@ import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
+import { discontinuedPicks } from "../../lib/swaps";
 import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
 import { AnimatedMoney, money } from "../controls";
@@ -62,6 +63,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
   const guide = guideFor(result, summary);
   const [priceFor, setPriceFor] = useState<Offering | null>(null);
   const notes = plainNotes(result);
+  const discontinued = discontinuedPicks(overrides, ecosystemId);
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
   const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
@@ -132,6 +134,25 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
           <span>Share this plan</span>
           <input readOnly value={shareLink} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-foreground" />
         </label>
+      )}
+
+      {discontinued.length > 0 && (
+        <section aria-label="Discontinued picks" className="space-y-2">
+          {discontinued.map((d) => (
+            <div key={d.slotId} className="margin-note p-4">
+              <span className="label-mono block text-danger">Note</span>
+              <p className="font-medium">{d.oldName} is discontinued, so the planner no longer offers it.</p>
+              <p className="text-sm text-muted">
+                {d.swapName ? `Closest swap: ${d.swapName}. ${d.why}` : d.why} This list has no stock information, so check the store before you buy.
+              </p>
+              {d.swapId && (
+                <button type="button" className="btn-soft mt-2" onClick={() => onPick(d.slotId, d.swapId!)}>
+                  Use {d.swapName} instead
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
       )}
 
       {notes.length > 0 && (
