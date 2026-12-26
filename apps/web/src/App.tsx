@@ -247,7 +247,7 @@ export default function App() {
       <a href="#main" className="skip-link">{t("skip.main")}</a>
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
+          <span className="btn-glow flex size-10 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
@@ -498,7 +498,7 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      {!welcome && <div role="region" aria-label={t("nav.bar")} className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
+      {!welcome && <div role="region" aria-label={t("nav.bar")} className="title-block glass-bar fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -523,13 +523,13 @@ export default function App() {
               onClick={() => !blocker && go(STEPS[idx + 1]!.id)}
               aria-disabled={!!blocker}
               title={blocker ?? undefined}
-              className={`touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
+              className={`touch flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
               {blocker ?? (idx === STEPS.length - 2 ? t("nav.seePlan") : t("nav.next", { name: t(`step.${STEPS[idx + 1]!.id}`) }))}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
-            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
+            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
               {planView === "list" ? t("plan.map") : t("plan.list")}
             </button>

@@ -5,7 +5,7 @@
  */
 export const en = {
   "app.name": "Smart Home Planner",
-  "app.sheet": "Sheet 1 · Smart home plan",
+  "app.sheet": "Plan · shop · set up",
   "app.tagline": "Find devices that work together. Your progress saves on this device.",
   "skip.main": "Skip to main content",
   "lang.label": "Language",
@@ -41,7 +41,17 @@ export const en = {
   "start.openExample": "Open an example home",
 
   "hero.badge": "Free · no account",
-  "hero.title": "Plan a smart home where everything works together.",
+  "hero.titleLead": "Plan a smart home where",
+  "hero.titleBrand": "everything works together.",
+  "scene.label": "A sample plan with devices floating around a small floor plan",
+  "scene.plan": "Your plan",
+  "scene.rooms": "Living room · Kitchen · Hall",
+  "scene.lights": "Lights on at sunset",
+  "scene.leak": "Leak alert",
+  "scene.lock": "Front door lock",
+  "scene.camera": "Porch camera",
+  "scene.climate": "Thermostat",
+  "scene.match": "Matched to your app",
   "hero.lead": "Pick your rooms and what you want to do. Get a shopping list of devices that should work together, with a map of where they go.",
   "hero.continue": "Continue “{name}”",
   "hero.continueMy": "Continue my plan",
