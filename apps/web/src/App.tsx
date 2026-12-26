@@ -8,6 +8,8 @@ import { choosePicks } from "./lib/picks";
 import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
+import { PLANS_KEY, duplicatePlan, parseStore, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
+import { PlansMenu } from "./components/PlansMenu";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
 import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
@@ -18,30 +20,75 @@ import { Segmented } from "./components/wizard/ui";
 
 export default function App() {
   const [themeMode, setThemeMode] = useThemeMode();
-  const [home, setHomeState] = useState<Home>(() => load("shp.home", emptyHome()));
-  const [ecosystemId, setEcosystemId] = useState(() => load("shp.ecosystem", "apple-home"));
-  const [tierPref, setTierPref] = useState(() => load("shp.tier", 1));
-  const [goals, setGoals] = useState<Goal[]>(() => load("shp.goals", ["lights", "security"]));
-  const [step, setStep] = useState<StepId>(() => load("shp.step", "start"));
+  const [store, setStore] = useState<PlansStore>(
+    () => parseStore(load<unknown>(PLANS_KEY, null)) ?? startStore((k) => load<unknown>(k, undefined)),
+  );
+  const first = useMemo(() => store.plans.find((p) => p.id === store.currentId)!.data, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [home, setHomeState] = useState<Home>(first.home);
+  const [ecosystemId, setEcosystemId] = useState(first.ecosystemId);
+  const [tierPref, setTierPref] = useState(first.tier);
+  const [goals, setGoals] = useState<Goal[]>(first.goals);
+  const [step, setStep] = useState<StepId>(first.step);
   const [roomId, setRoomId] = useState<string | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [overrides, setOverrides] = useState<Record<string, string>>(first.overrides);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [planView, setPlanView] = useState<"list" | "map">("list");
-  const [floorPlan, setFloorPlan] = useState<FloorPlan>(() => load("shp.floorplan", emptyPlan()));
+  const [floorPlan, setFloorPlan] = useState<FloorPlan>(first.floorPlan);
   const [suppliers, setSuppliers] = useState<SupplierStatus[] | null | undefined>(undefined);
   const top = useRef<HTMLDivElement>(null);
 
-  useEffect(() => save("shp.home", home), [home]);
-  useEffect(() => save("shp.ecosystem", ecosystemId), [ecosystemId]);
-  useEffect(() => save("shp.tier", tierPref), [tierPref]);
-  useEffect(() => save("shp.goals", goals), [goals]);
-  useEffect(() => save("shp.step", step), [step]);
   const syncedPlan = useMemo(() => syncPlan(floorPlan, home.rooms), [floorPlan, home.rooms]);
   useEffect(() => {
     if (syncedPlan !== floorPlan) setFloorPlan(syncedPlan);
   }, [syncedPlan, floorPlan]);
-  useEffect(() => save("shp.floorplan", floorPlan), [floorPlan]);
+  // Keep the current plan's saved copy in step with the screen, then write everything.
+  useEffect(() => {
+    setStore((s) => updateCurrent(s, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan }));
+  }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan]);
+  const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
+  const applyData = (d: PlanData) => {
+    setHomeState(d.home);
+    setEcosystemId(d.ecosystemId);
+    setTierPref(d.tier);
+    setGoals(d.goals);
+    setStep(d.step);
+    setOverrides(d.overrides);
+    setFloorPlan(d.floorPlan);
+    setLivePrices({});
+    setRoomId(null);
+  };
+  const dataOf = (s: PlansStore) => s.plans.find((p) => p.id === s.currentId)!.data;
+  const current = () => updateCurrent(store, { home, ecosystemId, tier: tierPref, goals, step, overrides, floorPlan });
+  const switchTo = (id: string) => {
+    const next = switchPlan(current(), id);
+    setStore(next);
+    applyData(dataOf(next));
+  };
+  const duplicate = () => {
+    const next = duplicatePlan(current());
+    setStore(next);
+    toast.success("Plan duplicated", { description: "You're now editing the copy." });
+  };
+  const rename = (name: string) => setStore((s) => renamePlan(s, s.currentId, name));
+  const deletePlan = () => {
+    const before = current();
+    const name = before.plans.find((p) => p.id === before.currentId)!.name;
+    const next = removePlan(before, before.currentId);
+    if (next === before) return;
+    setStore(next);
+    applyData(dataOf(next));
+    toast(`Deleted “${name}”`, {
+      actionProps: {
+        children: "Undo",
+        onPress: () => {
+          setStore(before);
+          applyData(dataOf(before));
+        },
+      },
+    });
+  };
   useEffect(() => {
     fetchSupplierStatus().then(setSuppliers);
     fetchPriceSnapshot().then(setSnapshot);
@@ -114,7 +161,7 @@ export default function App() {
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-        <header className="mb-4 flex items-center gap-3 sm:mb-6 sm:flex-wrap">
+        <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
@@ -123,6 +170,7 @@ export default function App() {
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">Smart Home Planner</h1>
             <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
           </div>
+          <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />
           <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
             <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
           </button>
@@ -130,6 +178,12 @@ export default function App() {
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
         </header>
+
+        {saveFailed && (
+          <p role="alert" className="mb-4 rounded-2xl border border-danger p-3 text-sm text-danger print:hidden">
+            Your browser wouldn't let us save on this device (private mode or storage is full), so changes will be lost when you close this tab. Use the share link to keep your plan.
+          </p>
+        )}
 
         {/* Progress: numbered steps you can click back to. */}
         <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
