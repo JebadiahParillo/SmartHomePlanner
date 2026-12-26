@@ -89,3 +89,13 @@ describe("compareEcosystems", () => {
     expect(compareEcosystems(base).every((c) => c.exampleOnly)).toBe(true);
   });
 });
+
+describe("exclusions", () => {
+  it("are left out of every column, so totals match the plan on screen", () => {
+    const bans = { products: [], brands: ["Lutron"] };
+    const plain = compareEcosystems(base);
+    const banned = compareEcosystems({ ...base, bans });
+    expect(banned).toHaveLength(plain.length);
+    expect(banned.map((c) => c.total)).not.toEqual(plain.map((c) => c.total));
+  });
+});

@@ -1,5 +1,6 @@
 import type { Home, PlanResult } from "@shp/engine";
 import { fromParts, type SharedPlan } from "./share";
+import { hasBans, type Bans } from "./expert";
 import type { Pick, PickSummary } from "./picks";
 
 /** Everything the three exports are built from. */
@@ -9,6 +10,7 @@ export interface ExportInput {
   tier: number;
   fewestHubs: boolean;
   overrides: Record<string, string>;
+  bans?: Bans;
   result: PlanResult;
   summary: PickSummary;
 }
@@ -43,7 +45,7 @@ export function csvList({ result, summary }: ExportInput): string {
 const FORMAT = "smart-home-planner";
 
 /** The plan as a file that can be opened again, plus a readable list of what was picked. */
-export function planJson({ home, ecosystemId, tier, fewestHubs, overrides, result, summary }: ExportInput): string {
+export function planJson({ home, ecosystemId, tier, fewestHubs, overrides, bans, result, summary }: ExportInput): string {
   const items = result.slots.flatMap((s) => {
     const p = summary.picks.get(s.id);
     return p
@@ -54,7 +56,7 @@ export function planJson({ home, ecosystemId, tier, fewestHubs, overrides, resul
     format: FORMAT,
     version: 1,
     note: "Prices marked example are placeholders, not quotes.",
-    plan: { home, ecosystemId, tier, fewestHubs, overrides },
+    plan: { home, ecosystemId, tier, fewestHubs, overrides, ...(hasBans(bans) ? { bans } : {}) },
     hubs: summary.hubs.map((h) => ({ hubId: h.hubId, name: h.name, price: h.price })),
     items,
     total: summary.total,
@@ -66,9 +68,9 @@ export function planJson({ home, ecosystemId, tier, fewestHubs, overrides, resul
 export function parsePlanJson(text: string): { ok: true; plan: SharedPlan } | { ok: false; message: string } {
   const bad = { ok: false as const, message: "That file isn't a Smart Home Planner plan." };
   try {
-    const d = JSON.parse(text) as { format?: unknown; version?: unknown; plan?: { home?: unknown; ecosystemId?: unknown; tier?: unknown; fewestHubs?: unknown; overrides?: unknown } };
+    const d = JSON.parse(text) as { format?: unknown; version?: unknown; plan?: { home?: unknown; ecosystemId?: unknown; tier?: unknown; fewestHubs?: unknown; overrides?: unknown; bans?: unknown } };
     if (d?.format !== FORMAT || d.version !== 1 || !d.plan) return bad;
-    const r = fromParts({ h: d.plan.home, e: d.plan.ecosystemId, t: d.plan.tier, f: d.plan.fewestHubs, o: d.plan.overrides });
+    const r = fromParts({ h: d.plan.home, e: d.plan.ecosystemId, t: d.plan.tier, f: d.plan.fewestHubs, o: d.plan.overrides, b: d.plan.bans });
     return r.ok ? r : bad;
   } catch {
     return bad;

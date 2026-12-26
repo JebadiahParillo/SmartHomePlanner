@@ -1,4 +1,5 @@
 import { defaultCatalog, plan, type Home } from "@shp/engine";
+import { applyBans, NO_BANS, type Bans } from "./expert";
 import { choosePicks, type PickSummary } from "./picks";
 
 export interface HubVariant {
@@ -32,8 +33,9 @@ export function picksFor(
   overrides: Record<string, string>,
   livePrices: Record<string, number>,
   storePrices: Record<string, number>,
+  bans: Bans = NO_BANS,
 ): PickSummary {
-  const result = plan(home, ecosystemId, defaultCatalog, { fewestHubs });
+  const result = plan(home, ecosystemId, applyBans(defaultCatalog, bans), { fewestHubs });
   return choosePicks(result, tierPref, overrides, livePrices, storePrices, !fewestHubs);
 }
 
@@ -46,9 +48,10 @@ export function hubVariants(
   tierPref: number,
   livePrices: Record<string, number>,
   storePrices: Record<string, number>,
+  bans: Bans = NO_BANS,
 ): HubVariants {
-  const hubLight = variant(picksFor(home, ecosystemId, true, tierPref, {}, livePrices, storePrices));
-  const cheapest = variant(picksFor(home, ecosystemId, false, tierPref, {}, livePrices, storePrices));
+  const hubLight = variant(picksFor(home, ecosystemId, true, tierPref, {}, livePrices, storePrices, bans));
+  const cheapest = variant(picksFor(home, ecosystemId, false, tierPref, {}, livePrices, storePrices, bans));
   const cheaper = cheapest.total < hubLight.total;
   const explanation = cheaper
     ? `Hub-light buys ${plural(hubLight.hubs)} and keeps setup simple. Cheapest saves about $${round(hubLight.total - cheapest.total)} by taking the lowest-priced device everywhere, but needs ${plural(cheapest.hubs)}.`

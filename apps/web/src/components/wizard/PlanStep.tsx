@@ -2,11 +2,12 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "@heroui/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Info, Link2, Pencil, Printer, Radio as RadioIcon, Store, Zap } from "lucide-react";
-import { defaultCatalog, meshAdvice, type Home, type Offering, type PlanResult, type Slot } from "@shp/engine";
+import { defaultCatalog, meshAdvice, type Guide, type Home, type Offering, type PlanResult, type ProtocolId, type Slot } from "@shp/engine";
 import type { PickSummary } from "../../lib/picks";
 import { iconForNeed } from "../../lib/icons";
 import { NEED_COPY, SUBSCRIPTION_NEEDS } from "../../lib/wizard";
 import { plainNotes } from "../../lib/notes";
+import { PAIRING_NOTE, pairingChecklist, pairingLines, protocolLabel } from "../../lib/pairing";
 import { discontinuedPicks } from "../../lib/swaps";
 import { guideFor, guideLines, toolsAndSupplies, toolsLines } from "../../lib/guideText";
 import { roomProgress, STATUSES, statusOf, stillToBuy, testLine, type Progress, type Status } from "../../lib/progress";
@@ -117,7 +118,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
             <Zap size={16} /> Installer pack
           </button>
           {EXPORTS.map((x) => (
-            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, fewestHubs, overrides, result, summary }))} className="btn-soft">
+            <button key={x.file} type="button" onClick={() => download(x.file, x.type, x.make({ home, ecosystemId, tier, fewestHubs, overrides, bans, result, summary }))} className="btn-soft">
               <Download size={16} /> {x.label}
             </button>
           ))}
@@ -210,6 +211,7 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
                   <span className="text-xs text-muted">
                     Used by {result.slots.filter((s) => summary.picks.get(s.id)?.offering.via.kind === "hub" && (summary.picks.get(s.id)!.offering.via as { hubId: string }).hubId === h.hubId).reduce((n, s) => n + s.quantity, 0)} of your devices
                     {h.extra && " · added by a product you chose"}
+                    {h.coveredBy && ` · your ${h.coveredBy} is this hub, so it is counted once`}
                   </span>
                 </span>
                 <span className="font-semibold tabular-nums">{money(h.price)}</span>
@@ -219,14 +221,14 @@ export function PlanStep({ home, result, summary, ecosystemId, fewestHubs, onFew
         </section>
       )}
 
-      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} onFewestHubs={onFewestHubs} />
+      <HubChoice home={home} ecosystemId={ecosystemId} tier={tier} prices={prices} fewestHubs={fewestHubs} bans={bans} onFewestHubs={onFewestHubs} />
 
       <label className="flex items-center gap-2 text-sm text-muted print:hidden">
         <input type="checkbox" checked={expert} onChange={(e) => onExpert(e.target.checked)} /> Expert mode: table view, radios, hubs, pin and exclude
       </label>
       {expert && <ExpertPanel result={result} summary={summary} bans={bans} onBan={onBan} onPin={onPin} />}
 
-      <EcosystemCompare home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
+      <EcosystemCompare bans={bans} home={home} ecosystemId={ecosystemId} fewestHubs={fewestHubs} tier={tier} overrides={overrides} prices={prices} livePrices={livePrices} onSwitch={onEcosystem} />
 
       <MeshCoverage home={home} result={result} />
 
@@ -449,6 +451,7 @@ function LineItem({
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
                       </span>
                     </button>
+                    {o.actsAsHub && <span className="text-xs text-accent"><Plain>{`Also your ${shortHub(o.actsAsHub)} hub`}</Plain></span>}
                     {o.needsExtraHub && <span className="text-xs text-warning"><Plain>{`Adds a hub (${shortHub((o.via as { hubId: string }).hubId)})`}</Plain></span>}
                     <span className="text-xs text-muted">
                       <Plain>{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : ""}</Plain>
@@ -537,9 +540,20 @@ function ToolsList({ result }: { result: PlanResult }) {
   );
 }
 
+/** Connection types of the devices in the guide, in the order they first appear. */
+function pickedProtocols(result: PlanResult, guide: Guide): ProtocolId[] {
+  const out: ProtocolId[] = [];
+  for (const d of guide.devices) {
+    const o = result.offerings.find((x) => x.slotId === d.slotId && x.productId === d.productId);
+    if (o && !out.includes(o.protocolUsed)) out.push(o.protocolUsed);
+  }
+  return out;
+}
+
 function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSummary }) {
   const guide = guideFor(result, summary);
   if (!guide.devices.length) return null;
+  const protocols = pickedProtocols(result, guide);
   const Steps = ({ steps }: { steps: string[] }) => (
     <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
       {steps.map((s) => (
@@ -560,6 +574,22 @@ function ConnectGuide({ result, summary }: { result: PlanResult; summary: PickSu
             </div>
           ))}
         </div>
+      )}
+      {protocols.length > 0 && (
+        <details className="rounded-2xl border border-border bg-surface p-4" data-testid="pairing-help">
+          <summary className="cursor-pointer font-medium">First pairing: setup codes and QR codes</summary>
+          <p className="mt-2 text-sm text-muted">{PAIRING_NOTE}</p>
+          {protocols.map((p) => (
+            <div key={p} className="mt-3">
+              <p className="text-sm font-medium">{protocolLabel(p)}</p>
+              <ul className="space-y-0.5 text-sm text-muted">
+                {pairingChecklist(p).map((c) => (
+                  <li key={c}>☐ {c}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
       )}
       {guide.rooms.map((room) => (
         <div key={room.roomId} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
@@ -624,7 +654,7 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     : summary.total;
   lines.push("", `${progress ? "Still to buy" : "Total"}: ${money(total)} (example prices; permanent electrical work may require a licensed electrician)`);
   const mesh = meshLines(meshAdvice(result, home));
-  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), ...(mesh.length ? ["", ...mesh] : []));
+  lines.push("", ...toolsLines(toolsAndSupplies(result)), ...guideLines(guideFor(result, summary)), "", ...pairingLines(pickedProtocols(result, guideFor(result, summary))), ...(mesh.length ? ["", ...mesh] : []));
   const text = lines.join("\n");
   navigator.clipboard
     ?.writeText(text)
@@ -739,8 +769,8 @@ function PhasePanel({
 }
 
 /** Hub-light vs Cheapest: what each costs, how many hubs it needs, and which one the plan uses. */
-function HubChoice({ home, ecosystemId, tier, prices, fewestHubs, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; prices: Record<string, number>; fewestHubs: boolean; onFewestHubs: (on: boolean) => void }) {
-  const v = hubVariants(home, ecosystemId, tier, prices, {});
+function HubChoice({ home, ecosystemId, tier, prices, fewestHubs, bans, onFewestHubs }: { home: Home; ecosystemId: string; tier: number; prices: Record<string, number>; fewestHubs: boolean; bans: Bans; onFewestHubs: (on: boolean) => void }) {
+  const v = hubVariants(home, ecosystemId, tier, prices, {}, bans);
   if (v.hubLight.hubs === 0 && v.cheapest.hubs === 0) return null;
   const card = (title: string, on: boolean, variant: typeof v.hubLight, pick: () => void) => (
     <button

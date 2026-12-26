@@ -73,6 +73,8 @@ export function validateCatalogReferences(c: Catalog): string[] {
       if (!hub) problems.push(`product ${p.id}: unknown bridge ${b}`);
       else if (hub.kind !== "vendor-bridge") problems.push(`product ${p.id}: ${b} is not a vendor bridge`);
     }
+    if (p.actsAsHub && !hubById.has(p.actsAsHub)) problems.push(`product ${p.id}: unknown hub ${p.actsAsHub}`);
+    for (const eid of p.ecosystems) if (!ecoIds.has(eid)) problems.push(`product ${p.id}: unknown ecosystem ${eid}`);
     if (!p.price.isExample) problems.push(`product ${p.id}: sample prices must be marked isExample`);
   }
   for (const h of c.hubs) if (!h.price.isExample) problems.push(`hub ${h.id}: sample prices must be marked isExample`);

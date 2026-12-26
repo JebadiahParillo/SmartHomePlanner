@@ -63,4 +63,27 @@ describe("share links", () => {
     const r = await decodeShare(await encodeShare({ ...shared, tier: 7 }));
     expect(r.ok && r.plan.tier).toBe(2);
   });
+
+  describe("exclusions travel with the plan", () => {
+    const banned: SharedPlan = { ...shared, overrides: {}, bans: { products: [], brands: ["Lutron"] } };
+
+    it("round-trips, so the person opening the link sees the same products and total", async () => {
+      const back = await decodeShare(await encodeShare(banned));
+      expect(back.ok).toBe(true);
+      if (!back.ok) return;
+      expect(back.plan.bans).toEqual(banned.bans);
+      const bansOf = (s: SharedPlan) => s.bans ?? { products: [], brands: [] };
+      const withBans = (s: SharedPlan) => picksFor(s.home, s.ecosystemId, s.fewestHubs, s.tier, s.overrides, {}, {}, bansOf(s));
+      expect(withBans(back.plan).total).toBe(withBans(banned).total);
+      expect([...withBans(back.plan).picks.values()].some((p) => p.offering.brand === "Lutron")).toBe(false);
+    });
+
+    it("opens without exclusions from an older link, and drops junk", async () => {
+      const { fromParts } = await import("./share");
+      const old = fromParts({ h: shared.home, e: shared.ecosystemId, t: 1, o: {} });
+      expect(old.ok && old.plan.bans).toBeUndefined();
+      const junk = fromParts({ h: shared.home, e: shared.ecosystemId, t: 1, o: {}, b: { products: [1, "tapo-s505"], brands: "x" } });
+      expect(junk.ok && junk.plan.bans).toEqual({ products: ["tapo-s505"], brands: [] });
+    });
+  });
 });

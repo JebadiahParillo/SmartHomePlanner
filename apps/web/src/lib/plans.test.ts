@@ -98,3 +98,25 @@ describe("saved plans", () => {
     expect(s.plans[0]!.data.floorPlan.deviceOffsets).toEqual({ a: { dx: 1, dy: 2 } });
   });
 });
+
+describe("exclusions belong to one plan", () => {
+  it("start empty, and stay in the plan they were made in", async () => {
+    const { newPlanData, startStore, updateCurrent, duplicatePlan, switchPlan } = await import("./plans");
+    const s0 = startStore(() => undefined);
+    const firstId = s0.currentId;
+    const s1 = updateCurrent(s0, { ...newPlanData(), bans: { products: [], brands: ["Lutron"] } });
+    const s2 = duplicatePlan(s1);
+    const copy = s2.plans.find((p) => p.id === s2.currentId)!;
+    expect(copy.data.bans).toEqual({ products: [], brands: ["Lutron"] });
+    const s3 = updateCurrent(s2, { ...copy.data, bans: { products: [], brands: [] } });
+    expect(s3.plans.find((p) => p.id === firstId)!.data.bans.brands).toEqual(["Lutron"]);
+    expect(switchPlan(s3, firstId).plans.find((p) => p.id === firstId)!.data.bans.brands).toEqual(["Lutron"]);
+  });
+
+  it("are empty for plans saved before this existed", async () => {
+    const { parseStore, newPlanData } = await import("./plans");
+    const { bans: _b, ...old } = newPlanData();
+    const s = parseStore({ currentId: "a", plans: [{ id: "a", name: "A", updatedAt: "x", data: old }] });
+    expect(s!.plans[0]!.data.bans).toEqual({ products: [], brands: [] });
+  });
+});

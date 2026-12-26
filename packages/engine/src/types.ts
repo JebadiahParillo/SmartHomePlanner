@@ -41,6 +41,8 @@ export interface Offering {
   needsExtraHub: boolean;
   requiresNeutral: boolean;
   supportsThreeWay: boolean;
+  /** Set when this speaker or display is also a hub (e.g. HomePod mini): the hub's id. */
+  actsAsHub: string | null;
   /** The engine's default pick for this slot. Exactly one per slot that has offerings. */
   recommended: boolean;
   link: string | null;
@@ -55,6 +57,8 @@ export interface RequiredHub {
   kind: Hub["kind"];
   reason: string;
   forSlotIds: string[];
+  /** Set when a recommended speaker or display in the plan is this hub: the slot that supplies it. Its price is then 0. */
+  includedInSlotId: string | null;
   price: number;
   priceIsExample: boolean;
 }

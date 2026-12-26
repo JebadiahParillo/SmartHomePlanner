@@ -1,4 +1,5 @@
 import { defaultCatalog, Home, type Home as HomeT } from "@shp/engine";
+import { cleanBans, hasBans, type Bans } from "./expert";
 
 /** Everything a link carries: enough to rebuild the same plan and total. */
 export interface SharedPlan {
@@ -8,6 +9,8 @@ export interface SharedPlan {
   /** Fewest hubs (true) or lowest price per device (false). Links made before this existed mean false. */
   fewestHubs: boolean;
   overrides: Record<string, string>;
+  /** Products and brands left out of the plan. Absent means none, so older links open as before. */
+  bans?: Bans;
 }
 
 export type Decoded = { ok: true; plan: SharedPlan } | { ok: false; message: string };
@@ -26,12 +29,12 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
 
 /** Compact, URL-safe text for a plan: deflated JSON, base64url, with a version prefix. */
 export async function encodeShare(p: SharedPlan): Promise<string> {
-  const json = JSON.stringify({ h: p.home, e: p.ecosystemId, t: p.tier, f: p.fewestHubs ? 1 : 0, o: p.overrides });
+  const json = JSON.stringify({ h: p.home, e: p.ecosystemId, t: p.tier, f: p.fewestHubs ? 1 : 0, o: p.overrides, ...(hasBans(p.bans) ? { b: p.bans } : {}) });
   return VERSION + b64(await pipe(new TextEncoder().encode(json), new CompressionStream("deflate-raw")));
 }
 
 /** Checks decoded parts against the catalog and clamps what can be clamped. Shared by links and JSON files. */
-export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown }): Decoded {
+export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown; b?: unknown }): Decoded {
   const home = Home.safeParse(d.h);
   if (!home.success) return { ok: false, message: BAD };
   const needIds = new Set(defaultCatalog.needs.map((n) => n.id));
@@ -40,14 +43,18 @@ export function fromParts(d: { h: unknown; e: unknown; t: unknown; o: unknown; f
   const overrides: Record<string, string> = {};
   if (d.o && typeof d.o === "object") for (const [k, v] of Object.entries(d.o)) if (typeof v === "string") overrides[k] = v;
   const tier = typeof d.t === "number" && Number.isFinite(d.t) ? Math.min(2, Math.max(0, Math.round(d.t))) : 1;
-  return { ok: true, plan: { home: home.data as HomeT, ecosystemId: d.e, tier, fewestHubs: d.f === 1 || d.f === true, overrides } };
+  const bans = cleanBans(d.b);
+  return {
+    ok: true,
+    plan: { home: home.data as HomeT, ecosystemId: d.e, tier, fewestHubs: d.f === 1 || d.f === true, overrides, ...(hasBans(bans) ? { bans } : {}) },
+  };
 }
 
 export async function decodeShare(code: string): Promise<Decoded> {
   if (!code.startsWith(VERSION)) return { ok: false, message: BAD };
   try {
     const raw = await pipe(unb64(code.slice(VERSION.length)), new DecompressionStream("deflate-raw"));
-    const d = JSON.parse(new TextDecoder().decode(raw)) as { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown };
+    const d = JSON.parse(new TextDecoder().decode(raw)) as { h: unknown; e: unknown; t: unknown; o: unknown; f?: unknown; b?: unknown };
     return fromParts(d);
   } catch {
     return { ok: false, message: BAD };

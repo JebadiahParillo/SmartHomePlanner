@@ -448,5 +448,19 @@
         "optional": false
       }
     ]
+  },
+  {
+    "id": "smart-speaker",
+    "name": "Smart speaker",
+    "category": "voice",
+    "isWallSwitch": false,
+    "tools": []
+  },
+  {
+    "id": "smart-display",
+    "name": "Smart display",
+    "category": "voice",
+    "isWallSwitch": false,
+    "tools": []
   }
 ]
