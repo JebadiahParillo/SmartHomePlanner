@@ -61,7 +61,7 @@ export const Hub = z.object({
 export const DeviceClass = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera"]),
+  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
 });

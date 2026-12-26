@@ -14,6 +14,7 @@ import {
   Globe,
   House,
   KeyRound,
+  Droplets,
   Lightbulb,
   Mic,
   Network,
@@ -47,7 +48,7 @@ import {
 } from "../../lib/wizard";
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
 
-const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer };
+const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
 const roomIcon: Record<string, LucideIcon> = {
   living: Sofa,
   bedroom: BedDouble,
