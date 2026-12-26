@@ -44,6 +44,25 @@ describe("search helpers", () => {
   });
 });
 
+describe("isLikelyMatch, stricter", () => {
+  const echo = { brand: "Amazon", name: "Echo Dot (5th Gen)" };
+  const zen76 = { brand: "Zooz", name: "Zooz ZEN76 S2 Z-Wave Dimmer" };
+  it("needs every model number in the title, not just half the words", () => {
+    expect(isLikelyMatch("Zooz ZEN77 V3.0 Z-Wave Plus 700 Series S2 Smart Dimmer", zen76)).toBe(false);
+    expect(isLikelyMatch("Zooz ZEN76 S2 Z-Wave Dimmer Switch", zen76)).toBe(true);
+  });
+  it("rejects bundles, kids editions, mounts and refurbished units the product name doesn't mention", () => {
+    expect(isLikelyMatch("Amazon Echo Dot Kids", echo)).toBe(false);
+    expect(isLikelyMatch("Amazon Echo Dot 5th Gen Wall Mount", echo)).toBe(false);
+    expect(isLikelyMatch("Amazon Echo Dot 5th Gen 3-pack bundle", echo)).toBe(false);
+    expect(isLikelyMatch("Amazon Echo Dot 5th Gen Refurbished", echo)).toBe(false);
+    expect(isLikelyMatch("Amazon Echo Dot 5th Gen Smart Speaker", echo)).toBe(true);
+  });
+  it("allows an excluded word when the product name itself has it", () => {
+    expect(isLikelyMatch("Lutron Caseta Smart Dimmer & Remote Kit", { brand: "Lutron", name: "Caseta Dimmer Kit" })).toBe(true);
+  });
+});
+
 describe("Best Buy adapter", () => {
   it("ANDs keyword terms, sends the key as apiKey, and maps products", async () => {
     const { fn, calls } = fakeFetch({
@@ -151,6 +170,19 @@ describe("Google Shopping (SerpApi) adapter", () => {
     ]);
   });
 
+  it("prefers a direct store link when the result has one", async () => {
+    const { fn } = fakeFetch({
+      "serpapi.com": () =>
+        json({
+          shopping_results: [
+            { title: "TP-Link Tapo P125M", source: "Best Buy", extracted_price: 12.99, product_link: "https://g.example/1", link: "https://store.example/p125m" },
+          ],
+        }),
+    });
+    const offers = await googleShopping.search("q", { SERPAPI_KEY: "sk" }, fn);
+    expect(offers[0]).toMatchObject({ url: "https://store.example/p125m" });
+  });
+
   it("surfaces SerpApi's error message", async () => {
     const { fn } = fakeFetch({ "serpapi.com": () => json({ error: "Invalid API key." }, 401) });
     await expect(googleShopping.search("q", { SERPAPI_KEY: "bad" }, fn)).rejects.toThrow(/Invalid API key/);
@@ -165,7 +197,7 @@ describe("livePrices", () => {
     expect(fn).not.toHaveBeenCalled();
   });
 
-  it("filters loose matches, sorts by price, caches, and isolates supplier errors", async () => {
+  it("filters loose matches and packs, sorts by price, caches, and isolates supplier errors", async () => {
     const { fn, calls } = fakeFetch({
       "api.bestbuy.com": () =>
         json({
@@ -180,7 +212,7 @@ describe("livePrices", () => {
     const env = { BESTBUY_API_KEY: "k", EBAY_CLIENT_ID: "id", EBAY_CLIENT_SECRET: "s" };
     const first = await livePrices(plug, env, fn);
     const bb = first.results.find((r) => r.supplier === "bestbuy")!;
-    expect(bb.status === "ok" && bb.offers.map((o) => o.url)).toEqual(["u2", "u1"]);
+    expect(bb.status === "ok" && bb.offers.map((o) => o.url)).toEqual(["u2"]); // the 2-pack is no longer a match: its price is not one unit's
     expect(first.results.find((r) => r.supplier === "ebay")!.status).toBe("error");
 
     const second = await livePrices(plug, env, fn);
