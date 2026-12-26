@@ -17,7 +17,7 @@ import { PlansMenu } from "./components/PlansMenu";
 import { HistoryMenu } from "./components/HistoryMenu";
 import { jumpTo, newHistory, record, redo, redoable, undo, undoable, type History, type Snapshot } from "./lib/history";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
-import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
+import { STEPS, blockerFor, blockerKey, deviceCount, emptyHome, homeFromKit, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
 import { Landing } from "./components/Landing";
 import { GlossaryPage } from "./components/Plain";
@@ -27,8 +27,10 @@ import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
 import { PlanStep } from "./components/wizard/PlanStep";
 import { Segmented } from "./components/wizard/ui";
+import { LanguagePicker, TranslationNote, useI18n } from "./components/I18n";
 
 export default function App() {
+  const { t } = useI18n();
   const [themeMode, setThemeMode] = useThemeMode();
   const [store, setStore] = useState<PlansStore>(
     () => parseStore(load<unknown>(PLANS_KEY, null)) ?? startStore((k) => load<unknown>(k, undefined)),
@@ -216,7 +218,8 @@ export default function App() {
   );
 
   const idx = STEPS.findIndex((s) => s.id === step);
-  const blocker = blockerFor(step, home);
+  const blockerK = blockerKey(step, home);
+  const blocker = blockerK ? t(blockerK) : null;
   const go = (s: StepId) => {
     setStep(s);
     top.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -241,40 +244,43 @@ export default function App() {
   return (
     <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
-      <a href="#main" className="skip-link">Skip to main content</a>
+      <a href="#main" className="skip-link">{t("skip.main")}</a>
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
-            <p className="label-mono hidden text-muted sm:block">Sheet 1 · Smart home plan</p>
+            <p className="label-mono hidden text-muted sm:block">{t("app.sheet")}</p>
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">
-              <button type="button" onClick={() => setWelcome(true)} className="text-left">Smart Home Planner</button>
+              <button type="button" onClick={() => setWelcome(true)} className="text-left">{t("app.name")}</button>
             </h1>
-            <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
+            <p className="hidden text-sm text-muted sm:block">{t("app.tagline")}</p>
           </div>
           {!welcome && <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />}
           {!welcome && <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />}
           {!welcome && (
-            <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
-              <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
+            <button type="button" onClick={startOver} aria-label={t("header.startOver")} className="btn-soft touch print:hidden">
+              <RotateCcw size={14} /> <span className="hidden sm:inline">{t("header.startOver")}</span>
             </button>
           )}
-          <button type="button" onClick={() => setShowGlossary((g) => !g)} aria-expanded={showGlossary} aria-label="Glossary" className="btn-soft touch print:hidden">
-            <BookOpen size={14} /> <span className="hidden sm:inline">Glossary</span>
+          <button type="button" onClick={() => setShowGlossary((g) => !g)} aria-expanded={showGlossary} aria-label={t("header.glossary")} className="btn-soft touch print:hidden">
+            <BookOpen size={14} /> <span className="hidden sm:inline">{t("header.glossary")}</span>
           </button>
-          <button type="button" onClick={() => setShowPrivacy((g) => !g)} aria-expanded={showPrivacy} aria-label="Privacy" className="btn-soft touch print:hidden">
-            <ShieldCheck size={14} /> <span className="hidden sm:inline">Privacy</span>
+          <button type="button" onClick={() => setShowPrivacy((g) => !g)} aria-expanded={showPrivacy} aria-label={t("header.privacy")} className="btn-soft touch print:hidden">
+            <ShieldCheck size={14} /> <span className="hidden sm:inline">{t("header.privacy")}</span>
           </button>
+          <LanguagePicker />
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
           </span>
         </header>
 
+        <TranslationNote />
+
         {saveFailed && (
           <p role="alert" className="mb-4 rounded-2xl border border-danger p-3 text-sm text-danger print:hidden">
-            Your browser wouldn't let us save on this device (private mode or storage is full), so changes will be lost when you close this tab. Use the share link to keep your plan.
+            {t("save.failed")}
           </p>
         )}
 
@@ -318,9 +324,9 @@ export default function App() {
           </main>
         ) : (
         <>
-        <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
+        <nav aria-label={t("nav.steps")} className="mb-6 print:hidden sm:mb-8">
           <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
-            {stepLabel(step)}
+            {t("step.marker", { n: idx + 1, total: STEPS.length, name: t(`step.${step}`) })}
           </p>
           <ol className="flex items-center gap-2">
             {STEPS.map((s, i) => {
@@ -343,8 +349,8 @@ export default function App() {
                     >
                       <span aria-hidden="true" className="contents">{done ? <Check size={16} strokeWidth={3} /> : i + 1}</span>
                     </span>
-                    <span className="sr-only">Step {i + 1} of {STEPS.length}: {s.title}{done ? ", done" : ""}</span>
-                    <span aria-hidden="true" className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{s.title}</span>
+                    <span className="sr-only">{t(done ? "step.ofDone" : "step.of", { n: i + 1, total: STEPS.length, name: t(`step.${s.id}`) })}</span>
+                    <span aria-hidden="true" className={`hidden sm:inline ${current ? "" : "text-muted"}`}>{t(`step.${s.id}`)}</span>
                   </button>
                   {i < STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded ${done ? "bg-accent" : "bg-border"}`} />}
                 </li>
@@ -397,14 +403,14 @@ export default function App() {
               summary && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                    <h2 className="text-xl font-semibold">Your plan</h2>
+                    <h2 className="text-xl font-semibold">{t("plan.title")}</h2>
                     <Segmented<"list" | "map">
-                      label="Show as"
+                      label={t("plan.showAs")}
                       value={planView}
                       onChange={setPlanView}
                       options={[
-                        { id: "list", label: "Shopping list" },
-                        { id: "map", label: "See it in your home" },
+                        { id: "list", label: t("plan.list") },
+                        { id: "map", label: t("plan.map") },
                       ]}
                     />
                   </div>
@@ -471,7 +477,7 @@ export default function App() {
             ))}
           {step === "start" && (
             <p className="mt-8 text-center text-sm text-muted">
-              Just looking?{" "}
+              {t("start.justLooking")}{" "}
               <button
                 type="button"
                 className="font-medium text-accent hover:underline"
@@ -482,7 +488,7 @@ export default function App() {
                   go("plan");
                 }}
               >
-                Open an example home
+                {t("start.openExample")}
               </button>
             </p>
           )}
@@ -492,23 +498,23 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      {!welcome && <div role="region" aria-label="Plan total and navigation" className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
+      {!welcome && <div role="region" aria-label={t("nav.bar")} className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => go(STEPS[idx - 1]!.id)}
             disabled={idx === 0}
-            aria-label="Back"
+            aria-label={t("nav.back")}
             className="btn-soft touch disabled:invisible"
           >
-            <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
+            <ArrowLeft size={16} /> <span className="hidden sm:inline">{t("nav.back")}</span>
           </button>
           <div className="min-w-0 flex-1 text-center leading-tight max-sm:text-left">
-            <span className="label-mono block text-muted">Total</span>
+            <span className="label-mono block text-muted">{t("nav.total")}</span>
             <AnimatedMoney value={summary?.total ?? 0} className="text-lg font-bold sm:text-xl" />
             <p className="label-mono hidden truncate text-muted sm:block">
-              {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
-              {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
+              {t("bar.counts", { devices: deviceCount(home), rooms: home.rooms.length })} ·{" "}
+              {snapshot ? t("bar.prices.snapshot", { date: snapshot.generatedAt.slice(0, 10) }) : t("bar.prices.example")}
             </p>
           </div>
           {idx < STEPS.length - 1 ? (
@@ -519,13 +525,13 @@ export default function App() {
               title={blocker ?? undefined}
               className={`touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
-              {blocker ?? (idx === STEPS.length - 2 ? "See my plan" : `Next: ${STEPS[idx + 1]!.title}`)}
+              {blocker ?? (idx === STEPS.length - 2 ? t("nav.seePlan") : t("nav.next", { name: t(`step.${STEPS[idx + 1]!.id}`) }))}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
             <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
-              {planView === "list" ? "See it in your home" : "Shopping list"}
+              {planView === "list" ? t("plan.map") : t("plan.list")}
             </button>
           )}
         </div>
