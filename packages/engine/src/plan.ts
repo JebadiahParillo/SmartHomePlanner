@@ -28,11 +28,21 @@ interface WorkingSlot {
   candidates: Candidate[];
 }
 
+export interface PlanOptions {
+  /** Search for the smallest possible set of hubs (never more hubs than the default plan). */
+  fewestHubs?: boolean;
+}
+
 /**
  * Turn a home plan into a compatible parts list for one ecosystem.
  * Pure function: same inputs → same output. Throws on an unknown ecosystem or malformed home.
  */
-export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = defaultCatalog): PlanResult {
+export function plan(
+  homeInput: Home,
+  ecosystemId: string,
+  catalog: Catalog = defaultCatalog,
+  options: PlanOptions = {},
+): PlanResult {
   const home = HomeSchema.parse(homeInput);
   const eco = catalog.ecosystems.find((e) => e.id === ecosystemId);
   if (!eco) throw new Error(`Unknown ecosystem: ${ecosystemId}`);
@@ -147,7 +157,7 @@ export function plan(homeInput: Home, ecosystemId: string, catalog: Catalog = de
   const demands: HubDemand[] = working
     .filter((w) => w.candidates.length > 0 && !w.candidates.some((c) => c.routes.some(isNative)))
     .map((w) => ({ slotId: w.slot.id, routes: w.candidates.flatMap((c) => c.routes) }));
-  const chosenHubs = new Set(selectHubs(demands, hubById));
+  const chosenHubs = new Set(selectHubs(demands, hubById, { fewest: options.fewestHubs }));
 
   // 3. Offerings: best route per product, then up to one per tier (filled to MAX_OFFERINGS).
   const offerings: Offering[] = [];
