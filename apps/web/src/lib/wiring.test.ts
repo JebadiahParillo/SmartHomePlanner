@@ -23,6 +23,24 @@ describe("neutral wire guide", () => {
     expect(all).toMatch(/licensed electrician/);
   });
 
+  it("illustrates the tester step and both outcomes, each with alt text", () => {
+    const figs = NEUTRAL_GUIDE.steps.map((s) => s.figure).filter(Boolean);
+    expect(figs).toEqual(expect.arrayContaining(["tester", "box-neutral"]));
+    for (const f of NEUTRAL_GUIDE.figures) expect(f.alt.length).toBeGreaterThan(30);
+    expect(NEUTRAL_GUIDE.figures.map((f) => f.id).sort()).toEqual(["box-neutral", "box-no-neutral", "tester"]);
+  });
+
+  it("cites a safety body for testing before touching and for aluminum wiring", () => {
+    const urls = NEUTRAL_GUIDE.sources.map((s) => s.url).join(" ");
+    expect(urls).toMatch(/esfi\.org/);
+    expect(urls).toMatch(/cpsc\.gov/);
+  });
+
+  it("names the warning signs that mean stop and get an electrician", () => {
+    expect(all).toMatch(/warm/);
+    expect(all).toMatch(/burning/);
+  });
+
   it("cites its sources with links, and says it is not electrical advice", () => {
     expect(NEUTRAL_GUIDE.sources.length).toBeGreaterThanOrEqual(2);
     for (const s of NEUTRAL_GUIDE.sources) expect(s.url).toMatch(/^https:\/\//);
