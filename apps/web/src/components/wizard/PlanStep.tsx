@@ -15,6 +15,7 @@ import { LivePriceDrawer } from "../PriceDrawer";
 import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
+import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
 const shortHub = (id: string) => hubById.get(id)?.name.replace(/\s*\(.*\)/, "") ?? id;
@@ -32,12 +33,18 @@ interface Props {
   overrides: Record<string, string>;
   progress: Progress;
   onProgress: (slotId: string, status: Status) => void;
+  phases: Phases;
+  budget: number | null;
+  /** productId → unit price in use (store or typed in), for budget suggestions. */
+  prices: Record<string, number>;
+  onPhase: (slotIds: string[], phase: Phase) => void;
+  onBudget: (budget: number | null) => void;
   onPick: (slotId: string, productId: string) => void;
   onLivePrice: (productId: string, price: number) => void;
   onEdit: (step: "rooms" | "devices", roomId?: string) => void;
 }
 
-export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
+export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOnline, shareLink, tier, overrides, phases, budget, prices, onPhase, onBudget, progress, onProgress, onPick, onLivePrice, onEdit }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [skipBought, setSkipBought] = useState(false);
   const guide = guideFor(result, summary);
@@ -46,6 +53,9 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
   const hasCams = result.slots.some((s) => SUBSCRIPTION_NEEDS.has(s.needId));
   const eco = ECOSYSTEM_COPY[ecosystemId]?.title ?? ecosystemId;
   const devices = result.slots.reduce((n, s) => n + s.quantity, 0);
+  const totals = phaseTotals(result, summary, phases);
+  const advice = budgetAdvice(result, summary, phases, budget, prices);
+  const phased = totals.later > 0;
 
   return (
     <div className="space-y-6">
@@ -60,7 +70,7 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={() => copyList(home, result, summary, eco, skipBought ? progress : null)} className="btn-soft">
+          <button type="button" onClick={() => copyList(home, result, summary, eco, phases, skipBought ? progress : null)} className="btn-soft">
             <Copy size={16} /> Copy list
           </button>
           <label className="flex items-center gap-1.5 text-sm text-muted">
@@ -84,6 +94,19 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
           ))}
         </div>
       </div>
+
+      <PhasePanel
+        result={result}
+        summary={summary}
+        phases={phases}
+        totals={totals}
+        phased={phased}
+        budget={budget}
+        advice={advice}
+        onBudget={onBudget}
+        onPhase={onPhase}
+        onPick={onPick}
+      />
 
       {shareLink && (
         <label className="flex flex-wrap items-center gap-2 text-sm text-muted print:hidden">
@@ -156,6 +179,18 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                 <Pencil size={12} /> Edit
               </button>
               {slots.length > 0 && <RoomProgress slots={slots} progress={progress} />}
+              {slots.some((s) => summary.picks.has(s.id)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ids = slots.filter((s) => summary.picks.has(s.id)).map((s) => s.id);
+                    onPhase(ids, ids.every((id) => phaseOf(phases, id) === "later") ? "now" : "later");
+                  }}
+                  className="text-sm text-accent hover:underline print:hidden"
+                >
+                  {slots.filter((s) => summary.picks.has(s.id)).every((s) => phaseOf(phases, s.id) === "later") ? "Move room to Start now" : "Move room to Later"}
+                </button>
+              )}
               <span className="ml-auto font-semibold tabular-nums">{money(room.total)}</span>
             </div>
             {slots.length === 0 && <p className="text-sm text-muted">No devices in this room.</p>}
@@ -170,6 +205,8 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
                   open={open === slot.id}
                   onToggle={() => setOpen((o) => (o === slot.id ? null : slot.id))}
                   onPick={(id) => onPick(slot.id, id)}
+                  phase={phaseOf(phases, slot.id)}
+                  onPhase={(p) => onPhase([slot.id], p)}
                   onPrices={setPriceFor}
                   apiOnline={apiOnline}
                   status={statusOf(progress, slot.id)}
@@ -219,6 +256,8 @@ function LineItem({
   open,
   onToggle,
   onPick,
+  phase,
+  onPhase,
   onPrices,
   apiOnline,
   status,
@@ -232,6 +271,8 @@ function LineItem({
   open: boolean;
   onToggle: () => void;
   onPick: (productId: string) => void;
+  phase: Phase;
+  onPhase: (p: Phase) => void;
   onPrices: (o: Offering) => void;
   apiOnline: boolean;
   status: Status;
@@ -268,6 +309,16 @@ function LineItem({
         </div>
         <div className="text-right">
           {pick && <p className="font-semibold tabular-nums">{money(pick.lineTotal)}</p>}
+          {pick && (
+            <button
+              type="button"
+              aria-pressed={phase === "later"}
+              onClick={() => onPhase(phase === "later" ? "now" : "later")}
+              className={`mr-3 rounded-full border px-2 py-0.5 text-xs font-medium print:mr-0 ${phase === "later" ? "border-border bg-surface-secondary text-muted" : "border-accent text-accent"}`}
+            >
+              {phase === "later" ? "Later" : "Start now"}
+            </button>
+          )}
           {offers.length > 0 && (
             <button
               type="button"
@@ -453,7 +504,7 @@ function connects(o: Offering): string {
 }
 
 /** `progress` is given when the person wants items they already bought left out. */
-function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, progress: Progress | null) {
+function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: string, phases: Phases, progress: Progress | null) {
   const lines = [`${home.name} — smart home plan (${eco})`, ""];
   if (summary.hubs.length) {
     lines.push("Buy once:");
@@ -465,9 +516,11 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     const mine = result.slots.filter((x) => x.roomId === r.roomId);
     for (const s of progress ? stillToBuy(mine, progress) : mine) {
       const p = summary.picks.get(s.id);
-      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${p ? `: ${money(p.lineTotal)}` : ""}`);
+      lines.push(`  - ${s.quantity} × ${p?.offering.name ?? `${s.needLabel} (nothing found)`}${p ? `: ${money(p.lineTotal)}` : ""}${p && phaseOf(phases, s.id) === "later" ? " [Later]" : ""}`);
     }
   }
+  const t = phaseTotals(result, summary, phases);
+  if (t.later > 0 && !progress) lines.push("", `Start now: ${money(t.now)} (hubs included). Later: ${money(t.later)}.`);
   const total = progress
     ? summary.hubs.reduce((n, h) => n + h.price, 0) + stillToBuy(result.slots, progress).reduce((n, s) => n + (summary.picks.get(s.id)?.lineTotal ?? 0), 0)
     : summary.total;
@@ -478,4 +531,110 @@ function copyList(home: Home, result: PlanResult, summary: PickSummary, eco: str
     ?.writeText(text)
     .then(() => toast.success("Copied your list", { description: "Paste it into a note, email or message." }))
     .catch(() => toast("Couldn't copy. Use Print instead."));
+}
+
+function PhasePanel({
+  result,
+  summary,
+  phases,
+  totals,
+  phased,
+  budget,
+  advice,
+  onBudget,
+  onPhase,
+  onPick,
+}: {
+  result: PlanResult;
+  summary: PickSummary;
+  phases: Phases;
+  totals: ReturnType<typeof phaseTotals>;
+  phased: boolean;
+  budget: number | null;
+  advice: ReturnType<typeof budgetAdvice>;
+  onBudget: (b: number | null) => void;
+  onPhase: (slotIds: string[], phase: Phase) => void;
+  onPick: (slotId: string, productId: string) => void;
+}) {
+  const label = (slotId: string) => {
+    const s = result.slots.find((x) => x.id === slotId)!;
+    return `${s.roomName}: ${NEED_COPY[s.needId]?.title ?? s.needLabel}`;
+  };
+  return (
+    <section aria-label="Buy in phases" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <h2 className="text-lg font-semibold">Buy in phases</h2>
+        <p className="text-sm text-muted">
+          Mark rooms or items as Later to start smaller. Hubs are bought first, so they count in Start now.
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-muted">Start now{summary.hubs.length ? ` (includes ${money(totals.hubs)} of hubs)` : ""}</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(totals.now)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Later</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(totals.later)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">All together</dt>
+          <dd className="text-xl font-semibold tabular-nums">{money(summary.total)}</dd>
+        </div>
+      </dl>
+      {phased && (
+        <button type="button" onClick={() => onPhase(Object.keys(phases), "now")} className="text-sm text-accent hover:underline print:hidden">
+          Move everything back to Start now
+        </button>
+      )}
+      <label className="flex flex-wrap items-center gap-2 text-sm print:hidden">
+        <span className="text-muted">Budget for Start now (optional)</span>
+        <span className="flex items-center gap-1">
+          $
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={10}
+            value={budget ?? ""}
+            onChange={(e) => onBudget(e.target.value === "" ? null : Math.max(0, Number(e.target.value)))}
+            className="w-28 rounded-xl border border-border bg-surface px-3 py-1.5 tabular-nums"
+          />
+        </span>
+      </label>
+      {advice && !advice.over && (
+        <p className="text-sm" role="status">
+          Under budget: {money(advice.difference)} left for Start now.
+        </p>
+      )}
+      {advice?.over && (
+        <div className="space-y-2" role="status">
+          <p className="text-sm font-medium text-danger">Over budget by {money(-advice.difference)}.</p>
+          <p className="text-sm text-muted">
+            {advice.suggestions.length === 0
+              ? "Nothing can be cut: the hubs alone cost more than your budget."
+              : advice.covered
+                ? "These are only suggestions. Nothing has changed. Doing all of them gets Start now within your budget:"
+                : "These are only suggestions and nothing has changed. Even doing all of them leaves Start now over your budget, because hubs are bought first:"}
+          </p>
+          <ul className="space-y-1.5">
+            {advice.suggestions.map((x) => (
+              <li key={x.slotId} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1">
+                  {x.kind === "defer" ? "Move to Later" : "Pick a cheaper one"}: {label(x.slotId)} <span className="text-muted">(saves {money(x.saves)})</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn-soft print:hidden"
+                  onClick={() => (x.kind === "defer" ? onPhase([x.slotId], "later") : onPick(x.slotId, x.toProductId!))}
+                >
+                  {x.kind === "defer" ? "Move to Later" : "Use cheaper"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
 }

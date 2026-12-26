@@ -1,6 +1,7 @@
 import type { Home } from "@shp/engine";
 import { emptyPlan, type FloorPlan } from "./floorplan";
 import type { Progress } from "./progress";
+import type { Phases } from "./phases";
 import { emptyHome, type Goal, type StepId } from "./wizard";
 
 /** Everything the wizard remembers about one plan. */
@@ -14,6 +15,10 @@ export interface PlanData {
   floorPlan: FloorPlan;
   /** Bought / installed / paired, per item. Not part of undo: it tracks the real world. */
   progress: Progress;
+  /** Slots marked "Later"; the rest are Start now. */
+  phases: Phases;
+  /** Optional cap for Start now, in dollars. */
+  budget: number | null;
 }
 export interface SavedPlan {
   id: string;
@@ -37,6 +42,8 @@ export const newPlanData = (): PlanData => ({
   overrides: {},
   floorPlan: emptyPlan(),
   progress: {},
+  phases: {},
+  budget: null,
 });
 
 const makeId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -74,6 +81,8 @@ export function startStore(read: (key: string) => unknown): PlansStore {
     overrides: {},
     floorPlan: pick("shp.floorplan", d.floorPlan),
     progress: {},
+    phases: {},
+    budget: null,
   };
   // Device positions used to be stored on their own, for all plans.
   const offsets = read("shp.deviceOffsets") as FloorPlan["deviceOffsets"];
