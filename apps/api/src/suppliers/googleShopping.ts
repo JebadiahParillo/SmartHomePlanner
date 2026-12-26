@@ -11,7 +11,10 @@ interface ShoppingResult {
   source?: string;
   extracted_price?: number;
   price?: string;
+  /** Google's own product page for the item. */
   product_link?: string;
+  /** The store's own page, when SerpApi includes it. */
+  link?: string;
   thumbnail?: string;
   delivery?: string;
 }
@@ -43,7 +46,8 @@ export const googleShopping: SupplierAdapter = {
         title: r.title,
         price: r.extracted_price!,
         currency: "USD",
-        url: r.product_link!,
+        // Prefer the store's own page; product_link is a Google Shopping page listing several stores.
+        url: r.link ?? r.product_link!,
         imageUrl: r.thumbnail,
         // Which store is selling it (e.g. "Best Buy", "Walmart").
         seller: r.source,

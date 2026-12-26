@@ -61,8 +61,9 @@ export const storePriceMap = (s: PriceSnapshot | null): Record<string, number> =
   Object.fromEntries(Object.entries(s?.prices ?? {}).map(([id, p]) => [id, p.amount]));
 
 /** Where a store price came from: source, seller and date, plus the listing link. Null when the snapshot has none. */
-export function storeCaption(s: PriceSnapshot | null, productId: string): { text: string; url: string } | null {
+export function storeCaption(s: PriceSnapshot | null, productId: string): { text: string; url: string; linkLabel: string } | null {
   const p = s?.prices[productId];
   if (!s || !p) return null;
-  return { text: [s.source, p.seller, p.retrievedAt].filter(Boolean).join(" · "), url: p.url };
+  const google = /^https?:\/\/(www\.)?google\./.test(p.url);
+  return { text: [s.source, p.seller, p.retrievedAt].filter(Boolean).join(" · "), url: p.url, linkLabel: google ? "see on Google Shopping" : "see listing" };
 }

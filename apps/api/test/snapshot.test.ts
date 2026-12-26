@@ -14,7 +14,7 @@ const now = new Date("2026-12-24T12:00:00Z");
 beforeEach(() => clearPriceCache());
 
 describe("buildPriceSnapshot", () => {
-  it("keeps the cheapest matching listing per product, with store, link and date", async () => {
+  it("keeps the cheapest matching single-unit listing per product (ignoring a cheaper-looking 2-pack), with store, link and date", async () => {
     const fetchImpl: FetchLike = async (url) => {
       if (url.includes("Tapo")) {
         return json({
@@ -29,7 +29,7 @@ describe("buildPriceSnapshot", () => {
     const snap = await buildPriceSnapshot([plug, bulb], { SERPAPI_KEY: "k" }, fetchImpl, now);
     expect(snap.generatedAt).toBe("2026-12-24T12:00:00.000Z");
     expect(snap.source).toBe("Google Shopping via SerpApi");
-    expect(snap.prices[plug.id]).toMatchObject({ amount: 12.5, seller: "Best Buy", url: "https://a.example/2", retrievedAt: "2026-12-24" });
+    expect(snap.prices[plug.id]).toMatchObject({ amount: 14.99, seller: "Walmart", url: "https://a.example/1", retrievedAt: "2026-12-24" });
     expect(snap.prices[bulb.id]).toBeUndefined();
   });
 

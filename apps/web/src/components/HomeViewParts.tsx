@@ -140,7 +140,7 @@ export function DeviceDetails({
               <p className="text-xs text-muted">
                 {caption.text} ·{" "}
                 <a className="underline" href={caption.url} target="_blank" rel="noreferrer noopener">
-                  see listing
+                  {caption.linkLabel}
                 </a>
               </p>
             )}

@@ -18,18 +18,25 @@ export function searchQueryFor(p: Pick<Product, "brand" | "name">): string {
   return withBrand.replace(/\s+/g, " ").trim();
 }
 
+/** Words that mark a listing as something other than the single product, unless the product's own name has them. */
+const NOT_THE_PRODUCT = ["bundle", "pack", "kids", "kid", "mount", "adapter", "refurbished", "renewed", "used", "case", "cover", "replacement"];
+
 /**
- * Keyword search returns loose matches (cases, bundles, other brands). Keep listings whose title
- * mentions the brand and shares at least half of the query's distinctive words.
+ * Keyword search returns loose matches (cases, bundles, other models). Keep listings whose title
+ * mentions the brand, has every model number from the query (words with a digit, like P125M or ZEN76),
+ * shares at least half of the other distinctive words, and isn't a bundle, accessory or used unit.
  */
 export function isLikelyMatch(title: string, p: Pick<Product, "brand" | "name">): boolean {
   const t = title.toLowerCase();
   const brandWord = p.brand.toLowerCase().split(/\s+/)[0]!;
   if (!t.includes(brandWord)) return false;
-  const words = searchQueryFor(p)
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w.length > 2 && w !== brandWord);
+  const query = searchQueryFor(p).toLowerCase();
+  const words = query.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && w !== brandWord);
+  const models = query.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2 && /\d/.test(w) && /\p{L}/u.test(w));
+  if (models.some((m) => !t.replace(/[^\p{L}\p{N}]+/gu, "").includes(m))) return false;
+  const titleWords = new Set(t.split(/[^\p{L}\p{N}]+/u));
+  const queryWords = new Set(query.split(/[^\p{L}\p{N}]+/u));
+  if (NOT_THE_PRODUCT.some((w) => titleWords.has(w) && !queryWords.has(w))) return false;
   if (words.length === 0) return true;
   const hits = words.filter((w) => t.includes(w)).length;
   return hits / words.length >= 0.5;

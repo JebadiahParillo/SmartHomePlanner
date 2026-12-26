@@ -9,10 +9,15 @@ const snap: PriceSnapshot = {
 
 describe("storeCaption", () => {
   it("names the source, seller and date, and links the listing", () => {
-    expect(storeCaption(snap, "a")).toEqual({
+    expect(storeCaption(snap, "a")).toMatchObject({
       text: "Google Shopping via SerpApi · Walmart · 2026-12-28",
       url: "https://example.com/a",
     });
+  });
+  it("labels a Google Shopping page plainly and a store page as the listing", () => {
+    const g: PriceSnapshot = { ...snap, prices: { g: { amount: 1, url: "https://www.google.com/search?ibp=oshop&q=x", retrievedAt: "2026-12-28" } } };
+    expect(storeCaption(g, "g")!.linkLabel).toBe("see on Google Shopping");
+    expect(storeCaption(snap, "a")!.linkLabel).toBe("see listing");
   });
   it("is null when there is no snapshot or no listing for the product", () => {
     expect(storeCaption(null, "a")).toBeNull();
