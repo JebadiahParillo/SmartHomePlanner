@@ -116,6 +116,22 @@ html.theme-switching *::after {
   @apply inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent;
 }
 
+/* Thumb-sized targets (44px, the usual minimum) on controls people tap while shopping. */
+.touch {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+/* On touch screens every button and the theme switch get the same minimum. */
+@media (pointer: coarse) {
+  .btn-soft,
+  [aria-label="Color theme"] button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 @media print {
   .app-glow { background: none; }
   .title-block { border-color: #000; }

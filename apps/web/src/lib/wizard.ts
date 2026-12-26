@@ -100,6 +100,12 @@ export const STEPS = [
 ] as const;
 export type StepId = (typeof STEPS)[number]["id"];
 
+/** "Step 3 of 4 · Devices": the phone header's place marker, since step names are hidden there. */
+export function stepLabel(id: StepId): string {
+  const i = STEPS.findIndex((s) => s.id === id);
+  return `Step ${i + 1} of ${STEPS.length} · ${STEPS[i]!.title}`;
+}
+
 /** Why the user can't continue from a step yet (null = ok). */
 export function blockerFor(step: StepId, home: Home): string | null {
   if (step === "rooms" && home.rooms.length === 0) return "Add at least one room";

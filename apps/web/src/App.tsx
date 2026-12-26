@@ -9,7 +9,7 @@ import { load, save } from "./lib/storage";
 import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
-import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, uniqueId, type Goal, type StepId } from "./lib/wizard";
+import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
 import { HomeView } from "./components/HomeView";
 import { DevicesStep, RoomsStep, StartStep } from "./components/wizard/Steps";
@@ -111,20 +111,20 @@ export default function App() {
   };
 
   return (
-    <div ref={top} className="app-glow min-h-screen pb-28">
+    <div ref={top} className="app-glow min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Toast.Provider placement="top" />
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-        <header className="mb-6 flex flex-wrap items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
+        <header className="mb-4 flex items-center gap-3 sm:mb-6 sm:flex-wrap">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] border-2 border-foreground text-accent">
             <HomeIcon size={20} />
           </span>
           <div className="mr-auto">
-            <p className="label-mono text-muted">Sheet 1 · Smart home plan</p>
-            <h1 className="text-xl font-bold tracking-tight">Smart Home Planner</h1>
-            <p className="text-sm text-muted">Find devices that work together. Your progress saves on this device.</p>
+            <p className="label-mono hidden text-muted sm:block">Sheet 1 · Smart home plan</p>
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">Smart Home Planner</h1>
+            <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
           </div>
-          <button type="button" onClick={startOver} className="btn-soft print:hidden">
-            <RotateCcw size={14} /> Start over
+          <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
+            <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
           </button>
           <span className="print:hidden">
             <ThemeToggle mode={themeMode} onChange={setThemeMode} />
@@ -132,7 +132,10 @@ export default function App() {
         </header>
 
         {/* Progress: numbered steps you can click back to. */}
-        <nav aria-label="Steps" className="mb-8 print:hidden">
+        <nav aria-label="Steps" className="mb-6 print:hidden sm:mb-8">
+          <p className="label-mono mb-2 text-muted sm:hidden" aria-live="polite">
+            {stepLabel(step)}
+          </p>
           <ol className="flex items-center gap-2">
             {STEPS.map((s, i) => {
               const done = i < idx;
@@ -145,7 +148,7 @@ export default function App() {
                     disabled={!can}
                     aria-current={current ? "step" : undefined}
                     onClick={() => go(s.id)}
-                    className="flex items-center gap-2 rounded-full pr-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                    className="touch flex items-center gap-2 rounded-full pr-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span
                       className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 ${
@@ -268,19 +271,20 @@ export default function App() {
       </div>
 
       {/* Always-visible total and navigation, like a store's cart bar. */}
-      <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 print:hidden" data-testid="title-block-bar">
+      <div className="title-block fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] print:hidden" data-testid="title-block-bar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => go(STEPS[idx - 1]!.id)}
             disabled={idx === 0}
-            className="btn-soft disabled:invisible"
+            aria-label="Back"
+            className="btn-soft touch disabled:invisible"
           >
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
           </button>
-          <div className="min-w-0 flex-1 text-center leading-tight">
+          <div className="min-w-0 flex-1 text-center leading-tight max-sm:text-left">
             <span className="label-mono block text-muted">Total</span>
-            <AnimatedMoney value={summary?.total ?? 0} className="text-xl font-bold" />
+            <AnimatedMoney value={summary?.total ?? 0} className="text-lg font-bold sm:text-xl" />
             <p className="label-mono hidden truncate text-muted sm:block">
               {deviceCount(home)} devices · {home.rooms.length} rooms ·{" "}
               {snapshot ? `store prices from ${snapshot.generatedAt.slice(0, 10)}, example where none found` : "example prices"}
@@ -292,13 +296,13 @@ export default function App() {
               onClick={() => !blocker && go(STEPS[idx + 1]!.id)}
               aria-disabled={!!blocker}
               title={blocker ?? undefined}
-              className={`flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
+              className={`touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow transition ${blocker ? "opacity-40" : "hover:opacity-90"}`}
             >
               {blocker ?? (idx === STEPS.length - 2 ? "See my plan" : `Next: ${STEPS[idx + 1]!.title}`)}
               {!blocker && <ArrowRight size={16} />}
             </button>
           ) : (
-            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="flex items-center gap-2 rounded-[var(--radius)] bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow">
+            <button type="button" onClick={() => setPlanView(planView === "list" ? "map" : "list")} className="touch flex items-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2.5 font-semibold sm:px-5 text-accent-foreground shadow">
               {planView === "list" ? <MapIcon size={16} /> : <List size={16} />}
               {planView === "list" ? "See it in your home" : "Shopping list"}
             </button>
