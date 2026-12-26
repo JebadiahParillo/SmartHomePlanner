@@ -91,6 +91,8 @@ export const RunningInfo = z.object({
   /** The maker's own statement about replacement; the UI adds no time claims of its own. */
   batteryNote: z.string().optional(),
   cloud: z.enum(["local", "hybrid", "cloud-only"]).optional(),
+  /** Cameras and doorbells: where the maker says video can be kept. */
+  recording: z.array(z.enum(["sd-card", "hub", "nvr", "nas", "cloud"])).optional(),
   firmware: z.string().optional(),
   source: z.string().url(),
   checked: isoDate,
