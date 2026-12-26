@@ -33,6 +33,14 @@ describe("saved plans", () => {
     expect(s.plans[0]!.data.budget).toBeNull();
   });
 
+  it("keeps plans saved before the hub choice on their old behaviour, and starts new ones hub-light", () => {
+    const old = { ...newPlanData(), home: sampleHome } as Partial<PlanData>;
+    delete old.fewestHubs;
+    const s = parseStore({ currentId: "a", plans: [{ id: "a", name: "Old", updatedAt: "x", data: old }] })!;
+    expect(s.plans[0]!.data.fewestHubs).toBe(false);
+    expect(newPlanData().fewestHubs).toBe(true);
+  });
+
   it("rejects a broken store", () => {
     expect(parseStore({ nope: 1 })).toBeNull();
     expect(parseStore({ currentId: "x", plans: [] })).toBeNull();
