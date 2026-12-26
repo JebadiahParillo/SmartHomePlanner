@@ -39,5 +39,5 @@ export const FAQ = [
   { q: "Do I need to know about smart homes?", a: "No. You choose rooms and goals in plain language, and the plan explains what each device does." },
   { q: "Are the prices real?", a: "Prices start as examples. Where a store price has been found, it shows the seller and the date. Always check the listing before you buy." },
   { q: "Can I install it myself?", a: "Plug-in and stick-on devices, yes. Anything wired into a wall or ceiling is flagged because it may require a licensed electrician." },
-  { q: "Where is my plan saved?", a: "Only in this browser on this device. Use the share link to move a plan to another device." },
+  { q: "Where is my plan saved?", a: "Only in this browser on this device. Use the share link to move a plan to another device. The Privacy button at the top says what the site does and doesn't do with your data." },
 ];
