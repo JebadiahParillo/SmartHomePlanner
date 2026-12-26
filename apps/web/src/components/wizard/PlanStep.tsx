@@ -16,6 +16,7 @@ import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 import { WhyThisWorks } from "../WhyThisWorks";
 import { BeyondThePrice } from "../BeyondThePrice";
+import { Plain } from "../Plain";
 import { budgetAdvice, phaseOf, phaseTotals, type Phase, type Phases } from "../../lib/phases";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -63,7 +64,9 @@ export function PlanStep({ home, result, summary, ecosystemId, livePrices, apiOn
       {/* Summary first: the one number people came for, with nothing subtracted or hidden. */}
       <div className="title-block grid gap-4 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
-          <p className="text-sm text-muted">One-time cost for {devices} devices{summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using {eco}</p>
+          <p className="text-sm text-muted">
+            <Plain>{`One-time cost for ${devices} devices${summary.hubs.length ? ` and ${summary.hubs.length} hub${summary.hubs.length > 1 ? "s" : ""}` : ""}, using ${eco}`}</Plain>
+          </p>
           <AnimatedMoney value={summary.total} className="text-4xl font-bold" />
           <p className="mt-1 text-xs text-muted">
             Example prices{Object.keys(livePrices).length ? " mixed with store prices you chose" : ""}. No account, no email, no sales call.
@@ -376,13 +379,15 @@ function LineItem({
                       </span>
                       <span className="font-medium">{o.name}</span>
                       <span className="text-xs text-muted">{connects(o)}</span>
-                      {o.needsExtraHub && <span className="text-xs text-warning">Adds a hub ({shortHub((o.via as { hubId: string }).hubId)})</span>}
-                      <span className="text-xs text-muted">{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : null}</span>
                       <span className="mt-1 text-base font-semibold tabular-nums">
                         {money(live ?? o.unitPrice)}
                         <span className="ml-1 text-xs font-normal text-muted">{live !== undefined ? "store price" : "example price"} each</span>
                       </span>
                     </button>
+                    {o.needsExtraHub && <span className="text-xs text-warning"><Plain>{`Adds a hub (${shortHub((o.via as { hubId: string }).hubId)})`}</Plain></span>}
+                    <span className="text-xs text-muted">
+                      <Plain>{o.requiresNeutral ? "Needs a neutral wire in the switch box" : o.installType === "permanent" ? "Works without a neutral wire" : ""}</Plain>
+                    </span>
                     <button
                       type="button"
                       onClick={() => onPrices(o)}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowRight, Check, Info } from "lucide-react";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
+import { Plain } from "./Plain";
 import { buildTrail } from "../lib/trail";
 
 const box = "rounded-xl border-2 border-border bg-surface px-3 py-2";
@@ -48,12 +49,12 @@ export function WhyThisWorks({ result, summary }: { result: PlanResult; summary:
                 <div className={`${box} md:w-48 print:w-full`}>
                   <p className="label-mono text-muted">{b.hub ? "HUB" : "NO HUB"}</p>
                   <p className="font-medium">{b.hub ? b.hub.name : "Direct to your network"}</p>
-                  <p className="text-xs text-muted">{b.link}</p>
+                  <p className="text-xs text-muted"><Plain>{b.link}</Plain></p>
                 </div>
                 <Arrow />
                 <div className={`${box} md:w-40 print:w-full`}>
                   <p className="label-mono text-muted">HOW THEY TALK</p>
-                  <p className="font-medium">{b.protocol}</p>
+                  <p className="font-medium"><Plain>{b.protocol}</Plain></p>
                 </div>
                 <Arrow />
                 <ul className="flex min-w-0 flex-1 flex-col gap-2 print:w-full">
