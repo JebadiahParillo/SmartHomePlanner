@@ -10,6 +10,7 @@ import { plainNotes } from "../../lib/notes";
 import { guideFor, guideLines } from "../../lib/guideText";
 import { AnimatedMoney, money } from "../controls";
 import { LivePriceDrawer } from "../PriceDrawer";
+import { CompareDrawer } from "../CompareDrawer";
 import { ECOSYSTEM_COPY } from "./Steps";
 
 const hubById = new Map(defaultCatalog.hubs.map((h) => [h.id, h]));
@@ -211,6 +212,7 @@ function LineItem({
   const Icon = iconForNeed(slot.needId);
   const pick = summary.picks.get(slot.id);
   const title = NEED_COPY[slot.needId]?.title ?? slot.needLabel;
+  const [comparing, setComparing] = useState(false);
   return (
     <li>
       <div className="flex items-center gap-3 p-3 sm:p-4">
@@ -306,9 +308,26 @@ function LineItem({
                 );
               })}
             </div>
+            {offers.length > 1 && (
+              <div className="bg-surface-secondary px-3 pb-3 print:hidden">
+                <button type="button" onClick={() => setComparing(true)} className="text-sm font-medium text-accent hover:underline">
+                  Compare side by side
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
+      {comparing && (
+        <CompareDrawer
+          slotLabel={title}
+          offers={offers}
+          initial={[pick?.offering.productId, ...offers.map((o) => o.productId)].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).slice(0, 2)}
+          isOpen
+          onClose={() => setComparing(false)}
+          onPick={onPick}
+        />
+      )}
     </li>
   );
 }
