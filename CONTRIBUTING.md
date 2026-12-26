@@ -14,7 +14,7 @@ Open an issue with the **Add or fix a product** form. It asks for the same field
 
 1. Copy a similar product and change the fields. The schema is in `packages/engine/src/schema.ts` and is checked when the engine loads.
 2. Check every claim against the **manufacturer's page**: protocols, whether it needs a neutral wire, 3-way support, power, and any required bridge. Do not copy from a retailer listing or a video.
-3. Set `lastVerified` to the date you checked, and set `datasheet` to the manufacturer's datasheet, spec sheet or support page you checked against. The plan page shows it as a "Manufacturer datasheet" link; entries without one show "Specs not yet checked". If the maker has stopped selling a product, set `"discontinued": true`: it stays in `data/` as a record and the planner never recommends it.
+3. Set `lastVerified` to the date you checked, and set `datasheet` to the manufacturer's datasheet, spec sheet or support page you checked against. The plan page shows it as a "Manufacturer datasheet" link; entries without one show "Specs not yet checked". Optionally add a `running` block with what the maker says about subscriptions, battery type, cloud dependence and firmware support (`subscription`: none/optional/required, `battery`, `batteryNote`, `cloud`: local/hybrid/cloud-only, `firmware`). It must have a `source` page and a `checked` date; leave a field out if the maker's page doesn't say. The plan page labels everything without it as not checked. If the maker has stopped selling a product, set `"discontinued": true`: it stays in `data/` as a record and the planner never recommends it.
 4. Keep `price.isExample: true` unless you have a real, dated store price. Never present an example price as a quote.
 5. Run `scripts/check`. It must pass.
 
