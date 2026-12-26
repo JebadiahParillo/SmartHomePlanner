@@ -10,6 +10,8 @@ import { useThemeMode } from "./lib/theme";
 import { codeFromHash, decodeShare, encodeShare, shareUrl } from "./lib/share";
 import { PLANS_KEY, duplicatePlan, parseStore, removePlan, renamePlan, startStore, switchPlan, updateCurrent, type PlanData, type PlansStore } from "./lib/plans";
 import { PlansMenu } from "./components/PlansMenu";
+import { HistoryMenu } from "./components/HistoryMenu";
+import { jumpTo, newHistory, record, redo, redoable, undo, undoable, type History, type Snapshot } from "./lib/history";
 import { emptyPlan, syncPlan, type FloorPlan } from "./lib/floorplan";
 import { STEPS, blockerFor, deviceCount, emptyHome, homeFromKit, stepLabel, uniqueId, type Goal, type StepId } from "./lib/wizard";
 import { AnimatedMoney, ThemeToggle } from "./components/controls";
@@ -48,7 +50,40 @@ export default function App() {
   }, [home, ecosystemId, tierPref, goals, step, overrides, floorPlan]);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => setSaveFailed(!save(PLANS_KEY, store)), [store]);
+  // Undo/redo: every edit is a version, kept in memory only (capped), so a reload starts fresh.
+  const snapNow = useMemo<Snapshot>(() => ({ home, ecosystemId, tier: tierPref, goals, overrides, floorPlan: syncedPlan }), [home, ecosystemId, tierPref, goals, overrides, syncedPlan]);
+  const [hist, setHist] = useState<History>(() => newHistory(snapNow, Date.now()));
+  useEffect(() => setHist((h) => record(h, snapNow, Date.now())), [snapNow]);
+  const goTo = (h: History) => {
+    if (h === hist) return;
+    const s = h.versions[h.index]!.snap;
+    setHist(h);
+    setHomeState(s.home);
+    setEcosystemId(s.ecosystemId);
+    setTierPref(s.tier);
+    setGoals(s.goals);
+    setOverrides(s.overrides);
+    setFloorPlan(s.floorPlan);
+    setRoomId((r) => (r && s.home.rooms.some((x) => x.id === r) ? r : null));
+  };
+  const doUndo = () => undoable(hist) && goTo(undo(hist));
+  const doRedo = () => redoable(hist) && goTo(redo(hist));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; // leave text editing to the browser
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) doUndo();
+      else if ((k === "z" && e.shiftKey) || k === "y") doRedo();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const applyData = (d: PlanData) => {
+    setHist(newHistory({ home: d.home, ecosystemId: d.ecosystemId, tier: d.tier, goals: d.goals, overrides: d.overrides, floorPlan: d.floorPlan }, Date.now()));
     setHomeState(d.home);
     setEcosystemId(d.ecosystemId);
     setTierPref(d.tier);
@@ -171,6 +206,7 @@ export default function App() {
             <p className="hidden text-sm text-muted sm:block">Find devices that work together. Your progress saves on this device.</p>
           </div>
           <PlansMenu store={store} onSwitch={switchTo} onDuplicate={duplicate} onRename={rename} onDelete={deletePlan} />
+          <HistoryMenu history={hist} onUndo={doUndo} onRedo={doRedo} onRestore={(i) => goTo(jumpTo(hist, i))} />
           <button type="button" onClick={startOver} aria-label="Start over" className="btn-soft touch print:hidden">
             <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
           </button>
