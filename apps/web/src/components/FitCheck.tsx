@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FitDiagram } from "./FitDiagram";
 import { fitChecks, type FitCheck as Check, type PlanResult } from "@shp/engine";
 
 const STATUS_LABEL = { ask: "Not answered", ok: "Fits", warn: "Check first", stop: "Stop: ask a professional" } as const;
@@ -48,6 +49,7 @@ export function FitCheck({ result }: { result: PlanResult }) {
                 <li key={h}>{h}</li>
               ))}
             </ul>
+            <FitDiagram id={c.id} />
           </details>
           <p className="text-xs text-muted">{basisLabel(c)}</p>
         </fieldset>
