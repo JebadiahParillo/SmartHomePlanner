@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Collapsible } from "./Collapsible";
 import { fitDiagrams } from "../lib/fitDiagrams";
 
 const line = { stroke: "currentColor", strokeWidth: 2, fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -85,12 +86,11 @@ export function FitDiagram({ id }: { id: string }) {
   const Draw = drawings[id];
   if (!info || "none" in info || !Draw) return null;
   return (
-    <details className="fit-diagram mt-2 rounded-xl border border-border px-3 py-2" data-testid={`fit-diagram-${id}`}>
-      <summary className="cursor-pointer text-sm text-accent">Show a diagram: {info.title}</summary>
-      <svg role="img" aria-label={info.alt} viewBox="0 0 340 170" className="mt-2 h-auto w-full max-w-md text-foreground">
+    <Collapsible title={`Show a diagram: ${info.title}`} testId={`fit-diagram-${id}`} printable className="mt-2">
+      <svg role="img" aria-label={info.alt} viewBox="0 0 340 170" className="h-auto w-full max-w-md text-foreground">
         <Draw />
       </svg>
       <p className="text-xs text-muted">{info.caption}</p>
-    </details>
+    </Collapsible>
   );
 }

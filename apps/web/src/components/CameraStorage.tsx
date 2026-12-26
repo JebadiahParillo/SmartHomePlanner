@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Video } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { Dropdown } from "./Dropdown";
 import type { CameraQuality, PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
@@ -15,13 +17,12 @@ export function CameraStorage({ result, summary, onPick }: { result: PlanResult;
   const alts = useMemo(() => cameraAlternatives(result, summary), [result, summary]);
   if (!c) return null;
   return (
-    <details className="space-y-2 print:hidden" data-testid="camera-storage">
-      <summary className="cursor-pointer text-lg font-semibold">
-        Camera storage and bandwidth
-        <span className="ml-2 text-sm font-normal text-muted">
-          {c.cameras} camera{c.cameras === 1 ? "" : "s"}, up to {c.uploadMbps} Mbps upload
-        </span>
-      </summary>
+    <Collapsible
+      title="Camera storage and bandwidth"
+      hint={`${c.cameras} camera${c.cameras === 1 ? "" : "s"}, up to ${c.uploadMbps} Mbps upload`}
+      icon={<Video size={18} />}
+      testId="camera-storage"
+    >
       <p className="text-sm text-muted">
         An estimate from one assumed stream rate, not a measurement. Your cameras may use more or less. Motion-only recording uses less than the nonstop figure.
       </p>
@@ -90,6 +91,6 @@ export function CameraStorage({ result, summary, onPick }: { result: PlanResult;
           </ul>
         </div>
       )}
-    </details>
+    </Collapsible>
   );
 }

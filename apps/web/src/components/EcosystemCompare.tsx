@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Columns3 } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { Home } from "@shp/engine";
 import { compareEcosystems } from "../lib/ecosystemCompare";
 import type { Bans } from "../lib/expert";
@@ -37,8 +38,10 @@ export function EcosystemCompare({
   const anyInferred = cols.some((c) => c.inferred);
   const cheapest = Math.min(...cols.filter((c) => c.unsupported.length === 0).map((c) => c.total));
   return (
-    <details className="group space-y-2 print:hidden">
-      <summary className="cursor-pointer text-lg font-semibold">Compare this plan in other apps</summary>
+    <Collapsible
+      title="Compare this plan in other apps"
+      icon={<Columns3 size={18} />}
+    >
       <p className="text-sm text-muted">
         Your same rooms and devices, planned for each app. Totals are what you'd pay after switching, with your budget level and hub choice kept. Manual product picks are cleared when you switch.
       </p>
@@ -121,6 +124,6 @@ export function EcosystemCompare({
           Alexa and SmartThings fit is guessed from each product's wireless standards. It hasn't been checked product by product, so confirm on the maker's page before you buy.
         </p>
       )}
-    </details>
+    </Collapsible>
   );
 }

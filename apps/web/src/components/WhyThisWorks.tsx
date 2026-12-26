@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowRight, Check, Info } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import type { PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { Plain } from "./Plain";
@@ -9,7 +10,6 @@ const box = "rounded-xl border-2 border-border bg-surface px-3 py-2";
 
 /** The optional "Why this works" view: follow any device back to the app, with the checks behind each link. */
 export function WhyThisWorks({ result, summary }: { result: PlanResult; summary: PickSummary }) {
-  const [open, setOpen] = useState(false);
   const [rules, setRules] = useState(false);
   const trail = buildTrail(result, summary);
   if (!trail.branches.length) return null;
@@ -20,18 +20,13 @@ export function WhyThisWorks({ result, summary }: { result: PlanResult; summary:
     </>
   );
   return (
-    <section aria-label="Why this works" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <Info size={16} /> {open ? "Hide why this works" : "Why this works"}
-        </button>
-        {!open && <span className="text-sm text-muted">See how each device connects back to {trail.app}.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
+    <Collapsible
+      title="Why this plan works"
+      hint={`See how each device connects back to ${trail.app}.`}
+      icon={<Info size={18} />}
+      printable
+    >
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="text-lg font-semibold">Why this plan works</h2>
-            <p className="text-sm text-muted">Follow any device back to {trail.app}.</p>
             <label className="ml-auto flex items-center gap-2 text-sm print:hidden">
               <input type="checkbox" checked={rules} onChange={(e) => setRules(e.target.checked)} />
               Show the rules
@@ -106,8 +101,6 @@ export function WhyThisWorks({ result, summary }: { result: PlanResult; summary:
               )}
             </div>
           </div>
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }

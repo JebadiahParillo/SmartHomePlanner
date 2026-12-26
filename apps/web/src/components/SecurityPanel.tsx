@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { ShieldCheck } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { SECURITY_DISCLAIMER, type PlanResult } from "@shp/engine";
 import type { PickSummary } from "../lib/picks";
 import { securityFor, supportLabel } from "../lib/securityText";
@@ -9,13 +11,12 @@ export function SecurityPanel({ result, summary }: { result: PlanResult; summary
   if (!s) return null;
   const c = s.counts;
   return (
-    <details className="space-y-2 print:hidden" data-testid="security-panel">
-      <summary className="cursor-pointer text-lg font-semibold">
-        Security parts
-        <span className="ml-2 text-sm font-normal text-muted">
-          {c.entrySensors} sensor{c.entrySensors === 1 ? "" : "s"}, {c.keypads} keypad{c.keypads === 1 ? "" : "s"}, {c.sirens} siren{c.sirens === 1 ? "" : "s"}, {c.cameras} camera{c.cameras === 1 ? "" : "s"}
-        </span>
-      </summary>
+    <Collapsible
+      title="Security parts"
+      hint={`${c.entrySensors} sensor${c.entrySensors === 1 ? "" : "s"}, ${c.keypads} keypad${c.keypads === 1 ? "" : "s"}, ${c.sirens} siren${c.sirens === 1 ? "" : "s"}, ${c.cameras} camera${c.cameras === 1 ? "" : "s"}`}
+      icon={<ShieldCheck size={18} />}
+      testId="security-panel"
+    >
       <p className="rounded-2xl border border-border bg-surface p-3 text-sm">{SECURITY_DISCLAIMER}</p>
       {s.gaps.length > 0 && (
         <ul className="list-disc pl-5 text-sm">
@@ -42,6 +43,6 @@ export function SecurityPanel({ result, summary }: { result: PlanResult; summary
           <p className="text-xs text-muted">Sensors, keypads and sirens: not checked against this plan.</p>
         </div>
       ))}
-    </details>
+    </Collapsible>
   );
 }
