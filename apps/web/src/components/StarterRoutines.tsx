@@ -1,23 +1,17 @@
-import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { suggestRoutines, type PlanResult } from "@shp/engine";
 
 /** Starter routines the plan's devices can run, with setup steps for the chosen app. */
 export function StarterRoutines({ result, ecosystemName }: { result: PlanResult; ecosystemName: string }) {
-  const [open, setOpen] = useState(false);
   const routines = suggestRoutines(result);
   if (!routines.length) return null;
   return (
-    <section aria-label="Starter routines" className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3 print:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="btn-soft">
-          <Sparkles size={16} /> {open ? "Hide starter routines" : "Starter routines"}
-        </button>
-        {!open && <span className="text-sm text-muted">{routines.length} things to set up once your devices arrive.</span>}
-      </div>
-      {open && (
-        <div className="title-block space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">Starter routines for {ecosystemName}</h2>
+    <Collapsible
+      title={`Starter routines for ${ecosystemName}`}
+      hint={`${routines.length} things to set up once your devices arrive.`}
+      icon={<Sparkles size={18} />}
+    >
           <p className="text-sm text-muted">
             Only routines your planned devices can run. The steps are drafts written from how the apps usually work and have not been
             followed in the current version of each app, so menu names may differ.
@@ -40,8 +34,6 @@ export function StarterRoutines({ result, ecosystemName }: { result: PlanResult;
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </section>
+    </Collapsible>
   );
 }

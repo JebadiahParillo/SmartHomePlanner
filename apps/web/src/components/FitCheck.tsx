@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Ruler } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { fitChecks, type FitCheck as Check, type PlanResult } from "@shp/engine";
 
 const STATUS_LABEL = { ask: "Not answered", ok: "Fits", warn: "Check first", stop: "Stop: ask a professional" } as const;
@@ -16,13 +18,13 @@ export function FitCheck({ result }: { result: PlanResult }) {
   const stops = checks.filter((c) => c.status === "stop").length;
   const open = checks.filter((c) => c.status === "ask").length;
   return (
-    <details className="space-y-3 print:hidden" data-testid="fit-check" open={stops > 0 || undefined}>
-      <summary className="cursor-pointer text-lg font-semibold">
-        Will it fit your home?
-        <span className="ml-2 text-sm font-normal text-muted">
-          {stops ? "stop: ask a professional" : open ? `${open} question${open === 1 ? "" : "s"} to answer before buying` : "answered"}
-        </span>
-      </summary>
+    <Collapsible
+      title="Will it fit your home?"
+      hint={stops ? "stop: ask a professional" : open ? `${open} question${open === 1 ? "" : "s"} to answer before buying` : "answered"}
+      icon={<Ruler size={18} />}
+      testId="fit-check"
+      defaultOpen={stops > 0}
+    >
       <p className="text-sm text-muted">
         Thermostats, door locks and video doorbells depend on what is already in your walls and doors. Answers stay on this page and are not saved or shared. Picking "Not sure" always gives the safer advice.
       </p>
@@ -52,6 +54,6 @@ export function FitCheck({ result }: { result: PlanResult }) {
           <p className="text-xs text-muted">{basisLabel(c)}</p>
         </fieldset>
       ))}
-    </details>
+    </Collapsible>
   );
 }

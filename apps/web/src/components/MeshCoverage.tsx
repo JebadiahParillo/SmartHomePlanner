@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Network } from "lucide-react";
+import { Collapsible } from "./Collapsible";
 import { meshAdvice, type Home, type MeshProtocol, type PlanResult } from "@shp/engine";
 import { sourceLabel } from "../lib/meshText";
 import { money } from "./controls";
@@ -9,10 +11,12 @@ export function MeshCoverage({ home, result }: { home: Home; result: PlanResult 
   const advice = useMemo(() => meshAdvice(result, home, undefined, { roomsPerRepeater: rooms }), [result, home, rooms]);
   if (!advice.protocols.length) return null;
   return (
-    <details className="space-y-2 print:hidden" data-testid="mesh-coverage">
-      <summary className="cursor-pointer text-lg font-semibold">
-        Mesh coverage{advice.repeaters.length > 0 && <span className="ml-2 text-sm font-normal text-muted">{advice.repeaters.reduce((n, r) => n + r.quantity, 0)} more to consider</span>}
-      </summary>
+    <Collapsible
+      title="Mesh coverage"
+      hint={advice.repeaters.length > 0 ? `${advice.repeaters.reduce((n, r) => n + r.quantity, 0)} more to consider` : undefined}
+      icon={<Network size={18} />}
+      testId="mesh-coverage"
+    >
       <p className="text-sm text-muted">
         Thread, Zigbee and Z-Wave devices pass messages along through plugged-in devices. Battery sensors don't. This is an estimate from your rooms, not a radio survey.
       </p>
@@ -65,6 +69,6 @@ export function MeshCoverage({ home, result }: { home: Home; result: PlanResult 
         </div>
       )}
       <p className="text-xs text-muted">{advice.disclaimer}</p>
-    </details>
+    </Collapsible>
   );
 }
