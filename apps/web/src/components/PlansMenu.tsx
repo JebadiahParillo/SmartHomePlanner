@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Dropdown } from "./Dropdown";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import type { PlansStore } from "../lib/plans";
 
@@ -36,18 +37,13 @@ export function PlansMenu({
           className="rounded-[var(--radius)] border border-border bg-background px-2 py-1 text-sm"
         />
       ) : (
-        <select
+        <Dropdown
           aria-label="Current plan"
           value={store.currentId}
-          onChange={(e) => onSwitch(e.target.value)}
-          className="rounded-[var(--radius)] border border-border bg-background px-2 py-1 text-sm"
-        >
-          {store.plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onChange={onSwitch}
+          options={store.plans.map((p) => ({ value: p.id, label: p.name }))}
+          className="!w-auto"
+        />
       )}
       <button type="button" className="btn-soft" onClick={onDuplicate} title="Duplicate this plan">
         <Copy size={14} /> <span className="sr-only sm:not-sr-only">Duplicate</span>

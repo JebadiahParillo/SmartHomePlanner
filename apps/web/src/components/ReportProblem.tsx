@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Dropdown } from "./Dropdown";
 import { Flag } from "lucide-react";
 import { PROBLEMS, feedbackUrl, reportPreview, reportUrl, type Report } from "../lib/report";
 
@@ -18,11 +19,7 @@ export function ReportProblem({ productId, productName, ecosystem, lastVerified 
         <div className="mt-1 flex flex-col gap-2 rounded-lg border border-border p-2 text-xs">
           <label className="flex flex-col gap-1">
             What was wrong
-            <select value={problem} onChange={(e) => setProblem(e.target.value as Report["problem"])} className="rounded-lg border border-border bg-surface px-2 py-1">
-              {PROBLEMS.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+            <Dropdown value={problem} onChange={(v) => setProblem(v as Report["problem"])} options={PROBLEMS.map((p) => ({ value: p, label: p }))} />
           </label>
           <label className="flex flex-col gap-1">
             What happened (a link to the maker's page helps)
