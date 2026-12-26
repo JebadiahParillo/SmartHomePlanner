@@ -30,3 +30,12 @@ describe("the floor plan has no drag without a keyboard alternative", () => {
     expect(read("../components/NudgePad.tsx")).toContain("Move left");
   });
 });
+
+describe("names match what is on screen", () => {
+  it("sample home buttons keep their visible words in their name", () => {
+    expect(read("../components/Landing.tsx")).toContain("aria-label={`Open this home: ${c.title}`}");
+  });
+  it("the compare table has no empty header cell", () => {
+    expect(read("../components/CompareDrawer.tsx")).not.toContain('<th className="w-28 p-2" />');
+  });
+});

@@ -56,7 +56,7 @@ export function CompareDrawer({
                   <table className="w-full min-w-[28rem] text-left text-sm">
                     <thead>
                       <tr>
-                        <th className="w-28 p-2" />
+                        <th className="w-28 p-2"><span className="sr-only">Feature</span></th>
                         {table.columns.map((c) => (
                           <th key={c.productId} className="p-2 align-top">
                             <p className="font-semibold">{c.name}</p>

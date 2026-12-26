@@ -70,7 +70,7 @@ export function Landing({ saved, onStart, onContinue, onExample, onSample }: { s
                   {c.rooms} {c.rooms === 1 ? "room" : "rooms"} · {c.devices} {c.devices === 1 ? "device" : "devices"} · about {money(c.total)} · {c.ecosystemName}
                 </p>
               </div>
-              <button type="button" onClick={() => onSample(c.id)} className="btn-soft touch self-start" aria-label={`Open ${c.title}`}>
+              <button type="button" onClick={() => onSample(c.id)} className="btn-soft touch self-start" aria-label={`Open this home: ${c.title}`}>
                 <Play size={14} /> Open this home
               </button>
             </li>
