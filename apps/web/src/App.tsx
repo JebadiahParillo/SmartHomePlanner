@@ -461,6 +461,7 @@ export default function App() {
                       onExpert={setExpert}
                       bans={bans}
                       onBan={(kind, v) => setBans((b) => toggleBan(b, kind, v))}
+                      snapshot={snapshot}
                       onPin={(id) => planned.ok && setOverrides((o) => ({ ...o, ...pinProduct(planned.ok, id) }))}
                       onEdit={(s, rid) => {
                         if (rid) setRoomId(rid);

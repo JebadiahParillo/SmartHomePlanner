@@ -30,7 +30,7 @@ describe("CSV shopping list", () => {
   it("has a header, one row per pick and hub, and a total row", () => {
     const i = input();
     const rows = csvList(i).trim().split("\r\n");
-    expect(rows[0]).toBe("Room,Item,Brand,Quantity,Unit price (USD),Line total (USD),Price type,Install");
+    expect(rows[0]).toBe("Room,Item,Brand,Quantity,Unit price (USD),Line total (USD),Price type,Install,Buy link,Link type");
     expect(rows.length).toBe(1 + i.summary.picks.size + i.summary.hubs.length + 1);
     expect(rows.at(-1)).toContain(String(i.summary.total));
   });
