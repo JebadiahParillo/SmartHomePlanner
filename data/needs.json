@@ -124,5 +124,19 @@
     "temporaryClass": "smart-display",
     "permanentClass": null,
     "allowsThreeWay": false
+  },
+  {
+    "id": "alarm-keypad",
+    "label": "Keypad to arm and disarm",
+    "temporaryClass": "keypad",
+    "permanentClass": null,
+    "allowsThreeWay": false
+  },
+  {
+    "id": "alarm-siren",
+    "label": "Siren",
+    "temporaryClass": "siren",
+    "permanentClass": null,
+    "allowsThreeWay": false
   }
 ]

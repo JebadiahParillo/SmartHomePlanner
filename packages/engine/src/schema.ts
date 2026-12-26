@@ -66,7 +66,7 @@ export const Hub = z.object({
 export const DeviceClass = z.object({
   id: z.string(),
   name: z.string(),
-  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy", "voice"]),
+  category: z.enum(["light", "switch", "plug", "sensor", "climate", "lock", "camera", "cover", "energy", "voice", "security"]),
   /** Neutral-wire and 3-way rules apply only to in-wall switches. */
   isWallSwitch: z.boolean(),
   /** Tools and supplies the install needs. Optional ones are nice to have. */

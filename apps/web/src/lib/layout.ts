@@ -59,6 +59,8 @@ const classLayer: Record<string, Layer> = {
   "smart-plug": "power",
   "in-wall-outlet": "power",
   "contact-sensor": "sensors",
+  keypad: "security",
+  siren: "security",
   "motion-sensor": "sensors",
   thermostat: "climate",
   "retrofit-lock": "security",

@@ -1,5 +1,7 @@
 import {
   Activity,
+  Keyboard,
+  Siren,
   BellRing,
   Blinds,
   Cctv,
@@ -40,6 +42,8 @@ export const needIcon: Record<string, LucideIcon> = {
   "energy-monitoring": Zap,
   "voice-speaker": Speaker,
   "voice-display": MonitorSpeaker,
+  "alarm-keypad": Keyboard,
+  "alarm-siren": Siren,
 };
 
 export const iconForNeed = (id: string): LucideIcon => needIcon[id] ?? Lamp;
