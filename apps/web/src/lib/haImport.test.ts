@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { importFromHa, roomsFromImport } from "./haImport";
+import { emptyHome } from "./wizard";
+import { importFromHa, ownedFromImport, roomsFromImport } from "./haImport";
 
 const areas = [
   { area_id: "living_room", name: "Living Room" },
@@ -69,5 +70,38 @@ describe("import from Home Assistant", () => {
   it("never sends anything over the network", () => {
     const src = readFileSync(new URL("./haImport.ts", import.meta.url), "utf8");
     expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+  });
+
+  describe("devices you already own", () => {
+    const owner = {
+      areas: [{ area_id: "a", name: "Office" }],
+      devices: [
+        { id: "p1", name: "Plug 1", manufacturer: "Zooz", model: "ZEN04", area_id: "a" },
+        { id: "p2", name: "Plug 2", manufacturer: "Zooz", model: "ZEN04", area_id: "a" },
+        { id: "x", name: "Mystery", manufacturer: "Acme", model: "Q-9000", area_id: "a" },
+        { id: "short", name: "Short", manufacturer: "Zooz", model: "Z", area_id: "a" },
+      ],
+      entities: [{ entity_id: "switch.p1", device_id: "p1" }],
+    };
+
+    it("matches devices to catalog products by maker and model, counting each device", () => {
+      const r = importFromHa(JSON.stringify(owner));
+      if (!r.ok) throw new Error(r.message);
+      expect(r.owned).toEqual([expect.objectContaining({ productId: "zooz-zen04", quantity: 2 })]);
+    });
+
+    it("does not guess from a different maker or a too-short model", () => {
+      const r = importFromHa(JSON.stringify(owner));
+      expect(r.ok && r.owned.map((o) => o.productId)).toEqual(["zooz-zen04"]);
+      expect(r.ok && r.unmatched).toEqual(["Mystery", "Short"]);
+    });
+
+    it("adds them to the home as owned without doubling on a second import", () => {
+      const r = importFromHa(JSON.stringify(owner));
+      if (!r.ok) throw new Error(r.message);
+      const once = ownedFromImport(emptyHome(), r.owned);
+      expect(once.owned?.products).toEqual([{ productId: "zooz-zen04", quantity: 2 }]);
+      expect(ownedFromImport(once, r.owned).owned?.products).toEqual([{ productId: "zooz-zen04", quantity: 2 }]);
+    });
   });
 });
