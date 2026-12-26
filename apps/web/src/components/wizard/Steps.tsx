@@ -66,7 +66,7 @@ import {
 import { ChoiceCard, CountPicker, Question, Segmented } from "./ui";
 import { Plain } from "../Plain";
 
-const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets };
+const goalIcon: Record<Goal, LucideIcon> = { lights: Lightbulb, security: ShieldCheck, comfort: Thermometer, safety: Droplets, voice: Mic };
 const roomIcon: Record<string, LucideIcon> = {
   living: Sofa,
   bedroom: BedDouble,

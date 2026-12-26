@@ -188,8 +188,12 @@ export function plan(
     }
     // "Not sure" about the neutral: recommend a switch that works either way when one exists.
     const worksEitherWay = (r: (typeof resolved)[number]) => slot.hasNeutral !== "unknown" || !r.product.requiresNeutral;
+    // A speaker that is also a hub the plan needs anyway beats a cheaper one that would leave the hub to buy separately.
+    const isNeededHub = (r: (typeof resolved)[number]) => r.product.actsAsHub !== null && chosenHubs.has(r.product.actsAsHub);
     const recommended =
-      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r)) ?? byPreference.find((r) => !r.needsExtraHub);
+      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r) && isNeededHub(r)) ??
+      byPreference.find((r) => !r.needsExtraHub && worksEitherWay(r)) ??
+      byPreference.find((r) => !r.needsExtraHub);
     if (recommended && !picked.includes(recommended)) picked.splice(Math.min(picked.length, MAX_OFFERINGS) - 1, 1, recommended);
     picked.sort(
       (a, b) =>
@@ -215,6 +219,7 @@ export function plan(
         needsExtraHub: r.needsExtraHub,
         requiresNeutral: r.product.requiresNeutral,
         supportsThreeWay: r.product.supportsThreeWay,
+        actsAsHub: r.product.actsAsHub,
         recommended: isRec,
         link: r.product.link,
         datasheet: r.product.datasheet,
@@ -237,13 +242,20 @@ export function plan(
       const hub = hubById.get(id)!;
       const use = hubSlots.get(id)!;
       const protos = [...use.protocols].map((p) => protocolName.get(p as never) ?? p).join(", ");
+      const count = `${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}`;
+      // A recommended speaker or display that is this very hub is bought once, in its own line.
+      const supplier = working.find((w) => offerings.some((o) => o.slotId === w.slot.id && o.recommended && o.actsAsHub === id));
+      const supplierOffer = supplier && offerings.find((o) => o.slotId === supplier.slot.id && o.recommended)!;
       return {
         hubId: id,
         name: hub.name,
         kind: hub.kind,
-        reason: `Connects ${protos} devices to ${eco.name} (${use.slotIds.length} item${use.slotIds.length === 1 ? "" : "s"}).`,
+        reason: supplier
+          ? `Connects ${protos} devices to ${eco.name} (${count}). Your ${supplier.slot.roomName} ${supplierOffer!.name} is this hub, so it is counted once, in that room, not bought again.`
+          : `Connects ${protos} devices to ${eco.name} (${count}).`,
         forSlotIds: use.slotIds,
-        price: hub.price.amount,
+        includedInSlotId: supplier?.slot.id ?? null,
+        price: supplier ? 0 : hub.price.amount,
         priceIsExample: hub.price.isExample,
       };
     });
